@@ -1,0 +1,48 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.filesapp.plugins.selectiontitle
+
+import androidx.compose.material3.Text
+import com.android.filesapp.shell.plugin.Order
+import com.android.filesapp.shell.plugin.Plugin
+import com.android.filesapp.shell.plugin.PluginContent
+import com.android.filesapp.shell.plugin.SingleSlot
+import javax.inject.Inject
+
+/**
+ * SelectionTitlePlugin is responsible for showing the current location as well as the current
+ * selection. The primary logic in this plugin is related to handling the selection and deselection
+ * of items, the title is simply the fallback when nothing is currently selected.
+ */
+internal class SelectionTitlePlugin @Inject constructor() : Plugin {
+    override val id: String = "selection_title_plugin"
+
+    /** Supports UI only in the sidebar. */
+    override val supportedSlots = setOf(SingleSlot.PRIMARY_TOP_BAR_SLOT)
+
+    override fun contentForSlot(slot: SingleSlot): PluginContent? =
+        when (slot) {
+            SingleSlot.PRIMARY_TOP_BAR_SLOT -> {
+                PluginContent(
+                    id = "selection_title",
+                    priority = Order.FIRST,
+                    content = { Text("Current Location Title") },
+                )
+            }
+            else -> null
+        }
+}
