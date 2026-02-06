@@ -14,9 +14,16 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.shell.plugin
+package com.android.filesapp.shared.plugin
 
-import androidx.compose.runtime.staticCompositionLocalOf
-
-val LocalPluginManager =
-    staticCompositionLocalOf<PluginManager> { error("No PluginManager provided") }
+/**
+ * Plugins can register for Slots in the Compose tree. Slots can take 0..N Composables from
+ * registered plugins. To ensure there is order across slots, each registration must be accompanied
+ * by an Order. This is enforced by lint checks that only one Slot can hold one Order to ensure they
+ * don't clobber themselves at runtime.
+ */
+enum class Order(val order: Int) {
+    FIRST(1),
+    SECOND(2),
+    THIRD(3),
+}

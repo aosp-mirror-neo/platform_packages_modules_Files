@@ -39,9 +39,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.android.filesapp.R
-import com.android.filesapp.shell.plugin.LocalPluginManager
-import com.android.filesapp.shell.plugin.MultiSlot
-import com.android.filesapp.shell.plugin.SingleSlot
+import com.android.filesapp.shared.plugin.LocalPluginManager
+import com.android.filesapp.shared.plugin.MultiSlot
+import com.android.filesapp.shared.plugin.SingleSlot
 import com.android.filesapp.shell.theme.LocalWindowSizeClass
 import kotlinx.coroutines.launch
 

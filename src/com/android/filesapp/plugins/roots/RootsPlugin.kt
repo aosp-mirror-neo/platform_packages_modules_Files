@@ -23,10 +23,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import com.android.filesapp.plugins.roots.data.RootsDataSource
-import com.android.filesapp.shell.plugin.MultiSlot
-import com.android.filesapp.shell.plugin.Order
-import com.android.filesapp.shell.plugin.Plugin
-import com.android.filesapp.shell.plugin.PluginContent
+import com.android.filesapp.shared.plugin.MultiSlot
+import com.android.filesapp.shared.plugin.Order
+import com.android.filesapp.shared.plugin.Plugin
+import com.android.filesapp.shared.plugin.PluginContent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow

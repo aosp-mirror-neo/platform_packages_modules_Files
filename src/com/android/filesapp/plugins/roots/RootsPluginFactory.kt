@@ -16,8 +16,8 @@
 
 package com.android.filesapp.plugins.roots
 
-import com.android.filesapp.shell.plugin.Plugin
-import com.android.filesapp.shell.plugin.PluginRegistrationFactory
+import com.android.filesapp.shared.plugin.Plugin
+import com.android.filesapp.shared.plugin.PluginRegistrationFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

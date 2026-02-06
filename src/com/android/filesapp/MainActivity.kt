@@ -21,8 +21,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import com.android.filesapp.shell.FilesScreen
-import com.android.filesapp.shell.plugin.LocalPluginManager
-import com.android.filesapp.shell.plugin.PluginManager
+import com.android.filesapp.shared.plugin.LocalPluginManager
+import com.android.filesapp.shared.plugin.PluginManager
 import com.android.filesapp.shell.theme.FilesTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject

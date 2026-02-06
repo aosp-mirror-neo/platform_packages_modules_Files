@@ -17,7 +17,7 @@
 package com.android.filesapp.tests
 
 import android.content.Context
-import com.android.filesapp.shell.plugin.PluginManager
+import com.android.filesapp.shared.plugin.PluginManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.migration.DisableInstallInCheck

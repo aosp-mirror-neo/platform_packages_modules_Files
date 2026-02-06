@@ -14,11 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.shell.plugin
+package com.android.filesapp
 
 import android.util.Log
 import com.android.filesapp.plugins.roots.RootsPluginFactory
 import com.android.filesapp.plugins.selectiontitle.SelectionTitlePluginFactory
+import com.android.filesapp.shared.plugin.PluginManager
+import com.android.filesapp.shared.plugin.PluginRegistrationFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

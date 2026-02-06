@@ -17,10 +17,10 @@
 package com.android.filesapp.plugins.selectiontitle
 
 import androidx.compose.material3.Text
-import com.android.filesapp.shell.plugin.Order
-import com.android.filesapp.shell.plugin.Plugin
-import com.android.filesapp.shell.plugin.PluginContent
-import com.android.filesapp.shell.plugin.SingleSlot
+import com.android.filesapp.shared.plugin.Order
+import com.android.filesapp.shared.plugin.Plugin
+import com.android.filesapp.shared.plugin.PluginContent
+import com.android.filesapp.shared.plugin.SingleSlot
 import javax.inject.Inject
 
 /**

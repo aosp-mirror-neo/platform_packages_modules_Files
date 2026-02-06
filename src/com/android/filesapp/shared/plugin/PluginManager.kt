@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.shell.plugin
+package com.android.filesapp.shared.plugin
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

@@ -16,21 +16,8 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-android_library {
-    name: "FilesAppLib",
-    manifest: "AndroidManifest.xml",
-
-    resource_dirs: [
-        "res",
-    ],
-    srcs: [
-        "src/**/*.kt",
-    ],
-
-    kotlincflags: [
-        "-Xjvm-default=all",
-    ],
-
+java_defaults {
+    name: "filesapp_defaults",
     static_libs: [
         "androidx.activity_activity-compose",
         "androidx.appcompat_appcompat",
@@ -47,20 +34,101 @@ android_library {
         "androidx.lifecycle_lifecycle-viewmodel-compose",
         "hilt_android",
     ],
-
     sdk_version: "system_current",
-    target_sdk_version: "current",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
+    kotlincflags: [
+        "-Xjvm-default=all",
+    ],
+}
+
+// FilesApp is split into modules to enforce the isolation of plugins.
+// The top-level application code bootstraps plugin manager and renders
+// the shell. The shell lays out the skeleton and defers to plugin manager
+// to render various UI slots.
+//
+// The PluginManager code is a shared module to allow plugins access to the
+// Plugin interface but to avoid circular dependency, the PluginModule which
+// instantiates PlugnManager is in the top-level application module.
+//
+//
+//          +-------------+
+//          | Application | -----
+//          +-------------+      \
+//           /    |    \           \
+//          /     |     \            \
+//  +-------+ +---------+ +---------+  \
+//  | shell | | plugin1 | | plugin2 |   |
+//  +-------+ +---------+ +---------+   |
+//          \     |     /              /
+//           \    |    /              /
+//            +--------+             /
+//            | shared | <----------+
+//            +--------+
+
+
+android_library {
+    name: "FilesAppShared",
+    defaults: ["filesapp_defaults"],
+    srcs: ["src/com/android/filesapp/shared/**/*.kt"],
+}
+
+android_library {
+    name: "FilesAppShell",
+    defaults: ["filesapp_defaults"],
+    srcs: ["src/com/android/filesapp/shell/**/*.kt"],
+    static_libs: [
+        "FilesAppShared",
+    ],
+}
+
+//
+// Plugins
+//
+// All plugins depend on FilesAppShared. Any other dependencies should be added
+// to filesapp_defaults.
+//
+android_library {
+    name: "FilesAppPluginRoots",
+    defaults: ["filesapp_defaults"],
+    srcs: ["src/com/android/filesapp/plugins/roots/**/*.kt"],
+    static_libs: [
+        "FilesAppShared",
+    ],
+}
+
+android_library {
+    name: "FilesAppPluginSelectionTitle",
+    defaults: ["filesapp_defaults"],
+    srcs: ["src/com/android/filesapp/plugins/selectiontitle/**/*.kt"],
+    static_libs: [
+        "FilesAppShared",
+    ],
+}
+//
+// End of Plugins
+//
+
+android_library {
+    name: "FilesAppLib",
+    defaults: ["filesapp_defaults"],
+    resource_dirs: ["res"],
+    srcs: [
+        "src/com/android/filesapp/*.kt",
+    ],
+    static_libs: [
+        "FilesAppShell",
+        "FilesAppShared",
+        "FilesAppPluginRoots",
+        "FilesAppPluginSelectionTitle",
+    ],
+    manifest: "AndroidManifest.xml",
 }
 
 android_app {
     name: "FilesApp",
-    manifest: "AndroidManifest.xml",
+    defaults: ["filesapp_defaults"],
     static_libs: ["FilesAppLib"],
-
     privileged: true,
     certificate: "platform",
-
-    sdk_version: "system_current",
-    min_sdk_version: "31",
+    manifest: "AndroidManifest.xml",
 }
