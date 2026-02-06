@@ -23,7 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.android.filesapp.shell.FilesScreen
 import com.android.filesapp.shared.plugin.LocalPluginManager
 import com.android.filesapp.shared.plugin.PluginManager
-import com.android.filesapp.shell.theme.FilesTheme
+import com.android.filesapp.FilesTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 

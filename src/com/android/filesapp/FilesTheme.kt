@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.shell.theme
+package com.android.filesapp
 
 import android.app.Activity
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -27,15 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
-
-/**
- * Provides [WindowSizeClass] via [staticCompositionLocalOf]. Reader tracking is unnecessary as
- * window size changes inherently trigger recomposition.
- */
-val LocalWindowSizeClass =
-    staticCompositionLocalOf<WindowSizeClass> {
-        error("No WindowSizeClass provided. Ensure your content is wrapped in FilesTheme.")
-    }
+import com.android.filesapp.shared.ui.LocalWindowSizeClass
 
 /** Configures [MaterialExpressiveTheme] and provides [LocalWindowSizeClass] to the Compose tree. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3WindowSizeClassApi::class)

@@ -17,11 +17,13 @@
 package com.android.filesapp.plugins.roots
 
 import android.content.Context
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 import com.android.filesapp.plugins.roots.data.RootsDataSource
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
@@ -67,6 +69,7 @@ internal class RootsPlugin @Inject constructor(@ApplicationContext private val c
                                     selected = false,
                                     onClick = { /* Navigate */ },
                                     icon = { Icon(Icons.Default.Favorite, null) },
+                                    shape = RoundedCornerShape(8.dp),
                                 )
                             },
                         )
