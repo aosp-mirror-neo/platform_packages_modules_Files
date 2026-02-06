@@ -24,13 +24,12 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import com.android.filesapp.plugins.roots.data.RootsDataSource
 import com.android.filesapp.shared.plugin.MultiSlot
+import com.android.filesapp.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.shared.plugin.Order
 import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
@@ -49,16 +48,14 @@ internal class RootsPlugin @Inject constructor(@ApplicationContext private val c
 
     override val id: String = "roots_plugin"
 
-    /** Supports UI only in the sidebar. */
-    override val supportedSlots = setOf(MultiSlot.SIDEBAR_ITEMS)
-
     /**
-     * Produces a [Flow] of roots for the sidebar. These are collected from the underlying data
-     * source and passed onto the [Flow].
+     * Registers for the sidebar slot and produces a [Flow] of roots.
+     * These are collected from the underlying data source and passed onto the [Flow].
      */
-    override fun produceContentForSlot(slot: MultiSlot): Flow<List<PluginContent>> {
-        return when (slot) {
-            MultiSlot.SIDEBAR_ITEMS -> {
+    override val multiSlotRegistrations = listOf(
+        MultiSlotRegistration(
+            type = MultiSlot.SIDEBAR_ITEMS,
+            produceContent = {
                 dataSource.roots.map { roots ->
                     roots.map { rootItem ->
                         PluginContent(
@@ -76,10 +73,6 @@ internal class RootsPlugin @Inject constructor(@ApplicationContext private val c
                     }
                 }
             }
-
-            // Return empty flow for unsupported slots, this should never be called as we've
-            // registered ONLY for the slot above.
-            else -> flowOf(emptyList())
-        }
-    }
+        )
+    )
 }

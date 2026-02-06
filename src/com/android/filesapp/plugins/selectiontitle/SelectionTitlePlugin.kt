@@ -21,6 +21,7 @@ import com.android.filesapp.shared.plugin.Order
 import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
 import com.android.filesapp.shared.plugin.SingleSlot
+import com.android.filesapp.shared.plugin.SlotRegistration
 import javax.inject.Inject
 
 /**
@@ -31,18 +32,16 @@ import javax.inject.Inject
 internal class SelectionTitlePlugin @Inject constructor() : Plugin {
     override val id: String = "selection_title_plugin"
 
-    /** Supports UI only in the sidebar. */
-    override val supportedSlots = setOf(SingleSlot.PRIMARY_TOP_BAR_SLOT)
-
-    override fun contentForSlot(slot: SingleSlot): PluginContent? =
-        when (slot) {
-            SingleSlot.PRIMARY_TOP_BAR_SLOT -> {
+    override val slotRegistrations = listOf(
+        SlotRegistration(
+            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+            content = {
                 PluginContent(
                     id = "selection_title",
                     priority = Order.FIRST,
                     content = { Text("Current Location Title") },
                 )
             }
-            else -> null
-        }
+        )
+    )
 }

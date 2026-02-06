@@ -22,12 +22,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.PluginModule
 import com.android.filesapp.shared.plugin.MultiSlot
+import com.android.filesapp.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.shared.plugin.Order
 import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
 import com.android.filesapp.shared.plugin.PluginManager
 import com.android.filesapp.shared.plugin.PluginRegistrationFactory
 import com.android.filesapp.shared.plugin.SingleSlot
+import com.android.filesapp.shared.plugin.SlotRegistration
 import com.google.common.truth.Truth.assertThat
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -63,15 +65,18 @@ class PluginManagerTest {
         val testPlugin =
             object : Plugin {
                 override val id = "test_plugin"
-                override val supportedSlots = setOf(SingleSlot.PRIMARY_TOP_BAR_SLOT)
-
-                override fun contentForSlot(slot: SingleSlot): PluginContent? {
-                    return PluginContent(
-                        id = "test_content",
-                        priority = Order.FIRST,
-                        content = { Text("Hello Plugin!") },
+                override val slotRegistrations = listOf(
+                    SlotRegistration(
+                        type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                        content = {
+                            PluginContent(
+                                id = "test_content",
+                                priority = Order.FIRST,
+                                content = { Text("Hello Plugin!") },
+                            )
+                        }
                     )
-                }
+                )
             }
 
         val pluginManager =
@@ -95,18 +100,22 @@ class PluginManagerTest {
         val testPlugin =
             object : Plugin {
                 override val id = "test_plugin"
-                override val supportedSlots = setOf(MultiSlot.SIDEBAR_ITEMS)
-
-                override fun produceContentForSlot(slot: MultiSlot) =
-                    flowOf(
-                        listOf(
-                            PluginContent(
-                                id = "test_content",
-                                priority = Order.FIRST,
-                                content = { Text("Hello Plugin!") },
+                override val multiSlotRegistrations = listOf(
+                    MultiSlotRegistration(
+                        type = MultiSlot.SIDEBAR_ITEMS,
+                        produceContent = {
+                            flowOf(
+                                listOf(
+                                    PluginContent(
+                                        id = "test_content",
+                                        priority = Order.FIRST,
+                                        content = { Text("Hello Plugin!") },
+                                    )
+                                )
                             )
-                        )
+                        }
                     )
+                )
             }
 
         val pluginManager =

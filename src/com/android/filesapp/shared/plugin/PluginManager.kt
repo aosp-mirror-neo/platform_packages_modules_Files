@@ -39,6 +39,28 @@ import kotlinx.coroutines.flow.flowOf
 data class PluginContent(val id: String, val priority: Order, val content: @Composable () -> Unit)
 
 /**
+ * Registration for a [SingleSlot].
+ *
+ * This binds a specific [SingleSlot] type to a lambda that produces [PluginContent].
+ */
+data class SlotRegistration(
+    val type: SingleSlot,
+    val content: () -> PluginContent?
+)
+
+/**
+ * Registration for a [MultiSlot].
+ *
+ * Similar to [SlotRegistration], this binds a [MultiSlot] type to a lambda.
+ * The lambda returns a [Flow] of [PluginContent] lists, allowing the plugin
+ * to provide multiple items to be rendered e.g. in roots list.
+ */
+data class MultiSlotRegistration(
+    val type: MultiSlot,
+    val produceContent: () -> Flow<List<PluginContent>>
+)
+
+/**
  * A plugin is a piece of code that can produce UI. Plugins register for Slots that are available in
  * the Compose tree.
  *
@@ -51,21 +73,11 @@ interface Plugin {
     /** Unique identifier for debugging and registry purposes. */
     val id: String
 
-    /**
-     * The set of slots this plugin intends to populate. This enables [PluginManager] to collate
-     * these at startup and avoid retrieving content for a [Plugin] that doesn't render content for
-     * a slot it doesn't care about.
-     */
-    val supportedSlots: Set<Slot>
+    /** List of registrations for single slots. */
+    val slotRegistrations: List<SlotRegistration> get() = emptyList()
 
-    /** Returns a single piece of UI for a given [SingleSlot]. */
-    fun contentForSlot(slot: SingleSlot): PluginContent? = null
-
-    /**
-     * Returns a [Flow] of UI items for a given [MultiSlot]. The flow will emit a list of items to
-     * render, allowing the plugin to reactively update the list based on underlying data changes.
-     */
-    fun produceContentForSlot(slot: MultiSlot): Flow<List<PluginContent>> = flowOf(emptyList())
+    /** List of registrations for multi slots. */
+    val multiSlotRegistrations: List<MultiSlotRegistration> get() = emptyList()
 }
 
 /**
@@ -113,26 +125,22 @@ constructor(private val pluginFactories: List<PluginRegistrationFactory>) {
         pluginFactories.filter { it.isEnabled() }.map { it.createPlugin() }
 
     /**
-     * A registry of [SingleSlot] to the [Plugin]s that support it. This is pre-computed at startup
-     * to avoid needing to iterate the supportedSlots map for each slot lookup.
+     * A registry of [SingleSlot] to the [SlotRegistration]s that support it.
+     * This pre-computes the mapping to ensure fast lookups during Compose rendering cycles.
      */
-    private val singleSlotRegistry: Map<SingleSlot, List<Plugin>> =
+    private val singleSlotRegistry: Map<SingleSlot, List<SlotRegistration>> =
         enabledPlugins
-            .flatMap { plugin ->
-                plugin.supportedSlots.filterIsInstance<SingleSlot>().map { slot -> slot to plugin }
-            }
-            .groupBy(keySelector = { it.first }, valueTransform = { it.second })
+            .flatMap { it.slotRegistrations }
+            .groupBy { it.type }
 
     /**
-     * A registry of [MultiSlot] to the [Plugin]s that support it. This is pre-computed at startup
-     * to avoid needing to iterate the supportedSlots map for each slot lookup.
+     * A registry of [MultiSlot] to the [MultiSlotRegistration]s that support it.
+     * Similar to [singleSlotRegistry], this optimizes access to multi-item content flows.
      */
-    private val multiSlotRegistry: Map<MultiSlot, List<Plugin>> =
+    private val multiSlotRegistry: Map<MultiSlot, List<MultiSlotRegistration>> =
         enabledPlugins
-            .flatMap { plugin ->
-                plugin.supportedSlots.filterIsInstance<MultiSlot>().map { slot -> slot to plugin }
-            }
-            .groupBy(keySelector = { it.first }, valueTransform = { it.second })
+            .flatMap { it.multiSlotRegistrations }
+            .groupBy { it.type }
 
     /**
      * Retrieves all the plugins that support a given [SingleSlot] and renders the content. When
@@ -141,9 +149,9 @@ constructor(private val pluginFactories: List<PluginRegistrationFactory>) {
      */
     @Composable
     fun contentForSlot(slot: SingleSlot, maxItems: Int = Int.MAX_VALUE) {
-        val relevantPlugins = singleSlotRegistry[slot] ?: return
+        val registrations = singleSlotRegistry[slot] ?: return
 
-        val allCandidates = relevantPlugins.mapNotNull { plugin -> plugin.contentForSlot(slot) }
+        val allCandidates = registrations.mapNotNull { it.content() }
 
         // We remember the result of the sorting operation. Sorting is an O(N log N) operation, so
         // we only want to re-sort if the input list (allCandidates) changes or the maxItems
@@ -169,17 +177,17 @@ constructor(private val pluginFactories: List<PluginRegistrationFactory>) {
         slot: MultiSlot,
         maxItems: Int = Int.MAX_VALUE,
     ): List<PluginContent> {
-        val relevantPlugins = multiSlotRegistry[slot] ?: return emptyList()
+        val registrations = multiSlotRegistry[slot] ?: return emptyList()
 
         // We remember the combined flow here to ensure the reactive pipeline is constructed only
         // once per slot. If we didn't use remember, a new Flow instance would be created on every
         // recomposition, which would reset the collection state.
         val combinedFlow =
             remember(slot) {
-                if (relevantPlugins.isEmpty()) {
+                if (registrations.isEmpty()) {
                     flowOf(emptyList())
                 } else {
-                    combine(relevantPlugins.map { it.produceContentForSlot(slot) }) { arrays ->
+                    combine(registrations.map { it.produceContent() }) { arrays ->
                         arrays.flatMap { it }
                     }
                 }
