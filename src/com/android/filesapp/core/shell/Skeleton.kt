@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.shell
+package com.android.filesapp.core.shell
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 
 private enum class NavDrawerType {
     Permanent,
-    Modal
+    Modal,
 }
 
 private fun navDrawerType(widthSizeClass: WindowWidthSizeClass): NavDrawerType {

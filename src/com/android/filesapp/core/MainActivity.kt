@@ -14,18 +14,20 @@
  * limitations under the License.
  */
 
-package com.android.filesapp
+package com.android.filesapp.core
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
-import com.android.filesapp.shell.FilesScreen
-import com.android.filesapp.shared.plugin.LocalPluginManager
-import com.android.filesapp.shared.plugin.PluginManager
-import com.android.filesapp.FilesTheme
+import com.android.filesapp.core.shell.FilesScreen
+import com.android.filesapp.core.shell.FilesTheme
+import com.android.filesapp.plugins.roots.RootsPlugin
+import com.android.filesapp.plugins.selectiontitle.SelectionTitlePlugin
+import com.android.filesapp.shared.plugin.LocalSlotRenderer
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import javax.inject.Provider
 
 /**
  * The main entry point for the Files application.
@@ -36,20 +38,18 @@ import javax.inject.Inject
 @AndroidEntryPoint(ComponentActivity::class)
 class MainActivity : Hilt_MainActivity() {
 
-    /**
-     * The central manager for all UI plugins.
-     *
-     * We inject this here rather than inside the Compose hierarchy because the [PluginManager] is
-     * scoped to the Activity Lifecycle (via @ActivityRetainedScoped). It needs to survive
-     * configuration changes (like rotation) but eventually be cleaned up when the Activity is
-     * finished.
-     */
-    @Inject lateinit var pluginManager: PluginManager
+    @Inject lateinit var rootsPlugin: Provider<RootsPlugin>
+    @Inject lateinit var selectionTitlePlugin: Provider<SelectionTitlePlugin>
+
+    /** The central manager for all UI plugins. */
+    private val pluginManager: PluginManager by lazy {
+        PluginManager(setOf(rootsPlugin.get(), selectionTitlePlugin.get()))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            CompositionLocalProvider(LocalPluginManager provides pluginManager) {
+            CompositionLocalProvider(LocalSlotRenderer provides pluginManager) {
                 FilesTheme { FilesScreen() }
             }
         }

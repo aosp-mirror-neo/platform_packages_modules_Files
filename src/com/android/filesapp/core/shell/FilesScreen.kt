@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.shell
+package com.android.filesapp.core.shell
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,21 +27,20 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
-import com.android.filesapp.shared.plugin.LocalPluginManager
+import com.android.filesapp.shared.plugin.LocalSlotRenderer
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.SingleSlot
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun FilesScreen() {
-    val pluginManager = LocalPluginManager.current
+    val pluginManager = LocalSlotRenderer.current
 
     Skeleton(
         rootsList = { onRootClicked ->
@@ -50,7 +49,8 @@ fun FilesScreen() {
                 modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(items = sidebarItems, key = { it.id }, contentType = { "plugin_item" }) { item ->
+                items(items = sidebarItems, key = { it.id }, contentType = { "plugin_item" }) { item
+                    ->
                     item.content()
                 }
             }

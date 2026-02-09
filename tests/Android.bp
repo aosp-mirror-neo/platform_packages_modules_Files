@@ -23,7 +23,7 @@ android_test {
     srcs: ["src/**/*.kt"],
 
     static_libs: [
-        "FilesAppLib",
+        "FilesAppCore",
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui-test-junit4",
         "androidx.compose.ui_ui-test-manifest",

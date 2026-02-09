@@ -1,0 +1,90 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.filesapp.core
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.filesapp.shared.plugin.MultiSlot
+import com.android.filesapp.shared.plugin.MultiSlotRegistration
+import com.android.filesapp.shared.plugin.Plugin
+import com.android.filesapp.shared.plugin.PluginContent
+import com.android.filesapp.shared.plugin.SingleSlot
+import com.android.filesapp.shared.plugin.SlotRegistration
+import com.android.filesapp.shared.plugin.SlotRenderer
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+
+/**
+ * The [PluginManager] is responsible for collating all the plugins registered in the system and is
+ * responsible for rendering the UI for any given [Slot].
+ */
+class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
+
+    private val enabledPlugins: List<Plugin> by lazy { plugins.filter { it.isEnabled } }
+
+    /** A registry of [SingleSlot] to the [SlotRegistration]s that support it. */
+    private val singleSlotRegistry: Map<SingleSlot, List<SlotRegistration>> by lazy {
+        enabledPlugins.flatMap { it.slotRegistrations }.groupBy { it.type }
+    }
+
+    /** A registry of [MultiSlot] to the [MultiSlotRegistration]s that support it. */
+    private val multiSlotRegistry: Map<MultiSlot, List<MultiSlotRegistration>> by lazy {
+        enabledPlugins.flatMap { it.multiSlotRegistrations }.groupBy { it.type }
+    }
+
+    @Composable
+    override fun contentForSlot(slot: SingleSlot, maxItems: Int) {
+        val registrations = singleSlotRegistry[slot] ?: return
+
+        val allCandidates = registrations.mapNotNull { it.content() }
+
+        val visibleItems =
+            remember(allCandidates, maxItems) {
+                allCandidates
+                    .sortedWith(compareByDescending<PluginContent> { it.priority }.thenBy { it.id })
+                    .take(maxItems)
+            }
+
+        visibleItems.forEach { item -> item.content() }
+    }
+
+    @Composable
+    override fun generateContentForSlot(slot: MultiSlot, maxItems: Int): List<PluginContent> {
+        val registrations = multiSlotRegistry[slot] ?: return emptyList()
+
+        val combinedFlow =
+            remember(slot) {
+                if (registrations.isEmpty()) {
+                    flowOf(emptyList())
+                } else {
+                    combine(registrations.map { it.produceContent() }) { arrays ->
+                        arrays.flatMap { it }
+                    }
+                }
+            }
+
+        val allItems by combinedFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+
+        return remember(allItems, maxItems) {
+            allItems
+                .sortedWith(compareByDescending<PluginContent> { it.priority }.thenBy { it.id })
+                .take(maxItems)
+        }
+    }
+}

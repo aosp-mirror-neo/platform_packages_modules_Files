@@ -18,5 +18,10 @@ package com.android.filesapp.shared.plugin
 
 import androidx.compose.runtime.staticCompositionLocalOf
 
-val LocalPluginManager =
-    staticCompositionLocalOf<PluginManager> { error("No PluginManager provided") }
+/**
+ * The [PluginManager] currently provides UI slots to the skeleton of the application, however,
+ * individual plugins can register their own slots. This capability is limited in rendering UI, so
+ * to avoid providing the whole manager to all plugins, just provide a stripped down interface they
+ * can use to render content for their registered UI slots.
+ */
+val LocalSlotRenderer = staticCompositionLocalOf<SlotRenderer> { error("No SlotRenderer provided") }

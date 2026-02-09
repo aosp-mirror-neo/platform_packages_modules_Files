@@ -41,41 +41,42 @@ import kotlinx.coroutines.flow.map
  * root is added/changed or removed, the [Flow] will. be updated and this will cause a
  * recomposition.
  */
-internal class RootsPlugin @Inject constructor(@ApplicationContext private val context: Context) :
-    Plugin {
+class RootsPlugin @Inject constructor(@ApplicationContext private val context: Context) : Plugin {
     /**
      * The data source that provides the roots data and interfaces with the [DocumentsProvider] API.
      */
     private val dataSource = RootsDataSource(context)
 
     override val id: String = "roots_plugin"
+    override val isEnabled: Boolean = true
 
     /**
-     * Registers for the sidebar slot and produces a [Flow] of roots.
-     * These are collected from the underlying data source and passed onto the [Flow].
+     * Registers for the sidebar slot and produces a [Flow] of roots. These are collected from the
+     * underlying data source and passed onto the [Flow].
      */
-    override val multiSlotRegistrations = listOf(
-        MultiSlotRegistration(
-            type = MultiSlot.SIDEBAR_ITEMS,
-            produceContent = {
-                dataSource.roots.map { roots ->
-                    roots.map { rootItem ->
-                        PluginContent(
-                            id = rootItem.key,
-                            priority = Order.FIRST,
-                            content = {
-                                NavigationDrawerItem(
-                                    label = { Text(rootItem.title) },
-                                    selected = false,
-                                    onClick = { /* Navigate */ },
-                                    icon = { Icon(Icons.Default.Favorite, null) },
-                                    shape = RoundedCornerShape(8.dp),
-                                )
-                            },
-                        )
+    override val multiSlotRegistrations =
+        listOf(
+            MultiSlotRegistration(
+                type = MultiSlot.SIDEBAR_ITEMS,
+                produceContent = {
+                    dataSource.roots.map { roots ->
+                        roots.map { rootItem ->
+                            PluginContent(
+                                id = rootItem.key,
+                                priority = Order.FIRST,
+                                content = {
+                                    NavigationDrawerItem(
+                                        label = { Text(rootItem.title) },
+                                        selected = false,
+                                        onClick = { /* Navigate */ },
+                                        icon = { Icon(Icons.Default.Favorite, null) },
+                                        shape = RoundedCornerShape(8.dp),
+                                    )
+                                },
+                            )
+                        }
                     }
-                }
-            }
+                },
+            )
         )
-    )
 }

@@ -46,13 +46,9 @@ java_defaults {
 // the shell. The shell lays out the skeleton and defers to plugin manager
 // to render various UI slots.
 //
-// The PluginManager code is a shared module to allow plugins access to the
-// Plugin interface but to avoid circular dependency, the PluginModule which
-// instantiates PlugnManager is in the top-level application module.
-//
 //
 //          +-------------+
-//          | Application | -----
+//          |    Core     | -----
 //          +-------------+      \
 //           /    |    \           \
 //          /     |     \            \
@@ -65,28 +61,13 @@ java_defaults {
 //            | shared | <----------+
 //            +--------+
 
-
 android_library {
     name: "FilesAppShared",
     defaults: ["filesapp_defaults"],
     srcs: ["src/com/android/filesapp/shared/**/*.kt"],
 }
 
-android_library {
-    name: "FilesAppShell",
-    defaults: ["filesapp_defaults"],
-    srcs: ["src/com/android/filesapp/shell/**/*.kt"],
-    static_libs: [
-        "FilesAppShared",
-    ],
-}
-
-//
-// Plugins
-//
-// All plugins depend on FilesAppShared. Any other dependencies should be added
-// to filesapp_defaults.
-//
+// Plugins must never depend on FilesAppCore.
 android_library {
     name: "FilesAppPluginRoots",
     defaults: ["filesapp_defaults"],
@@ -104,19 +85,18 @@ android_library {
         "FilesAppShared",
     ],
 }
-//
-// End of Plugins
-//
 
+// FilesAppCore serves as the restricted central library for the application's
+// logic. Plugins should be strictly prohibited from depending on this module
+// to ensure a clean hierarchy and prevent circular dependency chains.
 android_library {
-    name: "FilesAppLib",
+    name: "FilesAppCore",
     defaults: ["filesapp_defaults"],
     resource_dirs: ["res"],
     srcs: [
-        "src/com/android/filesapp/*.kt",
+        "src/com/android/filesapp/core/**/*.kt",
     ],
     static_libs: [
-        "FilesAppShell",
         "FilesAppShared",
         "FilesAppPluginRoots",
         "FilesAppPluginSelectionTitle",
@@ -127,7 +107,7 @@ android_library {
 android_app {
     name: "FilesApp",
     defaults: ["filesapp_defaults"],
-    static_libs: ["FilesAppLib"],
+    static_libs: ["FilesAppCore"],
     privileged: true,
     certificate: "platform",
     manifest: "AndroidManifest.xml",

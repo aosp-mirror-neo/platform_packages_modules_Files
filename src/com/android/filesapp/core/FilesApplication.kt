@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp
+package com.android.filesapp.core
 
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp

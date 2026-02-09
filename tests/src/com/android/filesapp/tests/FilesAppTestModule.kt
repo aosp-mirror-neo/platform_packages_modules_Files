@@ -17,7 +17,7 @@
 package com.android.filesapp.tests
 
 import android.content.Context
-import com.android.filesapp.shared.plugin.PluginManager
+import com.android.filesapp.core.PluginManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.migration.DisableInstallInCheck
@@ -51,6 +51,6 @@ abstract class FilesAppTestModule {
     @Singleton
     @Provides
     fun providePluginManager(): PluginManager {
-        return PluginManager(emptyList())
+        return PluginManager(emptySet())
     }
 }

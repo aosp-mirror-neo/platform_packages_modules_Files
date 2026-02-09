@@ -29,19 +29,22 @@ import javax.inject.Inject
  * selection. The primary logic in this plugin is related to handling the selection and deselection
  * of items, the title is simply the fallback when nothing is currently selected.
  */
-internal class SelectionTitlePlugin @Inject constructor() : Plugin {
+class SelectionTitlePlugin @Inject constructor() : Plugin {
     override val id: String = "selection_title_plugin"
 
-    override val slotRegistrations = listOf(
-        SlotRegistration(
-            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
-            content = {
-                PluginContent(
-                    id = "selection_title",
-                    priority = Order.FIRST,
-                    content = { Text("Current Location Title") },
-                )
-            }
+    override val isEnabled: Boolean = true
+
+    override val slotRegistrations =
+        listOf(
+            SlotRegistration(
+                type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                content = {
+                    PluginContent(
+                        id = "selection_title",
+                        priority = Order.FIRST,
+                        content = { Text("Current Location Title") },
+                    )
+                },
+            )
         )
-    )
 }
