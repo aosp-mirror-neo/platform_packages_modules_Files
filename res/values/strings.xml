@@ -19,4 +19,9 @@
     <string name="app_label">FilesApp</string>
 
     <string name="show_roots_button" translatable="false">Show roots</string>
+
+    <string name="selection_title">{count, plural,
+        =1 {1 item selected}
+        other {{count} items selected}
+    }</string>
 </resources>

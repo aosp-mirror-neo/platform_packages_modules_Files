@@ -16,7 +16,14 @@
 
 package com.android.filesapp.plugins.selectiontitle
 
+import android.icu.text.MessageFormat
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.filesapp.R
 import com.android.filesapp.shared.plugin.Order
 import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
@@ -42,9 +49,33 @@ class SelectionTitlePlugin @Inject constructor() : Plugin {
                     PluginContent(
                         id = "selection_title",
                         priority = Order.FIRST,
-                        content = { Text("Current Location Title") },
+                        content = { SelectionTitle() },
                     )
                 },
             )
         )
+}
+
+/**
+ * A Composable entry point that connects the plugin's UI to its backing ViewModel. It observes the
+ * title state in a lifecycle-aware manner to ensure updates only occur while the component is
+ * active.
+ */
+@Composable
+private fun SelectionTitle(viewModel: SelectionTitleViewModel = hiltViewModel()) {
+    val count by viewModel.selectionCount.collectAsStateWithLifecycle()
+    SelectionTitleContent(count)
+}
+
+/** A stateless component that renders the title based on the provided selection count. */
+@Composable
+fun SelectionTitleContent(count: Int) {
+    val title =
+        if (count == 0) {
+            stringResource(R.string.app_label)
+        } else {
+            val pattern = stringResource(R.string.selection_title)
+            MessageFormat.format(pattern, mapOf("count" to count))
+        }
+    Text(title)
 }
