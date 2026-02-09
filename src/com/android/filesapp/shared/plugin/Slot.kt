@@ -24,6 +24,10 @@ sealed class SingleSlot : Slot {
 
     // Item that appears only in the large screen layout in the secondary slot of the top bar.
     data object SECONDARY_TOP_BAR_SLOT : SingleSlot()
+
+    // Item that appears in the main content area.
+    // TODO: The main content area should use a route-based system to decide which plugin to use.
+    data object MAIN_CONTENT : SingleSlot()
 }
 
 /**  */

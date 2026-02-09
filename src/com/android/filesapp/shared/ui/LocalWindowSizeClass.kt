@@ -16,21 +16,12 @@
 
 package com.android.filesapp.shared.ui
 
-import android.app.Activity
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.Typography
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalContext
 
 /**
- * Provides [WindowSizeClass] via [staticCompositionLocalOf] to any composable.
- * This is provided in the top-level application but defined here so any plugin can use it.
+ * Provides [WindowSizeClass] via [staticCompositionLocalOf] to any composable. This is provided in
+ * the top-level application but defined here so any plugin can use it.
  */
 val LocalWindowSizeClass =
     staticCompositionLocalOf<WindowSizeClass> {

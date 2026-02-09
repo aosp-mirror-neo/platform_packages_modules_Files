@@ -17,7 +17,6 @@
 package com.android.filesapp.core.shell
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -84,12 +83,7 @@ fun FilesScreen() {
                 },
             )
         },
-        content = {
-            Column {
-                // FilterSection()
-                // FileListSection()
-            }
-        },
+        content = { pluginManager.contentForSlot(SingleSlot.MAIN_CONTENT, maxItems = 1) },
         bottomBar = {
             // Breadcrumb or other bottom bar content
         },

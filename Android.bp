@@ -64,10 +64,21 @@ java_defaults {
 android_library {
     name: "FilesAppShared",
     defaults: ["filesapp_defaults"],
+    // resources are included in FilesAppShared so all plugins can access string, colors, etc..
+    resource_dirs: ["res"],
     srcs: ["src/com/android/filesapp/shared/**/*.kt"],
 }
 
 // Plugins must never depend on FilesAppCore.
+android_library {
+    name: "FilesAppPluginDirectory",
+    defaults: ["filesapp_defaults"],
+    srcs: ["src/com/android/filesapp/plugins/directory/**/*.kt"],
+    static_libs: [
+        "FilesAppShared",
+    ],
+}
+
 android_library {
     name: "FilesAppPluginRoots",
     defaults: ["filesapp_defaults"],
@@ -92,12 +103,12 @@ android_library {
 android_library {
     name: "FilesAppCore",
     defaults: ["filesapp_defaults"],
-    resource_dirs: ["res"],
     srcs: [
         "src/com/android/filesapp/core/**/*.kt",
     ],
     static_libs: [
         "FilesAppShared",
+        "FilesAppPluginDirectory",
         "FilesAppPluginRoots",
         "FilesAppPluginSelectionTitle",
     ],

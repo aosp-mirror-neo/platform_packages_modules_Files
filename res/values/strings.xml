@@ -15,7 +15,7 @@
   limitations under the License.
   -->
 
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label">FilesApp</string>
 
     <string name="show_roots_button" translatable="false">Show roots</string>
@@ -24,4 +24,17 @@
         =1 {1 item selected}
         other {{count} items selected}
     }</string>
+
+    <string name="folder_type">Folder</string>
+
+    <string name="column_name">Name</string>
+    <string name="column_type">Type</string>
+    <string name="column_size">Size</string>
+    <string name="column_modified">Modified</string>
+
+    <string name="sort_by">Sort by <xliff:g id="column_name" example="Name">%1$s</xliff:g></string>
+    <string name="empty_size">—</string>
+
+    <string name="last_modified_time">h:mm a</string>
+    <string name="last_modified_date">MMM dd, yyyy</string>
 </resources>
