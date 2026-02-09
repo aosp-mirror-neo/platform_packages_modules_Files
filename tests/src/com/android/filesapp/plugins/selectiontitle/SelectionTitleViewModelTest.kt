@@ -14,10 +14,9 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.tests
+package com.android.filesapp.plugins.selectiontitle
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.plugins.selectiontitle.SelectionTitleViewModel
 import com.android.filesapp.shared.selection.SelectableItem
 import com.android.filesapp.shared.selection.SelectionImpl
 import com.google.common.truth.Truth.assertThat

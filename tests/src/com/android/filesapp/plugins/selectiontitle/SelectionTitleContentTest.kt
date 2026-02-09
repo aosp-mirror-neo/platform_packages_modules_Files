@@ -14,12 +14,11 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.tests
+package com.android.filesapp.plugins.selectiontitle
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.plugins.selectiontitle.SelectionTitleContent
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

@@ -14,11 +14,9 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.tests
+package com.android.filesapp.shared.selection
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.shared.selection.SelectableItem
-import com.android.filesapp.shared.selection.SelectionImpl
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith

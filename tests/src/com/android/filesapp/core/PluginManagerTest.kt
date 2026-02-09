@@ -14,13 +14,12 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.tests
+package com.android.filesapp.core
 
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.core.PluginManager
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.shared.plugin.Order
@@ -28,6 +27,8 @@ import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
 import com.android.filesapp.shared.plugin.SingleSlot
 import com.android.filesapp.shared.plugin.SlotRegistration
+import com.android.filesapp.tests.FilesAppTestModule
+import com.android.filesapp.tests.HiltTestActivity
 import com.google.common.truth.Truth.assertThat
 import dagger.Module
 import dagger.hilt.InstallIn

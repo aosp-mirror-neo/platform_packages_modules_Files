@@ -17,7 +17,6 @@
 package com.android.filesapp.tests
 
 import android.content.Context
-import com.android.filesapp.core.PluginManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.migration.DisableInstallInCheck
@@ -46,11 +45,5 @@ abstract class FilesAppTestModule {
     @Provides
     fun provideTestMockContext(): Context {
         return mock(Context::class.java)
-    }
-
-    @Singleton
-    @Provides
-    fun providePluginManager(): PluginManager {
-        return PluginManager(emptySet())
     }
 }
