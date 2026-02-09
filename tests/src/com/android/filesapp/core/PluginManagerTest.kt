@@ -79,9 +79,58 @@ class PluginManagerTest {
 
         val pluginManager = PluginManager(setOf(testPlugin))
 
-        composeTestRule.setContent { pluginManager.contentForSlot(SingleSlot.PRIMARY_TOP_BAR_SLOT) }
+        composeTestRule.setContent {
+            pluginManager.contentForSlot(SingleSlot.PRIMARY_TOP_BAR_SLOT, maxItems = Int.MAX_VALUE)
+        }
 
         composeTestRule.onNodeWithText("Hello Plugin!").assertExists()
+    }
+
+    @Test
+    fun contentForSlot_respectsPriorityOrder() {
+        val pluginFirst =
+            object : Plugin {
+                override val id = "plugin_first"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            content = {
+                                PluginContent(
+                                    id = "content_first",
+                                    priority = Order.FIRST,
+                                    content = { Text("First Priority") },
+                                )
+                            },
+                        )
+                    )
+            }
+        val pluginSecond =
+            object : Plugin {
+                override val id = "plugin_second"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            content = {
+                                PluginContent(
+                                    id = "content_second",
+                                    priority = Order.SECOND,
+                                    content = { Text("Second Priority") },
+                                )
+                            },
+                        )
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(pluginFirst, pluginSecond))
+
+        composeTestRule.setContent {
+            pluginManager.contentForSlot(SingleSlot.PRIMARY_TOP_BAR_SLOT, maxItems = 1)
+        }
+
+        composeTestRule.onNodeWithText("First Priority").assertExists()
+        composeTestRule.onNodeWithText("Second Priority").assertDoesNotExist()
     }
 
     @Test
@@ -112,7 +161,11 @@ class PluginManagerTest {
 
         var items: List<PluginContent> = emptyList()
         composeTestRule.setContent {
-            items = pluginManager.generateContentForSlot(MultiSlot.SIDEBAR_ITEMS)
+            items =
+                pluginManager.generateContentForSlot(
+                    MultiSlot.SIDEBAR_ITEMS,
+                    maxItems = Int.MAX_VALUE,
+                )
         }
         composeTestRule.waitForIdle()
 

@@ -44,7 +44,11 @@ fun FilesScreen() {
 
     Skeleton(
         rootsList = { onRootClicked ->
-            val sidebarItems = pluginManager.generateContentForSlot(MultiSlot.SIDEBAR_ITEMS)
+            val sidebarItems =
+                pluginManager.generateContentForSlot(
+                    MultiSlot.SIDEBAR_ITEMS,
+                    maxItems = Int.MAX_VALUE,
+                )
             LazyColumn(
                 modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -57,7 +61,9 @@ fun FilesScreen() {
         },
         topBar = { showNavIcon, onNavIconClicked ->
             TopAppBar(
-                title = { pluginManager.contentForSlot(SingleSlot.PRIMARY_TOP_BAR_SLOT) },
+                title = {
+                    pluginManager.contentForSlot(SingleSlot.PRIMARY_TOP_BAR_SLOT, maxItems = 1)
+                },
                 navigationIcon = {
                     if (showNavIcon) {
                         IconButton(onClick = onNavIconClicked) {

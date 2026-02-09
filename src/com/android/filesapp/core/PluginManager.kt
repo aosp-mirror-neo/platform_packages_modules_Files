@@ -57,7 +57,7 @@ class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
         val visibleItems =
             remember(allCandidates, maxItems) {
                 allCandidates
-                    .sortedWith(compareByDescending<PluginContent> { it.priority }.thenBy { it.id })
+                    .sortedWith(compareBy<PluginContent> { it.priority }.thenBy { it.id })
                     .take(maxItems)
             }
 
@@ -83,7 +83,7 @@ class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
 
         return remember(allItems, maxItems) {
             allItems
-                .sortedWith(compareByDescending<PluginContent> { it.priority }.thenBy { it.id })
+                .sortedWith(compareBy<PluginContent> { it.priority }.thenBy { it.id })
                 .take(maxItems)
         }
     }
