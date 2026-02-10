@@ -24,6 +24,15 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ActivityRetainedComponent
 import dagger.hilt.android.scopes.ActivityRetainedScoped
+import javax.inject.Qualifier
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+
+/**
+ * A qualifier to ensure the Dispatchers.IO is correctly injected where required instead of the
+ * generic CoroutineDispatcher (which doesn't entirely identify the fact it operates on the IO)
+ */
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class IoDispatcher
 
 /**
  * A central Hilt module for defining the lifecycle and scope of application-wide dependencies.
@@ -37,4 +46,6 @@ object ActivityModule {
     @Provides
     @ActivityRetainedScoped
     fun provideSelection(impl: SelectionImpl<SelectableItem>): Selection<SelectableItem> = impl
+
+    @Provides @IoDispatcher fun provideBackgroundDispatcher(): CoroutineDispatcher = Dispatchers.IO
 }

@@ -25,6 +25,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.plugins.roots.data.RootsDataSource
+import com.android.filesapp.shared.IoDispatcher
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.shared.plugin.Order
@@ -32,6 +33,7 @@ import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.map
 
 /**
@@ -41,11 +43,16 @@ import kotlinx.coroutines.flow.map
  * root is added/changed or removed, the [Flow] will. be updated and this will cause a
  * recomposition.
  */
-class RootsPlugin @Inject constructor(@ApplicationContext private val context: Context) : Plugin {
+class RootsPlugin
+@Inject
+constructor(
+    @ApplicationContext private val context: Context,
+    @IoDispatcher private val dispatcher: CoroutineDispatcher,
+) : Plugin {
     /**
      * The data source that provides the roots data and interfaces with the [DocumentsProvider] API.
      */
-    private val dataSource = RootsDataSource(context)
+    private val dataSource = RootsDataSource(context, dispatcher)
 
     override val id: String = "roots_plugin"
     override val isEnabled: Boolean = true

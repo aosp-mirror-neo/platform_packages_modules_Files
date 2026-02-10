@@ -29,9 +29,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 
 private const val TAG = "RootsDataSource"
@@ -94,7 +97,7 @@ private sealed interface RootEvent {
  * - Making the DataSource user-aware, so that switching on the picker between different users will
  *   cause the roots to change and retrieve from the correct user's providers.
  */
-internal class RootsDataSource(
+class RootsDataSource(
     private val context: Context,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -171,7 +174,7 @@ internal class RootsDataSource(
                             }
                         }
 
-                        // Emit the latest aggregate state to the UI
+                        // Emit the latest aggregate state.
                         send(activeRoots.values.flatten())
                     }
                 } finally {
@@ -181,6 +184,15 @@ internal class RootsDataSource(
                     }
                 }
             }
+            .transform {
+                emit(it)
+                delay(300)
+            }
+            // Use conflate after the transform to ensure that if multiple updates occur during the
+            // 300ms delay, only the latest state is retained. This acts as a throttle that drops
+            // intermediate emissions, preventing a bottleneck when the system is under heavy load,
+            // e.g. during a bulk package installation.
+            .conflate()
             .flowOn(dispatcher)
 
     /**
