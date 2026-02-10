@@ -17,7 +17,9 @@
 package com.android.filesapp.core
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.shared.plugin.MultiSlot
@@ -61,19 +63,25 @@ class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
     override fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: String?) {
         val registrations = singleSlotRegistry[slot] ?: return
 
-        val allCandidates =
-            registrations
-                .filter { isRouteSupported(it.supportedRoutes, currentRoute) }
-                .mapNotNull { it.content() }
-
-        val visibleItems =
-            remember(allCandidates, maxItems) {
-                allCandidates
-                    .sortedWith(compareBy<PluginContent> { it.priority }.thenBy { it.id })
-                    .take(maxItems)
+        // Use derivedStateOf to ensure we only notify Compose if the FINAL sorted list actually
+        // changes. This prevents the slot from flickering during route changes if the visible
+        // plugins remain the same.
+        val visibleItems by
+            remember(registrations, currentRoute, maxItems) {
+                derivedStateOf {
+                    registrations
+                        .filter { isRouteSupported(it.supportedRoutes, currentRoute) }
+                        .mapNotNull { it.content() }
+                        .sortedWith(compareBy<PluginContent> { it.priority }.thenBy { it.id })
+                        .take(maxItems)
+                }
             }
 
-        visibleItems.forEach { item -> item.content() }
+        visibleItems.forEach { item ->
+            // Use key(item.id) to prevent the plugin from re-initializing if it stays in the slot
+            // during a route change.
+            key(item.id) { item.content() }
+        }
     }
 
     @Composable
@@ -99,11 +107,16 @@ class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
 
         val allItems by combinedFlow.collectAsStateWithLifecycle(initialValue = emptyList())
 
+        // Apply derivedStateOf here so that callers of this function don't recompose unless the
+        // resulting list is different.
         return remember(allItems, maxItems) {
-            allItems
-                .sortedWith(compareBy<PluginContent> { it.priority }.thenBy { it.id })
-                .take(maxItems)
-        }
+                derivedStateOf {
+                    allItems
+                        .sortedWith(compareBy<PluginContent> { it.priority }.thenBy { it.id })
+                        .take(maxItems)
+                }
+            }
+            .value
     }
 
     /**

@@ -97,7 +97,7 @@ private sealed interface RootEvent {
  * - Making the DataSource user-aware, so that switching on the picker between different users will
  *   cause the roots to change and retrieve from the correct user's providers.
  */
-class RootsDataSource(
+open class RootsDataSource(
     private val context: Context,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -112,7 +112,7 @@ class RootsDataSource(
      * When the collector stops collecting this flow, the `finally` block ensures that all system
      * resources are unregistered.
      */
-    val roots: Flow<List<RootItem>> =
+    open val roots: Flow<List<RootItem>> =
         channelFlow {
                 // The map of authority to roots. This is ONLY accessed inside the main for-loop,
                 // ensuring thread safety.

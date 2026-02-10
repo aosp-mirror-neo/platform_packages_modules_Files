@@ -324,4 +324,64 @@ class PluginManagerTest {
         composeTestRule.waitForIdle()
         assertThat(items).isEmpty()
     }
+
+    @Test
+    fun testContentForSlot_isStable_whenRouteChangesToSameResult() {
+        var compositionCount = 0
+        val stableContent =
+            PluginContent(
+                id = "content",
+                priority = Order.FIRST,
+                content = {
+                    compositionCount++
+                    Text("Stable Content")
+                },
+            )
+
+        val stablePlugin =
+            object : Plugin {
+                override val id = "stable_plugin"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            supportedRoutes = setOf("home", "settings"),
+                            content = { stableContent },
+                        )
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(stablePlugin))
+        lateinit var navController: NavController
+
+        composeTestRule.setContent {
+            navController = rememberNavController()
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
+
+            pluginManager.contentForSlot(
+                SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                1,
+                navBackStackEntry?.destination?.route,
+            )
+
+            NavHost(navController, startDestination = "home") {
+                composable("home") {}
+                composable("settings") {}
+            }
+        }
+
+        // Initial composition.
+        composeTestRule.waitForIdle()
+        val initialCount = compositionCount
+
+        // Navigate to a new route where the same plugin is still the winner, this should not cause
+        // the content to recompose as the original plugin is still visible. NOTE: recomposition is
+        // not blocked here, it's just an optimization to avoid things like the sidebar from
+        // recomposing when the route changes iff there's no reason (e.g. intra route navigation)
+        composeTestRule.runOnUiThread { navController.navigate("settings") }
+        composeTestRule.waitForIdle()
+
+        // Assert that the content block did not need to re-run (stable).
+        assertThat(compositionCount).isEqualTo(initialCount)
+    }
 }

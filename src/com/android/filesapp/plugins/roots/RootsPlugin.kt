@@ -17,12 +17,14 @@
 package com.android.filesapp.plugins.roots
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.plugins.roots.data.RootsDataSource
 import com.android.filesapp.shared.IoDispatcher
@@ -43,47 +45,70 @@ import kotlinx.coroutines.flow.map
  * root is added/changed or removed, the [Flow] will. be updated and this will cause a
  * recomposition.
  */
-class RootsPlugin
-@Inject
-constructor(
-    @ApplicationContext private val context: Context,
-    @IoDispatcher private val dispatcher: CoroutineDispatcher,
-) : Plugin {
-    /**
-     * The data source that provides the roots data and interfaces with the [DocumentsProvider] API.
-     */
-    private val dataSource = RootsDataSource(context, dispatcher)
+class RootsPlugin : Plugin {
+    private val context: Context
+    private val dispatcher: CoroutineDispatcher
+    internal val dataSource: RootsDataSource
+
+    /** Constructor for Hilt to perform constructor injection. */
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        @IoDispatcher dispatcher: CoroutineDispatcher,
+    ) : this(context, dispatcher, RootsDataSource(context, dispatcher))
+
+    /** Constructor for tests to inject their own fake data source. */
+    @VisibleForTesting
+    constructor(context: Context, dispatcher: CoroutineDispatcher, dataSource: RootsDataSource) {
+        this.context = context
+        this.dispatcher = dispatcher
+        this.dataSource = dataSource
+    }
+
+    // Local cache to ensure PluginContent instances are stable across Flow emissions.
+    private val contentCache = mutableMapOf<String, PluginContent>()
 
     override val id: String = "roots_plugin"
-    override val isEnabled: Boolean = true
 
-    /**
-     * Registers for the sidebar slot and produces a [Flow] of roots. These are collected from the
-     * underlying data source and passed onto the [Flow].
-     */
     override val multiSlotRegistrations =
         listOf(
             MultiSlotRegistration(
                 type = MultiSlot.SIDEBAR_ITEMS,
-                produceContent = {
-                    dataSource.roots.map { roots ->
-                        roots.map { rootItem ->
-                            PluginContent(
-                                id = rootItem.key,
-                                priority = Order.FIRST,
-                                content = {
-                                    NavigationDrawerItem(
-                                        label = { Text(rootItem.title) },
-                                        selected = false,
-                                        onClick = { /* Navigate */ },
-                                        icon = { Icon(Icons.Default.Favorite, null) },
-                                        shape = RoundedCornerShape(8.dp),
-                                    )
-                                },
-                            )
-                        }
-                    }
-                },
+                produceContent = ::produceSidebarContent,
             )
         )
+
+    /**
+     * Produces sidebar content but ensures to memoize the content against the key such that a new
+     * emission on the DataSource doesn't cause a recomposition for any of the items that are
+     * identical.
+     */
+    private fun produceSidebarContent() =
+        dataSource.roots.map { roots ->
+            val currentCacheKeys = roots.map { "${it.key}_${it.title}" }.toSet()
+            contentCache.keys.retainAll(currentCacheKeys)
+
+            roots.map { rootItem ->
+                val cacheKey = "${rootItem.key}_${rootItem.title}"
+                contentCache.getOrPut(cacheKey) {
+                    PluginContent(
+                        id = rootItem.key,
+                        priority = Order.FIRST,
+                        content = { rootDrawerItem(title = rootItem.title) },
+                    )
+                }
+            }
+        }
+}
+
+/** Stateless UI component to convert to [NavigationDrawerItem] */
+@Composable
+private fun rootDrawerItem(title: String) {
+    NavigationDrawerItem(
+        label = { Text(title) },
+        selected = false,
+        icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
+        shape = RoundedCornerShape(8.dp),
+        onClick = { /* No implementation just yet. */ },
+    )
 }
