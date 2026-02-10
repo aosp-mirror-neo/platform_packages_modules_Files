@@ -17,9 +17,18 @@
 package com.android.filesapp.core
 
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.navigation.NavController
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.shared.navigation.LocalNavController
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.shared.plugin.Order
@@ -134,42 +143,185 @@ class PluginManagerTest {
     }
 
     @Test
-    fun generateContentForSlot_showsCorrectContent() {
-        val testPlugin =
+    fun routes_collectsAllRoutesFromSlots() {
+        val pluginA =
             object : Plugin {
-                override val id = "test_plugin"
+                override val id = "plugin_a"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            supportedRoutes = setOf("route_a"),
+                            content = { null },
+                        )
+                    )
+            }
+        val pluginB =
+            object : Plugin {
+                override val id = "plugin_b"
                 override val multiSlotRegistrations =
                     listOf(
                         MultiSlotRegistration(
                             type = MultiSlot.SIDEBAR_ITEMS,
-                            produceContent = {
-                                flowOf(
-                                    listOf(
-                                        PluginContent(
-                                            id = "test_content",
-                                            priority = Order.FIRST,
-                                            content = { Text("Hello Plugin!") },
-                                        )
-                                    )
+                            supportedRoutes = setOf("route_b"),
+                            produceContent = { flowOf(emptyList()) },
+                        )
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(pluginA, pluginB))
+
+        assertThat(pluginManager.routes).containsExactly("route_a", "route_b")
+    }
+
+    @Test
+    fun contentForSlot_filtersByRoute() {
+        val pluginHomeOnly =
+            object : Plugin {
+                override val id = "home_only"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            supportedRoutes = setOf("home"),
+                            content = {
+                                PluginContent(
+                                    id = "home_content",
+                                    priority = Order.FIRST,
+                                    content = { Text("Home Content") },
+                                )
+                            },
+                        )
+                    )
+            }
+        val pluginUniversal =
+            object : Plugin {
+                override val id = "universal"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            supportedRoutes = setOf("home", "other"),
+                            content = {
+                                PluginContent(
+                                    id = "universal_content",
+                                    priority = Order.SECOND,
+                                    content = { Text("Universal Content") },
                                 )
                             },
                         )
                     )
             }
 
-        val pluginManager = PluginManager(setOf(testPlugin))
+        val pluginManager = PluginManager(setOf(pluginHomeOnly, pluginUniversal))
 
-        var items: List<PluginContent> = emptyList()
+        lateinit var navController: NavController
+
         composeTestRule.setContent {
-            items =
-                pluginManager.generateContentForSlot(
-                    MultiSlot.SIDEBAR_ITEMS,
-                    maxItems = Int.MAX_VALUE,
+            navController = rememberNavController()
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
+            val currentRoute = navBackStackEntry?.destination?.route
+
+            // Setup a slot that takes only advertises a single item.
+            CompositionLocalProvider(LocalNavController provides navController) {
+                pluginManager.contentForSlot(
+                    SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                    maxItems = 1,
+                    currentRoute = currentRoute,
                 )
+
+                NavHost(
+                    navController = navController as NavHostController,
+                    startDestination = "home",
+                ) {
+                    pluginManager.routes.forEach { route ->
+                        composable(route = route) { /* No explicit route content */ }
+                    }
+                }
+            }
+        }
+
+        // When the route is "home" the universal content and the home content both are registered
+        // for the same route, however, home content is higher priority so it should win.
+        composeTestRule.onNodeWithText("Home Content").assertExists()
+        composeTestRule.onNodeWithText("Universal Content").assertDoesNotExist()
+
+        composeTestRule.runOnUiThread { navController.navigate("other") }
+
+        // Now we're on the "other" route, the home content is not registered to show, therefore the
+        // universal content should win here.
+        composeTestRule.onNodeWithText("Home Content").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Universal Content").assertExists()
+    }
+
+    @Test
+    fun generateContentForSlot_filtersByRoute() {
+        val pluginHomeOnly =
+            object : Plugin {
+                override val id = "home_only"
+                override val multiSlotRegistrations =
+                    listOf(
+                        MultiSlotRegistration(
+                            type = MultiSlot.SIDEBAR_ITEMS,
+                            supportedRoutes = setOf("home"),
+                            produceContent = {
+                                flowOf(
+                                    listOf(
+                                        PluginContent(
+                                            id = "home_item",
+                                            priority = Order.FIRST,
+                                            content = { Text("Home Item") },
+                                        )
+                                    )
+                                )
+                            },
+                        )
+                    )
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            supportedRoutes = setOf("home", "other"),
+                            content = { null },
+                        )
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(pluginHomeOnly))
+
+        lateinit var navController: NavController
+        var items: List<PluginContent> = emptyList()
+
+        // On "home" route
+        composeTestRule.setContent {
+            navController = rememberNavController()
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
+            val currentRoute = navBackStackEntry?.destination?.route
+
+            CompositionLocalProvider(LocalNavController provides navController) {
+                items =
+                    pluginManager.generateContentForSlot(
+                        MultiSlot.SIDEBAR_ITEMS,
+                        maxItems = Int.MAX_VALUE,
+                        currentRoute = currentRoute,
+                    )
+
+                NavHost(
+                    navController = navController as NavHostController,
+                    startDestination = "home",
+                ) {
+                    pluginManager.routes.forEach { route ->
+                        composable(route = route) { /* No explicit content */ }
+                    }
+                }
+            }
         }
         composeTestRule.waitForIdle()
-
         assertThat(items).hasSize(1)
-        assertThat(items.first().id).isEqualTo("test_content")
+
+        // Navigate to "other" route
+        composeTestRule.runOnUiThread { navController.navigate("other") }
+        composeTestRule.waitForIdle()
+        assertThat(items).isEmpty()
     }
 }

@@ -34,19 +34,27 @@ data class PluginContent(val id: String, val priority: Order, val content: @Comp
 /**
  * Registration for a [SingleSlot].
  *
- * This binds a specific [SingleSlot] type to a lambda that produces [PluginContent].
+ * This binds a specific [SingleSlot] type to a lambda that produces [PluginContent]. An optional
+ * [supportedRoutes] set can be provided to restrict the visibility of this content to specific
+ * routes. If null, it is visible on all routes.
  */
-data class SlotRegistration(val type: SingleSlot, val content: () -> PluginContent?)
+data class SlotRegistration(
+    val type: SingleSlot,
+    val supportedRoutes: Set<String>? = null,
+    val content: () -> PluginContent?,
+)
 
 /**
  * Registration for a [MultiSlot].
  *
  * Similar to [SlotRegistration], this binds a [MultiSlot] type to a lambda. The lambda returns a
  * [Flow] of [PluginContent] lists, allowing the plugin to provide multiple items to be rendered
- * e.g. in roots list.
+ * e.g. in roots list. An optional [supportedRoutes] set can be provided to restrict the visibility
+ * of this content to specific routes. If null, it is visible on all routes.
  */
 data class MultiSlotRegistration(
     val type: MultiSlot,
+    val supportedRoutes: Set<String>? = null,
     val produceContent: () -> Flow<List<PluginContent>>,
 )
 
@@ -86,7 +94,7 @@ interface SlotRenderer {
      * many plugins return content for a slot, the priority and max items feature will be used to
      * determine which content to return and in what order to render.
      */
-    @Composable fun contentForSlot(slot: SingleSlot, maxItems: Int)
+    @Composable fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: String? = null)
 
     /**
      * Retrieves all the plugins that support a given [MultiSlot] and returns a list of composables
@@ -94,5 +102,10 @@ interface SlotRenderer {
      * max items feature will be used to determine which content to return and in what order to
      * render.
      */
-    @Composable fun generateContentForSlot(slot: MultiSlot, maxItems: Int): List<PluginContent>
+    @Composable
+    fun generateContentForSlot(
+        slot: MultiSlot,
+        maxItems: Int,
+        currentRoute: String? = null,
+    ): List<PluginContent>
 }

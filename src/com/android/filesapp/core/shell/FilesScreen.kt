@@ -28,64 +28,108 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import com.android.filesapp.R
-import com.android.filesapp.shared.plugin.LocalSlotRenderer
+import com.android.filesapp.core.PluginManager
+import com.android.filesapp.shared.navigation.LocalNavController
+import com.android.filesapp.shared.navigation.Route
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.SingleSlot
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-fun FilesScreen() {
-    val pluginManager = LocalSlotRenderer.current
+fun FilesScreen(pluginManager: PluginManager) {
+    val navController = rememberNavController()
+    // TODO(b/466858418): Restrict the exposure of this so that only specific elements are provided
+    // to the Compose graph.
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
 
-    Skeleton(
-        rootsList = { onRootClicked ->
-            val sidebarItems =
-                pluginManager.generateContentForSlot(
-                    MultiSlot.SIDEBAR_ITEMS,
-                    maxItems = Int.MAX_VALUE,
-                )
-            LazyColumn(
-                modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(items = sidebarItems, key = { it.id }, contentType = { "plugin_item" }) { item
-                    ->
-                    item.content()
+    CompositionLocalProvider(LocalNavController provides navController) {
+        Skeleton(
+            rootsList = { onRootClicked ->
+                val sidebarItems =
+                    pluginManager.generateContentForSlot(
+                        MultiSlot.SIDEBAR_ITEMS,
+                        maxItems = Int.MAX_VALUE,
+                        currentRoute = currentRoute,
+                    )
+                LazyColumn(
+                    modifier =
+                        Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(items = sidebarItems, key = { it.id }, contentType = { "plugin_item" }) {
+                        item ->
+                        item.content()
+                    }
                 }
-            }
-        },
-        topBar = { showNavIcon, onNavIconClicked ->
-            TopAppBar(
-                title = {
-                    pluginManager.contentForSlot(SingleSlot.PRIMARY_TOP_BAR_SLOT, maxItems = 1)
-                },
-                navigationIcon = {
-                    if (showNavIcon) {
-                        IconButton(onClick = onNavIconClicked) {
-                            Icon(
-                                Icons.Default.Menu,
-                                contentDescription = stringResource(id = R.string.show_roots_button),
+            },
+            topBar = { showNavIcon, onNavIconClicked ->
+                TopAppBar(
+                    title = {
+                        pluginManager.contentForSlot(
+                            SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            maxItems = 1,
+                            currentRoute = currentRoute,
+                        )
+                    },
+                    navigationIcon = {
+                        if (showNavIcon) {
+                            IconButton(onClick = onNavIconClicked) {
+                                Icon(
+                                    Icons.Default.Menu,
+                                    contentDescription =
+                                        stringResource(id = R.string.show_roots_button),
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        val actions =
+                            pluginManager.generateContentForSlot(
+                                MultiSlot.TOP_BAR_ACTION_ITEMS_SLOT,
+                                maxItems = 3,
+                                currentRoute = currentRoute,
                             )
+                        actions.forEach { it.content() }
+                    },
+                )
+            },
+            content = {
+                pluginManager.contentForSlot(SingleSlot.MAIN_CONTENT, maxItems = 1)
+
+                // This uses a distributed slot-based navigation pattern. Instead of the NavHost
+                // switching between full screens, it coordinates which plugins show up in which UI
+                // slots based on the current route.
+                //
+                // Individual plugins are route-aware and decide their own visibility. Because the
+                // UI stays in place while the route changes, the system can reuse existing elements
+                // and avoid unnecessary redraws if the plugin content remains the same.
+                NavHost(navController = navController, startDestination = Route.HOME.path) {
+                    composable(route = Route.HOME.path) {
+                        // Default home state; content is handled by individual slots. This is a
+                        // placeholder until we have a default defined (e.g. Recents).
+                    }
+                    pluginManager.routes.forEach { route ->
+                        composable(route = route) {
+                            // These destinations are registered dynamically from the routes that
+                            // plugins provide.
                         }
                     }
-                },
-                actions = {
-                    val actions =
-                        pluginManager.generateContentForSlot(
-                            MultiSlot.TOP_BAR_ACTION_ITEMS_SLOT,
-                            maxItems = 3,
-                        )
-                    actions.forEach { it.content() }
-                },
-            )
-        },
-        content = { pluginManager.contentForSlot(SingleSlot.MAIN_CONTENT, maxItems = 1) },
-        bottomBar = {
-            // Breadcrumb or other bottom bar content
-        },
-    )
+                }
+            },
+            bottomBar = {
+                // Breadcrumb or other bottom bar content
+            },
+        )
+    }
 }

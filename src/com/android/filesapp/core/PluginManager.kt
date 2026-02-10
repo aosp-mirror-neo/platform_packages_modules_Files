@@ -48,11 +48,23 @@ class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
         enabledPlugins.flatMap { it.multiSlotRegistrations }.groupBy { it.type }
     }
 
+    /** A list of all routes that are supported by enabled plugins. */
+    val routes: Set<String> by lazy {
+        val singleRoutes =
+            singleSlotRegistry.values.flatten().flatMap { it.supportedRoutes ?: emptySet() }
+        val multiRoutes =
+            multiSlotRegistry.values.flatten().flatMap { it.supportedRoutes ?: emptySet() }
+        (singleRoutes + multiRoutes).toSet()
+    }
+
     @Composable
-    override fun contentForSlot(slot: SingleSlot, maxItems: Int) {
+    override fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: String?) {
         val registrations = singleSlotRegistry[slot] ?: return
 
-        val allCandidates = registrations.mapNotNull { it.content() }
+        val allCandidates =
+            registrations
+                .filter { isRouteSupported(it.supportedRoutes, currentRoute) }
+                .mapNotNull { it.content() }
 
         val visibleItems =
             remember(allCandidates, maxItems) {
@@ -65,11 +77,17 @@ class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
     }
 
     @Composable
-    override fun generateContentForSlot(slot: MultiSlot, maxItems: Int): List<PluginContent> {
-        val registrations = multiSlotRegistry[slot] ?: return emptyList()
+    override fun generateContentForSlot(
+        slot: MultiSlot,
+        maxItems: Int,
+        currentRoute: String?,
+    ): List<PluginContent> {
+        val registrations =
+            multiSlotRegistry[slot]?.filter { isRouteSupported(it.supportedRoutes, currentRoute) }
+                ?: return emptyList()
 
         val combinedFlow =
-            remember(slot) {
+            remember(slot, registrations) {
                 if (registrations.isEmpty()) {
                     flowOf(emptyList())
                 } else {
@@ -86,5 +104,14 @@ class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
                 .sortedWith(compareBy<PluginContent> { it.priority }.thenBy { it.id })
                 .take(maxItems)
         }
+    }
+
+    /**
+     * Helper to determine if a registration is active for the current route. Content is visible if
+     * supportedRoutes is null (universal) or contains the current route.
+     */
+    private fun isRouteSupported(supportedRoutes: Set<String>?, currentRoute: String?): Boolean {
+        return supportedRoutes == null ||
+            (currentRoute != null && supportedRoutes.contains(currentRoute))
     }
 }

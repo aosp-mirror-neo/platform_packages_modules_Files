@@ -52,7 +52,7 @@ class MainActivity : Hilt_MainActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             CompositionLocalProvider(LocalSlotRenderer provides pluginManager) {
-                FilesTheme { FilesScreen() }
+                FilesTheme { FilesScreen(pluginManager) }
             }
         }
     }
