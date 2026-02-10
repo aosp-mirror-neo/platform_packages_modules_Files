@@ -17,11 +17,19 @@
 package com.android.filesapp.plugins.directory
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.shared.files.Column
+import com.android.filesapp.shared.files.SortDirection
+import com.android.filesapp.shared.files.ViewMode
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -29,14 +37,29 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DirectoryViewModelTest {
 
+    private val testDispatcher = UnconfinedTestDispatcher()
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
     @Test
     fun items_areLoaded() = runTest {
         val viewModel = DirectoryViewModel()
-        // Drop the initial emptyList
-        val items = viewModel.items.drop(1).first()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
 
-        assertThat(items).hasSize(6)
-        assertThat(items.map { it.displayName })
+        val uiState = viewModel.uiState.value
+
+        assertThat(uiState.items).hasSize(6)
+        assertThat(uiState.items.map { it.displayName })
             .containsExactly(
                 "Documents",
                 "Pictures",
@@ -45,5 +68,52 @@ class DirectoryViewModelTest {
                 "report.pdf",
                 "song.mp3",
             )
+    }
+
+    @Test
+    fun updateSort_togglesDirection() = runTest {
+        val viewModel = DirectoryViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+
+        // Initial state is ASCENDING
+        assertThat(viewModel.uiState.value.sortDirection).isEqualTo(SortDirection.ASCENDING)
+
+        viewModel.updateSort(Column.NAME)
+        assertThat(viewModel.uiState.value.sortDirection).isEqualTo(SortDirection.DESCENDING)
+
+        viewModel.updateSort(Column.NAME)
+        assertThat(viewModel.uiState.value.sortDirection).isEqualTo(SortDirection.ASCENDING)
+    }
+
+    @Test
+    fun updateSort_changesColumn() = runTest {
+        val viewModel = DirectoryViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+
+        // Initial state is NAME
+        assertThat(viewModel.uiState.value.sortColumn).isEqualTo(Column.NAME)
+
+        viewModel.updateSort(Column.SIZE)
+        assertThat(viewModel.uiState.value.sortColumn).isEqualTo(Column.SIZE)
+        // Changing column resets to ASCENDING
+        assertThat(viewModel.uiState.value.sortDirection).isEqualTo(SortDirection.ASCENDING)
+    }
+
+    @Test
+    fun updateViewMode_switchesMode() = runTest {
+        val viewModel = DirectoryViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+
+        // Initial state is List
+        assertThat(viewModel.uiState.value.viewMode).isEqualTo(ViewMode.List)
+
+        viewModel.updateViewMode(ViewMode.Grid)
+        assertThat(viewModel.uiState.value.viewMode).isEqualTo(ViewMode.Grid)
     }
 }

@@ -18,15 +18,26 @@ package com.android.filesapp.plugins.directory
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.filesapp.shared.files.Column
 import com.android.filesapp.shared.files.Directory
 import com.android.filesapp.shared.files.File
 import com.android.filesapp.shared.files.Item
+import com.android.filesapp.shared.files.SortDirection
+import com.android.filesapp.shared.files.ViewMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+
+data class DirectoryUiState(
+    val items: List<Item>,
+    val sortColumn: Column,
+    val sortDirection: SortDirection,
+    val viewMode: ViewMode,
+)
 
 /**
  * Currently a hard-coded list of files and directories.
@@ -79,10 +90,61 @@ class DirectoryViewModel @Inject constructor() : ViewModel() {
             )
         )
 
-    val items: StateFlow<List<Item>> =
-        _items.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList(),
-        )
+    private val _sortColumn = MutableStateFlow(Column.NAME)
+    private val _sortDirection = MutableStateFlow(SortDirection.ASCENDING)
+    private val _viewMode = MutableStateFlow(ViewMode.List)
+
+    /**
+     * The UI StateFlow combines the list of [Item]s with sort and view mode states.
+     *
+     * TODO: Implement sorting of [items].
+     * TODO: Sync the sort and viewMode state between search and directory plugin.
+     */
+    val uiState: StateFlow<DirectoryUiState> =
+        combine(_items, _sortColumn, _sortDirection, _viewMode) {
+                items,
+                sortColumn,
+                sortDirection,
+                viewMode ->
+                DirectoryUiState(
+                    items = items,
+                    sortColumn = sortColumn,
+                    sortDirection = sortDirection,
+                    viewMode = viewMode,
+                )
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue =
+                    DirectoryUiState(
+                        items = emptyList(),
+                        sortColumn = _sortColumn.value,
+                        sortDirection = _sortDirection.value,
+                        viewMode = _viewMode.value,
+                    ),
+            )
+
+    /**
+     * updateSort to sort by [column], if [column] is already the sort column, this changes the sort
+     * direction.
+     */
+    fun updateSort(column: Column) {
+        if (_sortColumn.value == column) {
+            _sortDirection.value =
+                if (_sortDirection.value == SortDirection.ASCENDING) {
+                    SortDirection.DESCENDING
+                } else {
+                    SortDirection.ASCENDING
+                }
+        } else {
+            _sortColumn.value = column
+            _sortDirection.value = SortDirection.ASCENDING
+        }
+    }
+
+    /** updateViewMode changes viewMode to provided [viewMode]. */
+    fun updateViewMode(viewMode: ViewMode) {
+        _viewMode.value = viewMode
+    }
 }

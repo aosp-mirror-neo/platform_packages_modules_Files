@@ -176,7 +176,7 @@ fun FilesListLayout(
                 )
             }
             // TODO: Implement an empty state when the list is empty.
-            items(items) { item ->
+            items(items, key = { item -> item.id }) { item ->
                 FilesListItem(columns = columns, item = item, onClick = { onItemClick(item) })
             }
         }

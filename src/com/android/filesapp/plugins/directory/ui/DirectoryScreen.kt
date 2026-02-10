@@ -21,8 +21,8 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.plugins.directory.DirectoryViewModel
-import com.android.filesapp.shared.files.Column
-import com.android.filesapp.shared.files.SortDirection
+import com.android.filesapp.shared.files.ViewMode
+import com.android.filesapp.shared.files.ui.FilesGridLayout
 import com.android.filesapp.shared.files.ui.FilesListLayout
 
 /**
@@ -33,14 +33,17 @@ import com.android.filesapp.shared.files.ui.FilesListLayout
  */
 @Composable
 fun DirectoryScreen(viewModel: DirectoryViewModel = hiltViewModel()) {
-    val items by viewModel.items.collectAsStateWithLifecycle()
-    // TODO: Implement different layout based on ViewMode.
-    // TODO: Implement changing sort order.
-    FilesListLayout(
-        items = items,
-        onItemClick = { /* Handle click */ },
-        sortColumn = Column.NAME,
-        sortDirection = SortDirection.DESCENDING,
-        onHeaderClicked = {},
-    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    if (uiState.viewMode == ViewMode.Grid) {
+        FilesGridLayout(items = uiState.items, onItemClick = { /* Handle click */ })
+    } else {
+        FilesListLayout(
+            items = uiState.items,
+            onItemClick = { /* Handle click */ },
+            sortColumn = uiState.sortColumn,
+            sortDirection = uiState.sortDirection,
+            onHeaderClicked = viewModel::updateSort,
+        )
+    }
 }

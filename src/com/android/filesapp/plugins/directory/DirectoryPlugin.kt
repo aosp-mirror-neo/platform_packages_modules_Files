@@ -17,17 +17,21 @@
 package com.android.filesapp.plugins.directory
 
 import com.android.filesapp.plugins.directory.ui.DirectoryScreen
+import com.android.filesapp.plugins.directory.ui.ViewModeAction
 import com.android.filesapp.shared.navigation.Route
+import com.android.filesapp.shared.plugin.MultiSlot
+import com.android.filesapp.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.shared.plugin.Order
 import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
 import com.android.filesapp.shared.plugin.SingleSlot
 import com.android.filesapp.shared.plugin.SlotRegistration
 import javax.inject.Inject
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * DirectoryPlugin loads the files and directories in [CurrentPath] and displays them in the main
- * content area of the app.
+ * content area of the app. It also displays a [ViewModeAction] to switch between grid/list layout.
  *
  * Directory plugin and search plugin share a lot of code to load and render [Item]s loaded from
  * [DocumentsProvider]. The shared code can be found in shared/files/.
@@ -51,6 +55,23 @@ class DirectoryPlugin @Inject constructor() : Plugin {
                     )
                 },
             )
-            // TODO: Add ViewModeAction
+        )
+
+    override val multiSlotRegistrations =
+        listOf(
+            MultiSlotRegistration(
+                type = MultiSlot.TOP_BAR_ACTION_ITEMS_SLOT,
+                produceContent = {
+                    flowOf(
+                        listOf(
+                            PluginContent(
+                                id = "view_mode_action",
+                                priority = Order.FIRST,
+                                content = { ViewModeAction() },
+                            )
+                        )
+                    )
+                },
+            )
         )
 }
