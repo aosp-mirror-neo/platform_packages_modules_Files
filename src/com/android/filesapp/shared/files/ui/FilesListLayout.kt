@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
@@ -33,8 +34,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -66,7 +69,7 @@ fun FilesListHeader(
     Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceBright) {
         Row(
             modifier =
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp).testTag("FilesListHeader"),
+                Modifier.fillMaxWidth().padding(horizontal = 32.dp).testTag("FilesListHeader"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for ((index, column) in columns.withIndex()) {
@@ -116,7 +119,12 @@ fun FilesListHeader(
 @Composable
 fun FilesListItem(columns: List<Column>, item: Item, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.clickable(onClick = onClick).fillMaxWidth().padding(horizontal = 24.dp),
+        modifier =
+            Modifier.padding(horizontal = 12.dp) // Outer padding
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(50)) // Clip ripple and background to pill shape
+                .clickable(onClick = onClick)
+                .padding(horizontal = 20.dp), // Inner padding
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for ((index, column) in columns.withIndex()) {

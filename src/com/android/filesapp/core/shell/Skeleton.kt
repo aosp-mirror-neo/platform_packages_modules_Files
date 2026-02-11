@@ -140,7 +140,7 @@ fun Skeleton(
                 PermanentNavigationDrawer(
                     drawerContent = {
                         PermanentDrawerSheet(
-                            modifier = Modifier.width(300.dp),
+                            modifier = Modifier.width(256.dp),
                             drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
                             rootsList {}
@@ -161,7 +161,7 @@ fun Skeleton(
                     drawerState = drawerState,
                     drawerContent = {
                         ModalDrawerSheet(
-                            modifier = Modifier.width(300.dp),
+                            modifier = Modifier.width(256.dp),
                             drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
                             rootsList { scope.launch { drawerState.close() } }

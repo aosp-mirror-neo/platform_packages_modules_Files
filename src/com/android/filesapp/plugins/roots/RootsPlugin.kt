@@ -108,7 +108,7 @@ private fun rootDrawerItem(title: String) {
         label = { Text(title) },
         selected = false,
         icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(50.dp),
         onClick = { /* No implementation just yet. */ },
     )
 }
