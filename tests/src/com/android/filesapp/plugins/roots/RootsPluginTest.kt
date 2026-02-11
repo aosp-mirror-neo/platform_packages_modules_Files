@@ -25,9 +25,16 @@ import com.android.filesapp.plugins.roots.data.RootItem
 import com.android.filesapp.plugins.roots.data.RootsDataSource
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,17 +45,21 @@ class RootsPluginTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val testDispatcher = UnconfinedTestDispatcher()
+    private val testDispatcher = StandardTestDispatcher()
+    private val rootsFlow = MutableStateFlow(emptyList<RootItem>())
+    private var compositionCount = 0
 
-    @Test
-    fun produceContent_isStable_whenDataIsIdentical() {
-        var compositionCount = 0
-        val rootsFlow = MutableStateFlow(listOf(createRoot(title = "Documents")))
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
 
-        // Pass the fake directly into the primary constructor
         val dataSource = FakeRootsDataSource(rootsFlow)
-        val plugin = RootsPlugin(context, testDispatcher, dataSource)
+        val plugin =
+            RootsPlugin(
+                dataSource,
+                testDispatcher,
+                CoroutineScope(SupervisorJob() + testDispatcher),
+            )
         val pluginManager = PluginManager(setOf(plugin))
 
         composeTestRule.setContent {
@@ -60,58 +71,56 @@ class RootsPluginTest {
                 }
             }
         }
+    }
 
-        composeTestRule.waitForIdle()
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun produceContent_isStable_whenDataIsIdentical() {
+        // Initial load
+        updateRootsAndFlush(listOf(createRoot(title = "Documents")))
         val initialCount = compositionCount
+        assertThat(initialCount).isEqualTo(1)
 
-        // Emit new RootItem instances with the same key/title.
-        composeTestRule.runOnUiThread { rootsFlow.value = listOf(createRoot(title = "Documents")) }
-        composeTestRule.waitForIdle()
+        // Emit new instances with identical data.
+        updateRootsAndFlush(listOf(createRoot(title = "Documents")))
 
-        // Composition count remains 1 because the item was already cached.
+        // The cache should prevent recomposition.
         assertThat(compositionCount).isEqualTo(initialCount)
     }
 
     @Test
     fun produceContent_recomposes_whenTitleIsRenamed() {
-        var compositionCount = 0
-        val rootsFlow = MutableStateFlow(listOf(createRoot(title = "Documents")))
-
-        val dataSource = FakeRootsDataSource(rootsFlow)
-        val plugin = RootsPlugin(context, testDispatcher, dataSource)
-        val pluginManager = PluginManager(setOf(plugin))
-
-        composeTestRule.setContent {
-            val items = pluginManager.generateContentForSlot(MultiSlot.SIDEBAR_ITEMS, 10)
-            items.forEach { item ->
-                key(item.id) {
-                    compositionCount++
-                    item.content()
-                }
-            }
-        }
-
-        composeTestRule.waitForIdle()
+        updateRootsAndFlush(listOf(createRoot(title = "Documents")))
         assertThat(compositionCount).isEqualTo(1)
 
-        // A rename ensures the value misses the cache and recomposes with the new name used.
-        composeTestRule.runOnUiThread {
-            rootsFlow.value = listOf(createRoot(title = "Updated Documents"))
-        }
-        composeTestRule.waitForIdle()
+        // Emit new instance with the same rootId but a different name.
+        updateRootsAndFlush(listOf(createRoot(title = "Updated Documents")))
 
-        // Count should be 2 because a rename requires a new PluginContent.
+        // The cache should miss and cause a recomposition.
         assertThat(compositionCount).isEqualTo(2)
     }
 
-    private fun createRoot(
-        authority: String = "com.android.providers.downloads",
-        rootId: String = "downloads",
-        title: String,
-    ) =
+    /**
+     * Coordinates flow emissions with the compose clock by flushing the test dispatcher and
+     * advancing the main clock to ensure state changes are fully processed before idling.
+     */
+    private fun updateRootsAndFlush(newRoots: List<RootItem>) {
+        composeTestRule.runOnUiThread {
+            rootsFlow.value = newRoots
+            testDispatcher.scheduler.advanceUntilIdle()
+        }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.waitForIdle()
+    }
+
+    private fun createRoot(title: String) =
         RootItem(
-            authority = authority,
-            rootId = rootId,
+            authority = "com.android.providers.downloads",
+            rootId = "downloads",
             title = title,
             summary = null,
             iconUri = null,
@@ -119,8 +128,5 @@ class RootsPluginTest {
         )
 
     private class FakeRootsDataSource(override val roots: MutableStateFlow<List<RootItem>>) :
-        RootsDataSource(
-            InstrumentationRegistry.getInstrumentation().targetContext,
-            UnconfinedTestDispatcher(),
-        )
+        RootsDataSource(InstrumentationRegistry.getInstrumentation().targetContext)
 }

@@ -31,7 +31,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -54,6 +54,8 @@ class RootsDataSourceTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var dataSource: RootsDataSource
 
+    private val testScope = TestScope(testDispatcher)
+
     @Before
     fun setUp() {
         openMocks(this)
@@ -68,7 +70,7 @@ class RootsDataSourceTest {
         `when`(context.registerReceiver(any(), any())).thenReturn(null)
         `when`(packageManager.queryIntentContentProviders(any(), anyInt())).thenReturn(emptyList())
 
-        dataSource = RootsDataSource(context, testDispatcher)
+        dataSource = RootsDataSource(context)
     }
 
     @Test
@@ -95,7 +97,6 @@ class RootsDataSourceTest {
 
             val rootsFlow = dataSource.roots
 
-            advanceUntilIdle()
             val result = rootsFlow.first { it.isNotEmpty() }
 
             assertThat(result).hasSize(1)
@@ -111,39 +112,8 @@ class RootsDataSourceTest {
 
             val rootsFlow = dataSource.roots
 
-            advanceUntilIdle()
             val result = rootsFlow.first()
             assertThat(result).isEmpty()
-        }
-
-    @Test
-    fun testThrottling_worksAsExpected() =
-        runTest(testDispatcher) {
-            val authority = "com.test.auth"
-            setupProvider(authority)
-
-            val provider =
-                object : MockContentProvider() {
-                    override fun query(
-                        uri: Uri,
-                        projection: Array<out String>?,
-                        selection: String?,
-                        selectionArgs: Array<out String>?,
-                        sortOrder: String?,
-                    ): Cursor {
-                        return createCursor("root1", "Title 1")
-                    }
-                }
-            contentResolver.addProvider(authority, provider)
-
-            val rootsFlow = dataSource.roots
-
-            // Pump the dispatcher to allow the internal flow to collect and emit
-            advanceUntilIdle()
-
-            val result = rootsFlow.first { it.isNotEmpty() }
-            assertThat(result).hasSize(1)
-            assertThat(result[0].rootId).isEqualTo("root1")
         }
 
     private fun setupProvider(authority: String) {

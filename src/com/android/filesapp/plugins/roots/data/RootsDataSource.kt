@@ -24,17 +24,13 @@ import android.database.ContentObserver
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
-import kotlinx.coroutines.CoroutineDispatcher
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 
 private const val TAG = "RootsDataSource"
@@ -97,10 +93,7 @@ private sealed interface RootEvent {
  * - Making the DataSource user-aware, so that switching on the picker between different users will
  *   cause the roots to change and retrieve from the correct user's providers.
  */
-open class RootsDataSource(
-    private val context: Context,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-) {
+open class RootsDataSource @Inject constructor(@ApplicationContext private val context: Context) {
 
     /**
      * A [Flow] of the current list of available Roots.
@@ -112,88 +105,73 @@ open class RootsDataSource(
      * When the collector stops collecting this flow, the `finally` block ensures that all system
      * resources are unregistered.
      */
-    open val roots: Flow<List<RootItem>> =
-        channelFlow {
-                // The map of authority to roots. This is ONLY accessed inside the main for-loop,
-                // ensuring thread safety.
-                val activeRoots = mutableMapOf<String, List<RootItem>>()
+    open val roots: Flow<List<RootItem>> = channelFlow {
+        // The map of authority to roots. This is ONLY accessed inside the main for-loop,
+        // ensuring thread safety.
+        val activeRoots = mutableMapOf<String, List<RootItem>>()
 
-                // Map of authority to [ContentObserver], used to track active observers and
-                // unregister them when the flow is cancelled.
-                val activeObservers = mutableMapOf<String, ContentObserver>()
+        // Map of authority to [ContentObserver], used to track active observers and
+        // unregister them when the flow is cancelled.
+        val activeObservers = mutableMapOf<String, ContentObserver>()
 
-                // Map of authority to latest version token, used to implement optimistic
-                // concurrency
-                // control. If we request a refresh for "com.example.foo" (version 1), and then
-                // request another refresh (version 2) before the first one returns, we discard the
-                // result of version 1.
-                val authorityVersions = mutableMapOf<String, Int>()
+        // Map of authority to latest version token, used to implement optimistic
+        // concurrency
+        // control. If we request a refresh for "com.example.foo" (version 1), and then
+        // request another refresh (version 2) before the first one returns, we discard the
+        // result of version 1.
+        val authorityVersions = mutableMapOf<String, Int>()
 
-                val eventChannel = Channel<RootEvent>(Channel.UNLIMITED)
-                val receiver = registerPackageBroadcasts(eventChannel)
-                eventChannel.send(RootEvent.InitialDiscovery)
+        val eventChannel = Channel<RootEvent>(Channel.UNLIMITED)
+        val receiver = registerPackageBroadcasts(eventChannel)
+        eventChannel.send(RootEvent.InitialDiscovery)
 
-                try {
-                    // This loop runs sequentially. All state mutations happen here.
-                    for (event in eventChannel) {
-                        when (event) {
-                            is RootEvent.InitialDiscovery -> {
-                                discoverAndRefresh(null, authorityVersions, eventChannel)
-                            }
-
-                            is RootEvent.PackageAdded,
-                            is RootEvent.PackageChanged -> {
-                                discoverAndRefresh(
-                                    event.packageName,
-                                    authorityVersions,
-                                    eventChannel,
-                                )
-                            }
-
-                            is RootEvent.PackageRemoved -> {
-                                removePackageRoots(
-                                    event.packageName,
-                                    activeRoots,
-                                    activeObservers,
-                                    authorityVersions,
-                                )
-                            }
-
-                            is RootEvent.ContentChanged -> {
-                                refreshAuthority(event.authority, authorityVersions, eventChannel)
-                            }
-
-                            is RootEvent.RootsFetched -> {
-                                handleRootsFetched(
-                                    event,
-                                    activeRoots,
-                                    activeObservers,
-                                    authorityVersions,
-                                    eventChannel,
-                                )
-                            }
-                        }
-
-                        // Emit the latest aggregate state.
-                        send(activeRoots.values.flatten())
+        try {
+            // This loop runs sequentially. All state mutations happen here.
+            for (event in eventChannel) {
+                when (event) {
+                    is RootEvent.InitialDiscovery -> {
+                        discoverAndRefresh(null, authorityVersions, eventChannel)
                     }
-                } finally {
-                    context.unregisterReceiver(receiver)
-                    activeObservers.values.forEach { observer ->
-                        context.contentResolver.unregisterContentObserver(observer)
+
+                    is RootEvent.PackageAdded,
+                    is RootEvent.PackageChanged -> {
+                        discoverAndRefresh(event.packageName, authorityVersions, eventChannel)
+                    }
+
+                    is RootEvent.PackageRemoved -> {
+                        removePackageRoots(
+                            event.packageName,
+                            activeRoots,
+                            activeObservers,
+                            authorityVersions,
+                        )
+                    }
+
+                    is RootEvent.ContentChanged -> {
+                        refreshAuthority(event.authority, authorityVersions, eventChannel)
+                    }
+
+                    is RootEvent.RootsFetched -> {
+                        handleRootsFetched(
+                            event,
+                            activeRoots,
+                            activeObservers,
+                            authorityVersions,
+                            eventChannel,
+                        )
                     }
                 }
+
+                // Emit the latest aggregate state.
+                send(activeRoots.values.flatten())
             }
-            .transform {
-                emit(it)
-                delay(300)
+        } finally {
+            context.unregisterReceiver(receiver)
+            activeObservers.values.forEach { observer ->
+                context.contentResolver.unregisterContentObserver(observer)
             }
-            // Use conflate after the transform to ensure that if multiple updates occur during the
-            // 300ms delay, only the latest state is retained. This acts as a throttle that drops
-            // intermediate emissions, preventing a bottleneck when the system is under heavy load,
-            // e.g. during a bulk package installation.
-            .conflate()
-            .flowOn(dispatcher)
+        }
+    }
 
     /**
      * Scans the [PackageManager] for all services that implement

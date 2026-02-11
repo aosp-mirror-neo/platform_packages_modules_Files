@@ -16,8 +16,6 @@
 
 package com.android.filesapp.plugins.roots
 
-import android.content.Context
-import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -27,46 +25,63 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.plugins.roots.data.RootsDataSource
+import com.android.filesapp.shared.ActivityCoroutineScope
 import com.android.filesapp.shared.IoDispatcher
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.shared.plugin.Order
 import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
-import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 
 /**
  * RootsPlugin is responsible for generating the sidebar items that represent [DocumentsProvider]
  * roots. The [RootsDataSource] is responsible for retrieving the data (and keeping it fresh) then
  * this plugin converts it into a flow of [PluginContent] that the Compose tree will render. When a
- * root is added/changed or removed, the [Flow] will. be updated and this will cause a
- * recomposition.
+ * root is added/changed or removed, the [Flow] will be updated and this will cause a recomposition.
+ *
+ * TODO(b/466858418): Move the [rootsFlow] and caching logic into a ViewModel.
  */
-class RootsPlugin : Plugin {
-    private val context: Context
-    private val dispatcher: CoroutineDispatcher
-    internal val dataSource: RootsDataSource
-
-    /** Constructor for Hilt to perform constructor injection. */
-    @Inject
-    constructor(
-        @ApplicationContext context: Context,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ) : this(context, dispatcher, RootsDataSource(context, dispatcher))
-
-    /** Constructor for tests to inject their own fake data source. */
-    @VisibleForTesting
-    constructor(context: Context, dispatcher: CoroutineDispatcher, dataSource: RootsDataSource) {
-        this.context = context
-        this.dispatcher = dispatcher
-        this.dataSource = dataSource
-    }
+@ActivityRetainedScoped
+class RootsPlugin
+@Inject
+constructor(
+    private val dataSource: RootsDataSource,
+    @IoDispatcher private val dispatcher: CoroutineDispatcher,
+    @ActivityCoroutineScope private val activityScope: CoroutineScope,
+) : Plugin {
 
     // Local cache to ensure PluginContent instances are stable across Flow emissions.
     private val contentCache = mutableMapOf<String, PluginContent>()
+
+    private val rootsFlow =
+        dataSource.roots
+            .transform {
+                emit(it)
+                delay(300)
+            }
+            // Use conflate after the transform to ensure that if multiple updates occur during the
+            // 300ms delay, only the latest state is retained. This acts as a throttle that drops
+            // intermediate emissions, preventing a bottleneck when the system is under heavy load,
+            // e.g. during a bulk package installation.
+            .conflate()
+            .flowOn(dispatcher)
+            .stateIn(
+                scope = activityScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList(),
+            )
 
     override val id: String = "roots_plugin"
 
@@ -79,26 +94,28 @@ class RootsPlugin : Plugin {
         )
 
     /**
-     * Produces sidebar content but ensures to memoize the content against the key such that a new
+     * Produces sidebar content but ensures to cache the content against the key such that a new
      * emission on the DataSource doesn't cause a recomposition for any of the items that are
      * identical.
      */
     private fun produceSidebarContent() =
-        dataSource.roots.map { roots ->
-            val currentCacheKeys = roots.map { "${it.key}_${it.title}" }.toSet()
-            contentCache.keys.retainAll(currentCacheKeys)
+        rootsFlow
+            .map { roots ->
+                val currentCacheKeys = roots.map { "${it.key}_${it.title}" }.toSet()
+                contentCache.keys.retainAll(currentCacheKeys)
 
-            roots.map { rootItem ->
-                val cacheKey = "${rootItem.key}_${rootItem.title}"
-                contentCache.getOrPut(cacheKey) {
-                    PluginContent(
-                        id = rootItem.key,
-                        priority = Order.FIRST,
-                        content = { rootDrawerItem(title = rootItem.title) },
-                    )
+                roots.map { rootItem ->
+                    val cacheKey = "${rootItem.key}_${rootItem.title}"
+                    contentCache.getOrPut(cacheKey) {
+                        PluginContent(
+                            id = rootItem.key,
+                            priority = Order.FIRST,
+                            content = { rootDrawerItem(title = rootItem.title) },
+                        )
+                    }
                 }
             }
-        }
+            .distinctUntilChanged()
 }
 
 /** Stateless UI component to convert to [NavigationDrawerItem] */
