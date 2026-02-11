@@ -19,11 +19,20 @@ package com.android.filesapp.shared.plugin
 /**
  * Plugins can register for Slots in the Compose tree. Slots can take 0..N Composables from
  * registered plugins. To ensure there is order across slots, each registration must be accompanied
- * by an Order. This is enforced by lint checks that only one Slot can hold one Order to ensure they
- * don't clobber themselves at runtime.
+ * by an Order.
  */
-enum class Order(val order: Int) {
-    FIRST(1),
-    SECOND(2),
-    THIRD(3),
+@JvmInline
+value class Order(val value: Int) : Comparable<Order> {
+    /** Helper functions to allow for easier operations like Order.FIRST + 1. */
+    operator fun plus(increment: Int): Order = Order(this.value + increment)
+
+    operator fun minus(decrement: Int): Order = Order(this.value - decrement)
+
+    override fun compareTo(other: Order): Int = this.value.compareTo(other.value)
+
+    companion object {
+        val FIRST = Order(1)
+        val SECOND = Order(2)
+        val THIRD = Order(3)
+    }
 }

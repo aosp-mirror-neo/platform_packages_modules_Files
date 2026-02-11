@@ -332,12 +332,6 @@ open class RootsDataSource @Inject constructor(@ApplicationContext private val c
                     cursor.getColumnIndexOrThrow(DocumentsContract.Root.COLUMN_DOCUMENT_ID)
                 val summaryIndex = cursor.getColumnIndex(DocumentsContract.Root.COLUMN_SUMMARY)
 
-                // Some providers return multiple roots with the same `root_id`. We need to track
-                // these with an index to ensure uniqueness, ultimately they will go to the same
-                // location (as the root_id is used in the URI to get the children) BUT they could
-                // have different icons or some difference that they NEED to show them side by side.
-                var index = 0
-
                 while (cursor.moveToNext()) {
                     result.add(
                         RootItem(
@@ -349,7 +343,6 @@ open class RootsDataSource @Inject constructor(@ApplicationContext private val c
                             documentId = cursor.getString(docIdIndex),
                             flags = cursor.getInt(flagsIndex),
                             iconUri = null,
-                            index = index++,
                         )
                     )
                 }

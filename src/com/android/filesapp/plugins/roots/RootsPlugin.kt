@@ -29,7 +29,6 @@ import com.android.filesapp.shared.ActivityCoroutineScope
 import com.android.filesapp.shared.IoDispatcher
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
-import com.android.filesapp.shared.plugin.Order
 import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
 import dagger.hilt.android.scopes.ActivityRetainedScoped
@@ -101,19 +100,26 @@ constructor(
     private fun produceSidebarContent() =
         rootsFlow
             .map { roots ->
-                val currentCacheKeys = roots.map { "${it.key}_${it.title}" }.toSet()
-                contentCache.keys.retainAll(currentCacheKeys)
+                val uniqueRoots = roots.sortedWith(RootsComparator).distinctBy { it.stableId }
 
-                roots.map { rootItem ->
-                    val cacheKey = "${rootItem.key}_${rootItem.title}"
-                    contentCache.getOrPut(cacheKey) {
-                        PluginContent(
-                            id = rootItem.key,
-                            priority = Order.FIRST,
-                            content = { rootDrawerItem(title = rootItem.title) },
-                        )
+                val validKeys = mutableSetOf<String>()
+
+                val result =
+                    uniqueRoots.map { rootItem ->
+                        validKeys.add(rootItem.stableId)
+
+                        contentCache.getOrPut(rootItem.stableId) {
+                            PluginContent(
+                                id = rootItem.stableId,
+                                priority = rootItem.order,
+                                content = { rootDrawerItem(title = rootItem.title) },
+                            )
+                        }
                     }
-                }
+
+                contentCache.keys.retainAll(validKeys)
+
+                result
             }
             .distinctUntilChanged()
 }
