@@ -17,6 +17,7 @@
 package com.android.filesapp.plugins.directory
 
 import com.android.filesapp.plugins.directory.ui.DirectoryScreen
+import com.android.filesapp.shared.navigation.Route
 import com.android.filesapp.shared.plugin.Order
 import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
@@ -39,6 +40,9 @@ class DirectoryPlugin @Inject constructor() : Plugin {
         listOf(
             SlotRegistration(
                 type = SingleSlot.MAIN_CONTENT,
+                // TODO: Support an actual /directory route instead of HOME, let's just use this now
+                // so that other MAIN_CONTENT registrations don't clash with this.
+                supportedRoutes = setOf(Route.HOME.path),
                 content = {
                     PluginContent(
                         id = "directory_content",

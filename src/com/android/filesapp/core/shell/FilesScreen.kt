@@ -105,7 +105,11 @@ fun FilesScreen(pluginManager: PluginManager) {
                 )
             },
             content = {
-                pluginManager.contentForSlot(SingleSlot.MAIN_CONTENT, maxItems = 1)
+                pluginManager.contentForSlot(
+                    SingleSlot.MAIN_CONTENT,
+                    maxItems = 1,
+                    currentRoute = currentRoute,
+                )
 
                 // This uses a distributed slot-based navigation pattern. Instead of the NavHost
                 // switching between full screens, it coordinates which plugins show up in which UI
