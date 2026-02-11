@@ -23,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.android.filesapp.core.shell.FilesScreen
 import com.android.filesapp.core.shell.FilesTheme
 import com.android.filesapp.plugins.directory.DirectoryPlugin
+import com.android.filesapp.plugins.recents.RecentsPlugin
 import com.android.filesapp.plugins.roots.RootsPlugin
 import com.android.filesapp.plugins.selectiontitle.SelectionTitlePlugin
 import com.android.filesapp.shared.plugin.LocalSlotRenderer
@@ -42,10 +43,18 @@ class MainActivity : Hilt_MainActivity() {
     @Inject lateinit var rootsPlugin: Provider<RootsPlugin>
     @Inject lateinit var selectionTitlePlugin: Provider<SelectionTitlePlugin>
     @Inject lateinit var directoryPlugin: Provider<DirectoryPlugin>
+    @Inject lateinit var recentsPlugin: Provider<RecentsPlugin>
 
     /** The central manager for all UI plugins. */
     private val pluginManager: PluginManager by lazy {
-        PluginManager(setOf(rootsPlugin.get(), selectionTitlePlugin.get(), directoryPlugin.get()))
+        PluginManager(
+            setOf(
+                rootsPlugin.get(),
+                selectionTitlePlugin.get(),
+                directoryPlugin.get(),
+                recentsPlugin.get(),
+            )
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

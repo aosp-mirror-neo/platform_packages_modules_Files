@@ -22,5 +22,6 @@ package com.android.filesapp.shared.navigation
  * (e.g., a roots plugin navigating to a specific directory) without relying on hardcoded strings.
  */
 enum class Route(val path: String) {
-    HOME("home")
+    HOME("home"),
+    RECENTS("recents"),
 }
