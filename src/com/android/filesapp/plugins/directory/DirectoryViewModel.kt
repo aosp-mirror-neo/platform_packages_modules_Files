@@ -37,6 +37,7 @@ data class DirectoryUiState(
     val sortColumn: Column,
     val sortDirection: SortDirection,
     val viewMode: ViewMode,
+    val breadcrumbItems: List<Item>,
 )
 
 /**
@@ -93,6 +94,13 @@ class DirectoryViewModel @Inject constructor() : ViewModel() {
     private val _sortColumn = MutableStateFlow(Column.NAME)
     private val _sortDirection = MutableStateFlow(SortDirection.ASCENDING)
     private val _viewMode = MutableStateFlow(ViewMode.List)
+    private val _breadcrumbItems =
+        MutableStateFlow<List<Item>>(
+            listOf(
+                Directory(id = "root", displayName = "Home", lastModifiedMs = 0),
+                Directory(id = "folder1", displayName = "Documents", lastModifiedMs = 0),
+            )
+        )
 
     /**
      * The UI StateFlow combines the list of [Item]s with sort and view mode states.
@@ -101,16 +109,18 @@ class DirectoryViewModel @Inject constructor() : ViewModel() {
      * TODO: Sync the sort and viewMode state between search and directory plugin.
      */
     val uiState: StateFlow<DirectoryUiState> =
-        combine(_items, _sortColumn, _sortDirection, _viewMode) {
+        combine(_items, _sortColumn, _sortDirection, _viewMode, _breadcrumbItems) {
                 items,
                 sortColumn,
                 sortDirection,
-                viewMode ->
+                viewMode,
+                breadcrumbItems ->
                 DirectoryUiState(
                     items = items,
                     sortColumn = sortColumn,
                     sortDirection = sortDirection,
                     viewMode = viewMode,
+                    breadcrumbItems = breadcrumbItems,
                 )
             }
             .stateIn(
@@ -122,6 +132,7 @@ class DirectoryViewModel @Inject constructor() : ViewModel() {
                         sortColumn = _sortColumn.value,
                         sortDirection = _sortDirection.value,
                         viewMode = _viewMode.value,
+                        breadcrumbItems = _breadcrumbItems.value,
                     ),
             )
 

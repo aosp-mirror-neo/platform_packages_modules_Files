@@ -28,6 +28,9 @@ sealed class SingleSlot : Slot {
     // Item that appears in the main content area.
     // TODO: The main content area should use a route-based system to decide which plugin to use.
     data object MAIN_CONTENT : SingleSlot()
+
+    // Item that appears in the bottom bar.
+    data object BOTTOM_BAR : SingleSlot()
 }
 
 /**  */

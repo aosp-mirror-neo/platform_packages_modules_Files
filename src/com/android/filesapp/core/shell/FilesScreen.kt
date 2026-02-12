@@ -132,7 +132,11 @@ fun FilesScreen(pluginManager: PluginManager) {
                 }
             },
             bottomBar = {
-                // Breadcrumb or other bottom bar content
+                pluginManager.contentForSlot(
+                    SingleSlot.BOTTOM_BAR,
+                    maxItems = 1,
+                    currentRoute = currentRoute,
+                )
             },
         )
     }

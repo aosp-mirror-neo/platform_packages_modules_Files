@@ -16,6 +16,7 @@
 
 package com.android.filesapp.plugins.directory
 
+import com.android.filesapp.plugins.directory.ui.DirectoryBreadcrumb
 import com.android.filesapp.plugins.directory.ui.DirectoryScreen
 import com.android.filesapp.plugins.directory.ui.ViewModeAction
 import com.android.filesapp.shared.navigation.Route
@@ -54,7 +55,18 @@ class DirectoryPlugin @Inject constructor() : Plugin {
                         content = { DirectoryScreen() },
                     )
                 },
-            )
+            ),
+            SlotRegistration(
+                type = SingleSlot.BOTTOM_BAR,
+                supportedRoutes = setOf(Route.HOME.path),
+                content = {
+                    PluginContent(
+                        id = "directory_breadcrumb",
+                        priority = Order.FIRST,
+                        content = { DirectoryBreadcrumb() },
+                    )
+                },
+            ),
         )
 
     override val multiSlotRegistrations =
