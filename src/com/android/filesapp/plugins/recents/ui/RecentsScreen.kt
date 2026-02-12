@@ -17,22 +17,22 @@
 package com.android.filesapp.plugins.recents.ui
 
 import androidx.compose.runtime.Composable
-import com.android.filesapp.shared.files.Column
-import com.android.filesapp.shared.files.SortDirection
+import androidx.compose.runtime.getValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.filesapp.plugins.recents.RecentsViewModel
 import com.android.filesapp.shared.files.ui.FilesListLayout
 
-/**
- * RecentsScreen renders the list of recently accessed files.
- *
- * TODO: Currently empty until the datasource has been implemented.
- */
+/** RecentsScreen renders the list of recently accessed files. */
 @Composable
-fun RecentsScreen() {
+fun RecentsScreen(viewModel: RecentsViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
     FilesListLayout(
-        items = emptyList(),
+        items = uiState.items,
         onItemClick = {},
-        sortColumn = Column.NAME,
-        sortDirection = SortDirection.DESCENDING,
-        onHeaderClicked = {},
+        sortColumn = uiState.sortColumn,
+        sortDirection = uiState.sortDirection,
+        onHeaderClicked = { viewModel.updateSort(it) },
     )
 }
