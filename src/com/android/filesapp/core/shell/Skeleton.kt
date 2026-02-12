@@ -39,6 +39,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.shared.ui.LocalWindowSizeClass
 import kotlinx.coroutines.launch
@@ -63,20 +65,17 @@ fun SkeletonScaffold(
     topBar: @Composable () -> Unit,
     content: @Composable () -> Unit,
     bottomBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    topBarShape: Shape = RectangleShape,
+    bottomBarShape: Shape = RectangleShape,
 ) {
     Scaffold(
-        modifier = Modifier.padding(top = 16.dp, bottom = 16.dp, end = 16.dp),
+        modifier = modifier,
         containerColor = Color.Transparent,
         topBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape =
-                    RoundedCornerShape(
-                        topStart = 16.dp,
-                        topEnd = 16.dp,
-                        bottomStart = 4.dp,
-                        bottomEnd = 4.dp,
-                    ),
+                shape = topBarShape,
                 color = MaterialTheme.colorScheme.surfaceBright,
             ) {
                 topBar()
@@ -99,13 +98,7 @@ fun SkeletonScaffold(
             Surface(
                 color = MaterialTheme.colorScheme.surfaceBright,
                 modifier = Modifier.fillMaxWidth(),
-                shape =
-                    RoundedCornerShape(
-                        topStart = 4.dp,
-                        topEnd = 4.dp,
-                        bottomStart = 16.dp,
-                        bottomEnd = 16.dp,
-                    ),
+                shape = bottomBarShape,
             ) {
                 bottomBar()
             }
@@ -151,6 +144,21 @@ fun Skeleton(
                         topBar = { topBar(false) {} },
                         content = content,
                         bottomBar = bottomBar,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 16.dp, end = 16.dp),
+                        topBarShape =
+                            RoundedCornerShape(
+                                topStart = 16.dp,
+                                topEnd = 16.dp,
+                                bottomStart = 4.dp,
+                                bottomEnd = 4.dp,
+                            ),
+                        bottomBarShape =
+                            RoundedCornerShape(
+                                topStart = 4.dp,
+                                topEnd = 4.dp,
+                                bottomStart = 16.dp,
+                                bottomEnd = 16.dp,
+                            ),
                     )
                 }
             }
