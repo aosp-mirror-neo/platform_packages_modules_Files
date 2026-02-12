@@ -17,18 +17,12 @@
 package com.android.filesapp.core
 
 import androidx.compose.material3.Text
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.navigation.NavController
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.shared.navigation.LocalNavController
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.shared.plugin.Order
@@ -215,30 +209,14 @@ class PluginManagerTest {
 
         val pluginManager = PluginManager(setOf(pluginHomeOnly, pluginUniversal))
 
-        lateinit var navController: NavController
+        var currentRoute by mutableStateOf("home")
 
         composeTestRule.setContent {
-            navController = rememberNavController()
-            val navBackStackEntry by navController.currentBackStackEntryAsState()
-            val currentRoute = navBackStackEntry?.destination?.route
-
-            // Setup a slot that takes only advertises a single item.
-            CompositionLocalProvider(LocalNavController provides navController) {
-                pluginManager.contentForSlot(
-                    SingleSlot.PRIMARY_TOP_BAR_SLOT,
-                    maxItems = 1,
-                    currentRoute = currentRoute,
-                )
-
-                NavHost(
-                    navController = navController as NavHostController,
-                    startDestination = "home",
-                ) {
-                    pluginManager.routes.forEach { route ->
-                        composable(route = route) { /* No explicit route content */ }
-                    }
-                }
-            }
+            pluginManager.contentForSlot(
+                SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                maxItems = 1,
+                currentRoute = currentRoute,
+            )
         }
 
         // When the route is "home" the universal content and the home content both are registered
@@ -246,7 +224,7 @@ class PluginManagerTest {
         composeTestRule.onNodeWithText("Home Content").assertExists()
         composeTestRule.onNodeWithText("Universal Content").assertDoesNotExist()
 
-        composeTestRule.runOnUiThread { navController.navigate("other") }
+        composeTestRule.runOnUiThread { currentRoute = "other" }
 
         // Now we're on the "other" route, the home content is not registered to show, therefore the
         // universal content should win here.
@@ -277,50 +255,27 @@ class PluginManagerTest {
                             },
                         )
                     )
-                override val slotRegistrations =
-                    listOf(
-                        SlotRegistration(
-                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
-                            supportedRoutes = setOf("home", "other"),
-                            content = { null },
-                        )
-                    )
             }
 
         val pluginManager = PluginManager(setOf(pluginHomeOnly))
 
-        lateinit var navController: NavController
+        var currentRoute by mutableStateOf("home")
         var items: List<PluginContent> = emptyList()
 
         // On "home" route
         composeTestRule.setContent {
-            navController = rememberNavController()
-            val navBackStackEntry by navController.currentBackStackEntryAsState()
-            val currentRoute = navBackStackEntry?.destination?.route
-
-            CompositionLocalProvider(LocalNavController provides navController) {
-                items =
-                    pluginManager.generateContentForSlot(
-                        MultiSlot.SIDEBAR_ITEMS,
-                        maxItems = Int.MAX_VALUE,
-                        currentRoute = currentRoute,
-                    )
-
-                NavHost(
-                    navController = navController as NavHostController,
-                    startDestination = "home",
-                ) {
-                    pluginManager.routes.forEach { route ->
-                        composable(route = route) { /* No explicit content */ }
-                    }
-                }
-            }
+            items =
+                pluginManager.generateContentForSlot(
+                    MultiSlot.SIDEBAR_ITEMS,
+                    maxItems = Int.MAX_VALUE,
+                    currentRoute = currentRoute,
+                )
         }
         composeTestRule.waitForIdle()
         assertThat(items).hasSize(1)
 
         // Navigate to "other" route
-        composeTestRule.runOnUiThread { navController.navigate("other") }
+        composeTestRule.runOnUiThread { currentRoute = "other" }
         composeTestRule.waitForIdle()
         assertThat(items).isEmpty()
     }
@@ -352,22 +307,10 @@ class PluginManagerTest {
             }
 
         val pluginManager = PluginManager(setOf(stablePlugin))
-        lateinit var navController: NavController
+        var currentRoute by mutableStateOf("home")
 
         composeTestRule.setContent {
-            navController = rememberNavController()
-            val navBackStackEntry by navController.currentBackStackEntryAsState()
-
-            pluginManager.contentForSlot(
-                SingleSlot.PRIMARY_TOP_BAR_SLOT,
-                1,
-                navBackStackEntry?.destination?.route,
-            )
-
-            NavHost(navController, startDestination = "home") {
-                composable("home") {}
-                composable("settings") {}
-            }
+            pluginManager.contentForSlot(SingleSlot.PRIMARY_TOP_BAR_SLOT, 1, currentRoute)
         }
 
         // Initial composition.
@@ -378,7 +321,7 @@ class PluginManagerTest {
         // the content to recompose as the original plugin is still visible. NOTE: recomposition is
         // not blocked here, it's just an optimization to avoid things like the sidebar from
         // recomposing when the route changes iff there's no reason (e.g. intra route navigation)
-        composeTestRule.runOnUiThread { navController.navigate("settings") }
+        composeTestRule.runOnUiThread { currentRoute = "settings" }
         composeTestRule.waitForIdle()
 
         // Assert that the content block did not need to re-run (stable).

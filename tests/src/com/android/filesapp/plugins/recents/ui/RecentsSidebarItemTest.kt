@@ -20,40 +20,35 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
-import com.android.filesapp.shared.navigation.LocalNavController
+import com.android.filesapp.shared.navigation.LocalNavigator
+import com.android.filesapp.shared.navigation.Navigator
 import com.android.filesapp.shared.navigation.Route
 import com.android.filesapp.test.extensions.onNodeWithStringResId
-import org.junit.Assert.assertEquals
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
 
 @RunWith(AndroidJUnit4::class)
 class RecentsSidebarItemTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
-    private lateinit var navController: NavHostController
+    private val navigator = mock(Navigator::class.java)
+    private val currentRouteFlow = MutableStateFlow<String?>(null)
 
     @Before
     fun setup() {
-        composeTestRule.setContent {
-            navController = rememberNavController()
-            NavHost(navController, startDestination = "default") {
-                composable("default") {}
-                composable(Route.RECENTS.path) {}
-            }
+        `when`(navigator.currentRoute).thenReturn(currentRouteFlow)
 
-            CompositionLocalProvider(LocalNavController provides navController) {
-                RecentsSidebarItem()
-            }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalNavigator provides navigator) { RecentsSidebarItem() }
         }
     }
 
@@ -67,28 +62,14 @@ class RecentsSidebarItemTest {
         composeTestRule.onNodeWithStringResId(R.string.recents_root).performClick()
         composeTestRule.waitForIdle()
 
-        assertEquals(Route.RECENTS.path, navController.currentDestination?.route)
+        verify(navigator).navigate(Route.RECENTS)
     }
 
     @Test
-    fun recentsSidebarItem_doesNotAddDuplicateToBackstack_whenClickedMultipleTimes() {
-        // Click once to navigate to Recents route ("default" is the start route).
-        composeTestRule.onNodeWithStringResId(R.string.recents_root).performClick()
+    fun recentsSidebarItem_isSelected_whenRouteIsRecents() {
+        currentRouteFlow.value = Route.RECENTS.path
         composeTestRule.waitForIdle()
 
-        // Recents should be selected when the route has been navigated to.
         composeTestRule.onNodeWithStringResId(R.string.recents_root).assertIsSelected()
-
-        // Record backstack size after one navigation to Recents
-        // Backstack should be ["dummy", Route.RECENTS]
-        val initialSize = navController.currentBackStack.value.size
-
-        // Click on Recents again
-        composeTestRule.onNodeWithStringResId(R.string.recents_root).performClick()
-        composeTestRule.waitForIdle()
-
-        // The backstack size should remain the same (i.e. multiple clicks shoudln't add new entries
-        // to the backstack).
-        assertEquals(initialSize, navController.currentBackStack.value.size)
     }
 }

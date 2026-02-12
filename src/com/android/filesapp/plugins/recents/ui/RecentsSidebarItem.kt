@@ -23,20 +23,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.android.filesapp.R
-import com.android.filesapp.shared.navigation.LocalNavController
+import com.android.filesapp.shared.navigation.LocalNavigator
 import com.android.filesapp.shared.navigation.Route
 
 /** UI component for the Recents entry in the sidebar. */
 @Composable
 fun RecentsSidebarItem() {
-    val navController = LocalNavController.current
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
+    val navigator = LocalNavigator.current
+    val currentRoute by navigator.currentRoute.collectAsState()
 
     // Check if the current route matches the recents path.
     val isSelected = currentRoute == Route.RECENTS.path
@@ -46,7 +45,6 @@ fun RecentsSidebarItem() {
         selected = isSelected,
         icon = { Icon(Icons.Default.History, contentDescription = null) },
         shape = RoundedCornerShape(8.dp),
-        // TODO(b/466858418): Refactor this to the LocalNavigator concept.
-        onClick = { navController.navigate(Route.RECENTS.path) { launchSingleTop = true } },
+        onClick = { navigator.navigate(Route.RECENTS) },
     )
 }

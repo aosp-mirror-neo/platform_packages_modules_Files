@@ -30,6 +30,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,21 +41,43 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.android.filesapp.R
 import com.android.filesapp.core.PluginManager
-import com.android.filesapp.shared.navigation.LocalNavController
+import com.android.filesapp.shared.navigation.LocalNavigator
+import com.android.filesapp.shared.navigation.Navigator
 import com.android.filesapp.shared.navigation.Route
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.SingleSlot
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun FilesScreen(pluginManager: PluginManager) {
     val navController = rememberNavController()
-    // TODO(b/466858418): Restrict the exposure of this so that only specific elements are provided
-    // to the Compose graph.
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    CompositionLocalProvider(LocalNavController provides navController) {
+    val scope = rememberCoroutineScope()
+    val navigator =
+        remember(navController, scope) {
+            object : Navigator {
+                override val currentRoute: StateFlow<String?> =
+                    navController.currentBackStackEntryFlow
+                        .map { it.destination.route }
+                        .stateIn(
+                            scope = scope,
+                            started = SharingStarted.WhileSubscribed(5000),
+                            initialValue = navController.currentBackStackEntry?.destination?.route,
+                        )
+
+                override fun navigate(route: Route) {
+                    navController.navigate(route.path) { launchSingleTop = true }
+                }
+            }
+        }
+
+    CompositionLocalProvider(LocalNavigator provides navigator) {
         Skeleton(
             rootsList = { onRootClicked ->
                 val sidebarItems =
