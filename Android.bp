@@ -71,18 +71,27 @@ android_library {
 
 // Plugins must never depend on FilesAppCore.
 android_library {
-    name: "FilesAppPluginRecents",
+    name: "FilesAppPluginDirectory",
     defaults: ["filesapp_defaults"],
-    srcs: ["src/com/android/filesapp/plugins/recents/**/*.kt"],
+    srcs: ["src/com/android/filesapp/plugins/directory/**/*.kt"],
     static_libs: [
         "FilesAppShared",
     ],
 }
 
 android_library {
-    name: "FilesAppPluginDirectory",
+    name: "FilesAppPluginHomepage",
     defaults: ["filesapp_defaults"],
-    srcs: ["src/com/android/filesapp/plugins/directory/**/*.kt"],
+    srcs: ["src/com/android/filesapp/plugins/homepage/**/*.kt"],
+    static_libs: [
+        "FilesAppShared",
+    ],
+}
+
+android_library {
+    name: "FilesAppPluginRecents",
+    defaults: ["filesapp_defaults"],
+    srcs: ["src/com/android/filesapp/plugins/recents/**/*.kt"],
     static_libs: [
         "FilesAppShared",
     ],
@@ -117,10 +126,13 @@ android_library {
     ],
     static_libs: [
         "FilesAppShared",
+        // go/keep-sorted start
         "FilesAppPluginDirectory",
+        "FilesAppPluginHomepage",
+        "FilesAppPluginRecents",
         "FilesAppPluginRoots",
         "FilesAppPluginSelectionTitle",
-        "FilesAppPluginRecents",
+        // go/keep-sorted end
     ],
     manifest: "AndroidManifest.xml",
 }

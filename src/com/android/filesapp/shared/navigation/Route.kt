@@ -23,5 +23,6 @@ package com.android.filesapp.shared.navigation
  */
 enum class Route(val path: String) {
     HOME("home"),
+    DIRECTORY("directory"),
     RECENTS("recents"),
 }

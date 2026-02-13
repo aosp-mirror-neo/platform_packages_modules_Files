@@ -23,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.android.filesapp.core.shell.FilesScreen
 import com.android.filesapp.core.shell.FilesTheme
 import com.android.filesapp.plugins.directory.DirectoryPlugin
+import com.android.filesapp.plugins.homepage.HomepagePlugin
 import com.android.filesapp.plugins.recents.RecentsPlugin
 import com.android.filesapp.plugins.roots.RootsPlugin
 import com.android.filesapp.plugins.selectiontitle.SelectionTitlePlugin
@@ -44,6 +45,7 @@ class MainActivity : Hilt_MainActivity() {
     @Inject lateinit var selectionTitlePlugin: Provider<SelectionTitlePlugin>
     @Inject lateinit var directoryPlugin: Provider<DirectoryPlugin>
     @Inject lateinit var recentsPlugin: Provider<RecentsPlugin>
+    @Inject lateinit var homepagePlugin: Provider<HomepagePlugin>
 
     /** The central manager for all UI plugins. */
     private val pluginManager: PluginManager by lazy {
@@ -53,6 +55,7 @@ class MainActivity : Hilt_MainActivity() {
                 selectionTitlePlugin.get(),
                 directoryPlugin.get(),
                 recentsPlugin.get(),
+                homepagePlugin.get(),
             )
         )
     }
