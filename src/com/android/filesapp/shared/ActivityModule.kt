@@ -16,6 +16,10 @@
 
 package com.android.filesapp.shared
 
+import android.content.ContentResolver
+import android.content.Context
+import com.android.filesapp.shared.data.DocumentsProviderClient
+import com.android.filesapp.shared.data.DocumentsProviderClientImpl
 import com.android.filesapp.shared.selection.SelectableItem
 import com.android.filesapp.shared.selection.Selection
 import com.android.filesapp.shared.selection.SelectionImpl
@@ -23,6 +27,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ActivityRetainedComponent
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Qualifier
 import kotlinx.coroutines.CoroutineDispatcher
@@ -55,6 +60,16 @@ object ActivityModule {
     @Provides
     @ActivityRetainedScoped
     fun provideSelection(impl: SelectionImpl<SelectableItem>): Selection<SelectableItem> = impl
+
+    @Provides
+    @ActivityRetainedScoped
+    fun provideDocumentsProviderClient(impl: DocumentsProviderClientImpl): DocumentsProviderClient =
+        impl
+
+    /** TODO(b/466858418): Make the contentResolver user dependent in the future. */
+    @Provides
+    fun provideContentResolver(@ApplicationContext context: Context): ContentResolver =
+        context.contentResolver
 
     @Provides @IoDispatcher fun provideBackgroundDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
