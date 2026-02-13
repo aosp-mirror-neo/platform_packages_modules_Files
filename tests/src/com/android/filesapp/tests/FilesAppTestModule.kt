@@ -21,7 +21,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.migration.DisableInstallInCheck
 import javax.inject.Singleton
-import org.mockito.Mockito.mock
+import org.mockito.kotlin.mock
 
 /**
  * A basic Hilt test module that resolves common injected dependencies. Tests can install extend and
@@ -44,6 +44,6 @@ abstract class FilesAppTestModule {
     @Singleton
     @Provides
     fun provideTestMockContext(): Context {
-        return mock(Context::class.java)
+        return mock<Context>()
     }
 }

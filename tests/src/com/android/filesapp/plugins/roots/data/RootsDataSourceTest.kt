@@ -36,19 +36,17 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.anyInt
-import org.mockito.ArgumentMatchers.eq
-import org.mockito.Mock
-import org.mockito.Mockito.`when`
-import org.mockito.MockitoAnnotations.openMocks
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class RootsDataSourceTest {
 
-    @Mock private lateinit var context: Context
-    @Mock private lateinit var packageManager: PackageManager
+    private val context = mock<Context>()
+    private val packageManager = mock<PackageManager>()
 
     private lateinit var contentResolver: MockContentResolver
     private val testDispatcher = StandardTestDispatcher()
@@ -58,17 +56,16 @@ class RootsDataSourceTest {
 
     @Before
     fun setUp() {
-        openMocks(this)
-
         contentResolver = MockContentResolver()
 
-        `when`(context.packageManager).thenReturn(packageManager)
-        `when`(context.contentResolver).thenReturn(contentResolver)
-        `when`(context.applicationContext).thenReturn(context)
+        whenever(context.packageManager).thenReturn(packageManager)
+        whenever(context.contentResolver).thenReturn(contentResolver)
+        whenever(context.applicationContext).thenReturn(context)
 
         // Return null for receivers if the DataSource registers for package changes
-        `when`(context.registerReceiver(any(), any())).thenReturn(null)
-        `when`(packageManager.queryIntentContentProviders(any(), anyInt())).thenReturn(emptyList())
+        whenever(context.registerReceiver(any(), any())).thenReturn(null)
+        whenever(packageManager.queryIntentContentProviders(any(), any<Int>()))
+            .thenReturn(emptyList())
 
         dataSource = RootsDataSource(context)
     }
@@ -107,7 +104,7 @@ class RootsDataSourceTest {
     fun testInitialDiscovery_emitsEmptyList_whenNoProviders() =
         runTest(testDispatcher) {
             // Ensure PackageManager returns empty
-            `when`(packageManager.queryIntentContentProviders(any(), anyInt()))
+            whenever(packageManager.queryIntentContentProviders(any(), any<Int>()))
                 .thenReturn(emptyList())
 
             val rootsFlow = dataSource.roots
@@ -124,9 +121,9 @@ class RootsDataSourceTest {
             }
         val resolveInfo = ResolveInfo().apply { this.providerInfo = providerInfo }
 
-        `when`(packageManager.queryIntentContentProviders(any(), anyInt()))
+        whenever(packageManager.queryIntentContentProviders(any(), any<Int>()))
             .thenReturn(listOf(resolveInfo))
-        `when`(packageManager.resolveContentProvider(eq(authority), anyInt()))
+        whenever(packageManager.resolveContentProvider(eq(authority), any<Int>()))
             .thenReturn(providerInfo)
     }
 

@@ -31,21 +31,21 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when`
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 class RecentsSidebarItemTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
-    private val navigator = mock(Navigator::class.java)
+    private val navigator = mock<Navigator>()
     private val currentRouteFlow = MutableStateFlow<String?>(null)
 
     @Before
     fun setup() {
-        `when`(navigator.currentRoute).thenReturn(currentRouteFlow)
+        whenever(navigator.currentRoute).thenReturn(currentRouteFlow)
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalNavigator provides navigator) { RecentsSidebarItem() }
