@@ -27,6 +27,7 @@ import com.android.filesapp.plugins.homepage.HomepagePlugin
 import com.android.filesapp.plugins.recents.RecentsPlugin
 import com.android.filesapp.plugins.roots.RootsPlugin
 import com.android.filesapp.plugins.selectiontitle.SelectionTitlePlugin
+import com.android.filesapp.plugins.suggestedfiles.SuggestedFilesPlugin
 import com.android.filesapp.shared.plugin.LocalSlotRenderer
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -46,6 +47,7 @@ class MainActivity : Hilt_MainActivity() {
     @Inject lateinit var directoryPlugin: Provider<DirectoryPlugin>
     @Inject lateinit var recentsPlugin: Provider<RecentsPlugin>
     @Inject lateinit var homepagePlugin: Provider<HomepagePlugin>
+    @Inject lateinit var suggestedFilesPlugin: Provider<SuggestedFilesPlugin>
 
     /** The central manager for all UI plugins. */
     private val pluginManager: PluginManager by lazy {
@@ -56,6 +58,7 @@ class MainActivity : Hilt_MainActivity() {
                 directoryPlugin.get(),
                 recentsPlugin.get(),
                 homepagePlugin.get(),
+                suggestedFilesPlugin.get(),
             )
         )
     }

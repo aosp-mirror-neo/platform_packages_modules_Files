@@ -115,6 +115,15 @@ android_library {
     ],
 }
 
+android_library {
+    name: "FilesAppPluginSuggestedFiles",
+    defaults: ["filesapp_defaults"],
+    srcs: ["src/com/android/filesapp/plugins/suggestedfiles/**/*.kt"],
+    static_libs: [
+        "FilesAppShared",
+    ],
+}
+
 // FilesAppCore serves as the restricted central library for the application's
 // logic. Plugins should be strictly prohibited from depending on this module
 // to ensure a clean hierarchy and prevent circular dependency chains.
@@ -132,6 +141,7 @@ android_library {
         "FilesAppPluginRecents",
         "FilesAppPluginRoots",
         "FilesAppPluginSelectionTitle",
+        "FilesAppPluginSuggestedFiles",
         // go/keep-sorted end
     ],
     manifest: "AndroidManifest.xml",
