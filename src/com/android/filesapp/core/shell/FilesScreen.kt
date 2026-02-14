@@ -46,6 +46,8 @@ import com.android.filesapp.shared.navigation.Navigator
 import com.android.filesapp.shared.navigation.Route
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.SingleSlot
+import com.android.filesapp.shared.ui.LocalClock
+import java.time.Clock
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -76,8 +78,9 @@ fun FilesScreen(pluginManager: PluginManager) {
                 }
             }
         }
+    val clock = Clock.systemDefaultZone()
 
-    CompositionLocalProvider(LocalNavigator provides navigator) {
+    CompositionLocalProvider(LocalNavigator provides navigator, LocalClock provides clock) {
         Skeleton(
             rootsList = { onRootClicked ->
                 val sidebarItems =

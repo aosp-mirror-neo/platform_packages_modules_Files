@@ -19,6 +19,7 @@ package com.android.filesapp.shared.files.ui
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,8 +31,12 @@ import com.android.filesapp.shared.files.Directory
 import com.android.filesapp.shared.files.File
 import com.android.filesapp.shared.files.Item
 import com.android.filesapp.shared.files.SortDirection
+import com.android.filesapp.shared.ui.LocalClock
 import com.android.filesapp.shared.ui.LocalWindowSizeClass
 import com.google.common.truth.Truth.assertThat
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +46,8 @@ import org.junit.runner.RunWith
 class FilesListLayoutTest {
 
     @get:Rule val composeTestRule = createComposeRule()
+
+    private val fixedClock = Clock.fixed(Instant.EPOCH, ZoneId.of("UTC"))
 
     private val testItems =
         listOf(
@@ -63,7 +70,8 @@ class FilesListLayoutTest {
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp))
+                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalClock provides fixedClock,
             ) {
                 FilesListLayout(
                     items = testItems,
@@ -84,7 +92,8 @@ class FilesListLayoutTest {
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(900.dp, 800.dp))
+                    WindowSizeClass.calculateFromSize(DpSize(900.dp, 800.dp)),
+                LocalClock provides fixedClock,
             ) {
                 FilesListLayout(
                     items = testItems,
@@ -107,7 +116,8 @@ class FilesListLayoutTest {
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp))
+                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalClock provides fixedClock,
             ) {
                 FilesListLayout(
                     items = testItems,
@@ -129,7 +139,8 @@ class FilesListLayoutTest {
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp))
+                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalClock provides fixedClock,
             ) {
                 FilesListLayout(
                     items = testItems,
@@ -146,12 +157,34 @@ class FilesListLayoutTest {
     }
 
     @Test
+    fun headerNotClickable_whenCallbackNull() {
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalWindowSizeClass provides
+                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalClock provides fixedClock,
+            ) {
+                FilesListLayout(
+                    items = testItems,
+                    onItemClick = {},
+                    sortColumn = Column.NAME,
+                    sortDirection = SortDirection.ASCENDING,
+                    // onHeaderClicked is null by default
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Name").assertHasNoClickAction()
+    }
+
+    @Test
     fun itemClick_triggersCallback() {
         var clickedItem: Item? = null
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp))
+                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalClock provides fixedClock,
             ) {
                 FilesListLayout(
                     items = testItems,

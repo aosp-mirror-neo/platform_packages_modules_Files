@@ -16,27 +16,30 @@
 
 package com.android.filesapp.shared.files
 
-import android.content.Context
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.shared.files.ui.FormattedLastModified
 import com.android.filesapp.shared.files.ui.FormattedSize
+import com.android.filesapp.shared.files.ui.FormattedTimeSinceLastModified
 import com.android.filesapp.shared.files.ui.FormattedType
 import com.android.filesapp.shared.files.ui.Icon
 import com.android.filesapp.shared.files.ui.IconTint
+import com.android.filesapp.shared.ui.LocalClock
 import com.android.filesapp.test.extensions.onNodeWithStringResId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.time.ZoneOffset
+import java.util.TimeZone
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +49,13 @@ class ItemTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
-    private val context = ApplicationProvider.getApplicationContext<Context>()
+    // Fixed time for testing.
+    private val fixedNow = LocalDateTime.of(2026, 2, 15, 12, 0, 0)
+    private val fixedClock = Clock.fixed(fixedNow.toInstant(ZoneOffset.UTC), ZoneId.of("UTC"))
+
+    // Convenience extension method
+    private val LocalDateTime.epochMillis: Long
+        get() = this.toInstant(ZoneOffset.UTC).toEpochMilli()
 
     @Test
     fun file_composables_renderCorrectly() {
@@ -56,69 +65,143 @@ class ItemTest {
                 displayName = "test.pdf",
                 mimeType = "application/pdf",
                 size = 1024 * 1024,
-                lastModifiedMs = Instant.parse("2020-02-09T10:00:00Z").toEpochMilli(),
+                lastModifiedMs = fixedNow.epochMillis,
             )
 
         composeTestRule.setContent {
-            val icon = file.Icon()
-            val tint = file.IconTint()
-            assertThat(icon).isEqualTo(Icons.AutoMirrored.Filled.InsertDriveFile)
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                val icon = file.Icon()
+                val tint = file.IconTint()
+                assertThat(icon).isEqualTo(Icons.AutoMirrored.Filled.InsertDriveFile)
 
-            Text(file.FormattedType())
-            Text(file.FormattedSize())
-            Text(file.FormattedLastModified())
+                Text(file.FormattedType())
+                Text(file.FormattedSize())
+            }
         }
 
         composeTestRule.onNodeWithText("pdf").assertExists()
         composeTestRule.onNodeWithText("1.0 MB").assertExists()
-        composeTestRule.onNodeWithText("Feb 09, 2020").assertExists()
     }
 
     @Test
     fun directory_composables_renderCorrectly() {
         val directory =
-            Directory(
-                id = "2",
-                displayName = "Documents",
-                lastModifiedMs = Instant.parse("2020-02-09T10:00:00Z").toEpochMilli(),
-            )
+            Directory(id = "2", displayName = "Documents", lastModifiedMs = fixedNow.epochMillis)
 
         composeTestRule.setContent {
-            val icon = directory.Icon()
-            val tint = directory.IconTint()
-            assertThat(icon).isEqualTo(Icons.Filled.Folder)
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                val icon = directory.Icon()
+                val tint = directory.IconTint()
+                assertThat(icon).isEqualTo(Icons.Filled.Folder)
 
-            Text(directory.FormattedType())
-            Text(directory.FormattedSize())
-            Text(directory.FormattedLastModified())
+                Text(directory.FormattedType())
+                Text(directory.FormattedSize())
+            }
         }
 
         composeTestRule.onNodeWithStringResId(R.string.folder_type).assertExists()
         composeTestRule.onNodeWithStringResId(R.string.empty_size).assertExists()
-        composeTestRule.onNodeWithText("Feb 09, 2020").assertExists()
     }
 
     @Test
-    fun lastModified_today_usesTimeFormat() {
-        val now = System.currentTimeMillis()
-        val item = Directory(id = "1", displayName = "Today", lastModifiedMs = now)
+    fun formattedLastModified_rendersCorrectly() {
+        // Override the system timezone to be able to verify the rendered time.
+        val originalTimeZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
 
-        composeTestRule.setContent { Text(item.FormattedLastModified()) }
+        val todayItem =
+            Directory(
+                id = "1",
+                displayName = "Today",
+                lastModifiedMs = fixedNow.minusHours(2).epochMillis,
+            )
+        val yesterdayItem =
+            Directory(
+                id = "2",
+                displayName = "Yesterday",
+                lastModifiedMs = fixedNow.minusDays(1).epochMillis,
+            )
 
-        val expectedTime =
-            LocalDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())
-                .format(DateTimeFormatter.ofPattern(context.getString(R.string.last_modified_time)))
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                Column {
+                    Text(todayItem.FormattedLastModified())
+                    Text(yesterdayItem.FormattedLastModified())
+                }
+            }
+        }
 
-        composeTestRule.onNodeWithText(expectedTime).assertExists()
+        composeTestRule.onNodeWithText("10:00 AM").assertExists()
+        composeTestRule.onNodeWithText("Feb 14, 2026").assertExists()
+
+        TimeZone.setDefault(originalTimeZone)
     }
 
     @Test
-    fun lastModified_notToday_usesDateFormat() {
-        val longAgo = Instant.parse("2020-01-01T00:00:00Z").toEpochMilli()
-        val item = Directory(id = "1", displayName = "Old", lastModifiedMs = longAgo)
+    fun formattedTimeSinceLastModified_rendersCorrectly() {
+        val justNowItem =
+            Directory(
+                id = "1",
+                displayName = "Just Now",
+                lastModifiedMs = fixedNow.minusSeconds(30).epochMillis,
+            )
+        val minutesAgoItem =
+            Directory(
+                id = "2",
+                displayName = "Minutes",
+                lastModifiedMs = fixedNow.minusMinutes(10).epochMillis,
+            )
+        val hoursAgoItem =
+            Directory(
+                id = "3",
+                displayName = "Hours",
+                lastModifiedMs = fixedNow.minusHours(5).epochMillis,
+            )
+        val yesterdayItem =
+            Directory(
+                id = "4",
+                displayName = "Yesterday",
+                lastModifiedMs = fixedNow.minusDays(1).epochMillis,
+            )
+        val daysAgoItem =
+            Directory(
+                id = "5",
+                displayName = "Days",
+                lastModifiedMs = fixedNow.minusDays(3).epochMillis,
+            )
+        val monthsAgoItem =
+            Directory(
+                id = "6",
+                displayName = "Months",
+                lastModifiedMs = fixedNow.minusDays(65).epochMillis,
+            )
+        val yearsAgoItem =
+            Directory(
+                id = "7",
+                displayName = "Years",
+                lastModifiedMs = fixedNow.minusYears(1).epochMillis,
+            )
 
-        composeTestRule.setContent { Text(item.FormattedLastModified()) }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                Column {
+                    Text(justNowItem.FormattedTimeSinceLastModified())
+                    Text(minutesAgoItem.FormattedTimeSinceLastModified())
+                    Text(hoursAgoItem.FormattedTimeSinceLastModified())
+                    Text(yesterdayItem.FormattedTimeSinceLastModified())
+                    Text(daysAgoItem.FormattedTimeSinceLastModified())
+                    Text(monthsAgoItem.FormattedTimeSinceLastModified())
+                    Text(yearsAgoItem.FormattedTimeSinceLastModified())
+                }
+            }
+        }
 
-        composeTestRule.onNodeWithText("Jan 01, 2020").assertExists()
+        composeTestRule.onNodeWithStringResId(R.string.time_ago_just_now).assertExists()
+        composeTestRule.onNodeWithText("10m ago").assertExists()
+        composeTestRule.onNodeWithText("5h ago").assertExists()
+        composeTestRule.onNodeWithStringResId(R.string.time_ago_yesterday).assertExists()
+        composeTestRule.onNodeWithText("3 days ago").assertExists()
+        composeTestRule.onNodeWithText("2 months ago").assertExists()
+        composeTestRule.onNodeWithText("1 year ago").assertExists()
     }
 }

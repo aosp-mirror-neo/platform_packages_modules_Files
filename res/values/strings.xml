@@ -43,4 +43,30 @@
 
     <string name="home_root">Home</string>
     <string name="recents_root">Recents</string>
+
+    <string name="time_ago_just_now">Just now</string>
+    <string name="time_ago_yesterday">Yesterday</string>
+    <string name="time_ago_minutes">{count, plural,
+        =1 {1m ago}
+        other {{count}m ago}
+    }</string>
+    <string name="time_ago_hours">{count, plural,
+        =1 {1h ago}
+        other {{count}h ago}
+    }</string>
+    <string name="time_ago_days">{count, plural,
+        =1 {1 day ago}
+        other {{count} days ago}
+    }</string>
+    <string name="time_ago_months">{count, plural,
+        =1 {1 month ago}
+        other {{count} months ago}
+    }</string>
+    <string name="time_ago_years">{count, plural,
+        =1 {1 year ago}
+        other {{count} years ago}
+    }</string>
+
+    <string name="expand">Expand</string>
+    <string name="collapse">Collapse</string>
 </resources>

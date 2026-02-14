@@ -45,6 +45,7 @@ import com.android.filesapp.shared.files.Column
 import com.android.filesapp.shared.files.Item
 import com.android.filesapp.shared.files.SortDirection
 import com.android.filesapp.shared.ui.LocalWindowSizeClass
+import com.android.filesapp.shared.ui.thenIf
 
 /** Defines the set of columns displayed on different screen sizes. */
 private fun displayedColumns(widthSizeClass: WindowWidthSizeClass): List<Column> {
@@ -64,7 +65,7 @@ fun FilesListHeader(
     columns: List<Column>,
     sortColumn: Column,
     sortDirection: SortDirection,
-    onHeaderClicked: (Column) -> Unit,
+    onHeaderClicked: ((Column) -> Unit)? = null,
 ) {
     Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceBright) {
         Row(
@@ -76,8 +77,10 @@ fun FilesListHeader(
                 Row(
                     // The first column (usually name) gets double the space.
                     modifier =
-                        Modifier.weight(if (index == 0) 1f else 0.5f).clickable {
-                            onHeaderClicked(column)
+                        Modifier.weight(if (index == 0) 1f else 0.5f).thenIf(
+                            onHeaderClicked != null
+                        ) {
+                            Modifier.clickable { onHeaderClicked!!(column) }
                         },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -160,7 +163,8 @@ fun FilesListItem(columns: List<Column>, item: Item, onClick: () -> Unit) {
 
 /**
  * FilesListLayout renders a list of files formatted in a detailed list. The list headers display
- * the current sort order and [onHeaderClicked] should change sort column and toggle sort direction.
+ * the current sort order. When [onHeaderClicked] is supplied, the headers are clickable and clicks
+ * should change sort column and toggle sort direction.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -169,7 +173,7 @@ fun FilesListLayout(
     onItemClick: (Item) -> Unit,
     sortColumn: Column,
     sortDirection: SortDirection,
-    onHeaderClicked: (Column) -> Unit,
+    onHeaderClicked: ((Column) -> Unit)? = null,
 ) {
     val windowSizeClass = LocalWindowSizeClass.current
     val columns = displayedColumns(windowSizeClass.widthSizeClass)
