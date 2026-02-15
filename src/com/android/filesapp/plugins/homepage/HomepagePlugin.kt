@@ -16,8 +16,10 @@
 
 package com.android.filesapp.plugins.homepage
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import com.android.filesapp.R
 import com.android.filesapp.plugins.homepage.ui.HomepageScreen
-import com.android.filesapp.plugins.homepage.ui.HomepageSidebarItem
 import com.android.filesapp.shared.navigation.Route
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
@@ -26,6 +28,7 @@ import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
 import com.android.filesapp.shared.plugin.SingleSlot
 import com.android.filesapp.shared.plugin.SlotRegistration
+import com.android.filesapp.shared.ui.SidebarItem
 import javax.inject.Inject
 import kotlinx.coroutines.flow.flowOf
 
@@ -64,7 +67,13 @@ class HomepagePlugin @Inject constructor() : Plugin {
                             PluginContent(
                                 id = "homepage_sidebar_item",
                                 priority = Order.FIRST,
-                                content = { HomepageSidebarItem() },
+                                content = {
+                                    SidebarItem(
+                                        labelStringResId = R.string.home_root,
+                                        icon = Icons.Default.Home,
+                                        route = Route.HOME,
+                                    )
+                                },
                             )
                         )
                     )

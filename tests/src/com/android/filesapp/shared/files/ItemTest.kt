@@ -25,11 +25,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.R
 import com.android.filesapp.shared.files.ui.FormattedLastModified
 import com.android.filesapp.shared.files.ui.FormattedSize
 import com.android.filesapp.shared.files.ui.FormattedType
 import com.android.filesapp.shared.files.ui.Icon
 import com.android.filesapp.shared.files.ui.IconTint
+import com.android.filesapp.test.extensions.onNodeWithStringResId
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
 import java.time.LocalDateTime
@@ -91,12 +93,8 @@ class ItemTest {
             Text(directory.FormattedLastModified())
         }
 
-        composeTestRule
-            .onNodeWithText(context.getString(com.android.filesapp.R.string.folder_type))
-            .assertExists()
-        composeTestRule
-            .onNodeWithText(context.getString(com.android.filesapp.R.string.empty_size))
-            .assertExists()
+        composeTestRule.onNodeWithStringResId(R.string.folder_type).assertExists()
+        composeTestRule.onNodeWithStringResId(R.string.empty_size).assertExists()
         composeTestRule.onNodeWithText("Feb 09, 2020").assertExists()
     }
 
@@ -109,11 +107,7 @@ class ItemTest {
 
         val expectedTime =
             LocalDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())
-                .format(
-                    DateTimeFormatter.ofPattern(
-                        context.getString(com.android.filesapp.R.string.last_modified_time)
-                    )
-                )
+                .format(DateTimeFormatter.ofPattern(context.getString(R.string.last_modified_time)))
 
         composeTestRule.onNodeWithText(expectedTime).assertExists()
     }

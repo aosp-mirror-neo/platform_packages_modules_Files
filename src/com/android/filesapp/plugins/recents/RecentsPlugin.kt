@@ -16,8 +16,10 @@
 
 package com.android.filesapp.plugins.recents
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
+import com.android.filesapp.R
 import com.android.filesapp.plugins.recents.ui.RecentsScreen
-import com.android.filesapp.plugins.recents.ui.RecentsSidebarItem
 import com.android.filesapp.shared.navigation.Route
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
@@ -26,6 +28,7 @@ import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
 import com.android.filesapp.shared.plugin.SingleSlot
 import com.android.filesapp.shared.plugin.SlotRegistration
+import com.android.filesapp.shared.ui.SidebarItem
 import javax.inject.Inject
 import kotlinx.coroutines.flow.flowOf
 
@@ -67,7 +70,13 @@ class RecentsPlugin @Inject constructor() : Plugin {
                             PluginContent(
                                 id = "recents_sidebar_item",
                                 priority = Order.FIRST,
-                                content = { RecentsSidebarItem() },
+                                content = {
+                                    SidebarItem(
+                                        labelStringResId = R.string.recents_root,
+                                        icon = Icons.Default.History,
+                                        route = Route.RECENTS,
+                                    )
+                                },
                             )
                         )
                     )

@@ -16,14 +16,18 @@
 
 package com.android.filesapp.test.extensions
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.core.app.ApplicationProvider
 
-/** Extension function to find a node with a given string resource ID. */
+/**
+ * Extension function to find a node with a given string resource ID by resolving it to its actual
+ * value.
+ */
 fun ComposeTestRule.onNodeWithStringResId(@StringRes resId: Int): SemanticsNodeInteraction {
-    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val context = ApplicationProvider.getApplicationContext<Context>()
     return onNodeWithText(context.getString(resId))
 }

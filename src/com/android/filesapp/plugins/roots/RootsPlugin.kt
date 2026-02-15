@@ -16,21 +16,17 @@
 
 package com.android.filesapp.plugins.roots
 
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
 import com.android.filesapp.plugins.roots.data.RootsDataSource
 import com.android.filesapp.shared.ActivityCoroutineScope
 import com.android.filesapp.shared.IoDispatcher
+import com.android.filesapp.shared.navigation.Route
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.shared.plugin.Plugin
 import com.android.filesapp.shared.plugin.PluginContent
+import com.android.filesapp.shared.ui.SidebarItem
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -112,7 +108,13 @@ constructor(
                             PluginContent(
                                 id = rootItem.stableId,
                                 priority = rootItem.order,
-                                content = { rootDrawerItem(title = rootItem.title) },
+                                content = {
+                                    SidebarItem(
+                                        labelText = rootItem.title,
+                                        icon = Icons.Default.Favorite,
+                                        route = Route.DIRECTORY,
+                                    )
+                                },
                             )
                         }
                     }
@@ -122,16 +124,4 @@ constructor(
                 result
             }
             .distinctUntilChanged()
-}
-
-/** Stateless UI component to convert to [NavigationDrawerItem] */
-@Composable
-private fun rootDrawerItem(title: String) {
-    NavigationDrawerItem(
-        label = { Text(title) },
-        selected = false,
-        icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
-        shape = RoundedCornerShape(50.dp),
-        onClick = { /* No implementation just yet. */ },
-    )
 }

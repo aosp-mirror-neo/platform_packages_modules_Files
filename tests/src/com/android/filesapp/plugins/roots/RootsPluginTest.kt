@@ -16,6 +16,7 @@
 
 package com.android.filesapp.plugins.roots
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,6 +24,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.filesapp.core.PluginManager
 import com.android.filesapp.plugins.roots.data.RootItem
 import com.android.filesapp.plugins.roots.data.RootsDataSource
+import com.android.filesapp.shared.navigation.LocalNavigator
+import com.android.filesapp.shared.navigation.Navigator
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +41,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -49,9 +54,13 @@ class RootsPluginTest {
     private val rootsFlow = MutableStateFlow(emptyList<RootItem>())
     private var compositionCount = 0
 
+    private val navigator = mock<Navigator>()
+
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+
+        whenever(navigator.currentRoute).thenReturn(MutableStateFlow(null))
 
         val dataSource = FakeRootsDataSource(rootsFlow)
         val plugin =
@@ -63,11 +72,13 @@ class RootsPluginTest {
         val pluginManager = PluginManager(setOf(plugin))
 
         composeTestRule.setContent {
-            val items = pluginManager.generateContentForSlot(MultiSlot.SIDEBAR_ITEMS, 10)
-            items.forEach { item ->
-                key(item.id) {
-                    compositionCount++
-                    item.content()
+            CompositionLocalProvider(LocalNavigator provides navigator) {
+                val items = pluginManager.generateContentForSlot(MultiSlot.SIDEBAR_ITEMS, 10)
+                items.forEach { item ->
+                    key(item.id) {
+                        compositionCount++
+                        item.content()
+                    }
                 }
             }
         }
