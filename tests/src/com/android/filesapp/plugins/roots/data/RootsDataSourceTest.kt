@@ -138,7 +138,7 @@ class RootsDataSourceTest {
                     DocumentsContract.Root.COLUMN_FLAGS,
                 )
             )
-        cursor.addRow(arrayOf(rootId, title, "Summary", "docId", 0))
+        cursor.addRow(arrayOf<Any>(rootId, title, "Summary", "docId", 0))
         return cursor
     }
 }

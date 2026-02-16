@@ -19,8 +19,8 @@ package com.android.filesapp.shared.files.ui
 import android.text.format.Formatter
 import android.webkit.MimeTypeMap
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -40,7 +40,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun Item.Icon(): ImageVector =
     when (this) {
-        is File -> Icons.Filled.InsertDriveFile
+        is File -> Icons.AutoMirrored.Filled.InsertDriveFile
         is Directory -> Icons.Filled.Folder
         else -> error("Unsupported item type")
     }

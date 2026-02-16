@@ -35,8 +35,10 @@ class DocumentsProviderResultsImplTest {
     fun createItems_mapsCorrectly() {
         val cursor =
             MatrixCursor(COLUMNS).apply {
-                addRow(arrayOf("1", "Folder", DocumentsContract.Document.MIME_TYPE_DIR, 0L, 1000L))
-                addRow(arrayOf("2", "File", "text/plain", 123L, 2000L))
+                addRow(
+                    arrayOf<Any>("1", "Folder", DocumentsContract.Document.MIME_TYPE_DIR, 0L, 1000L)
+                )
+                addRow(arrayOf<Any>("2", "File", "text/plain", 123L, 2000L))
             }
         val results = DocumentsProviderResultsImpl(cursor)
 
@@ -71,13 +73,13 @@ class DocumentsProviderResultsImplTest {
         val cursor =
             MatrixCursor(COLUMNS).apply {
                 // Null ID
-                addRow(arrayOf(null, "Name", "text/plain", 0L, 0L))
+                addRow(arrayOf<Any?>(null, "Name", "text/plain", 0L, 0L))
                 // Null Display Name
-                addRow(arrayOf("2", null, "text/plain", 0L, 0L))
+                addRow(arrayOf<Any?>("2", null, "text/plain", 0L, 0L))
                 // Null MIME Type
-                addRow(arrayOf("3", "Name", null, 0L, 0L))
+                addRow(arrayOf<Any?>("3", "Name", null, 0L, 0L))
                 // Valid row
-                addRow(arrayOf("4", "Valid", "text/plain", 0L, 0L))
+                addRow(arrayOf<Any>("4", "Valid", "text/plain", 0L, 0L))
             }
         val results = DocumentsProviderResultsImpl(cursor)
 
@@ -96,7 +98,7 @@ class DocumentsProviderResultsImplTest {
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
             )
         val cursor =
-            MatrixCursor(minimalColumns).apply { addRow(arrayOf("1", "Name", "text/plain")) }
+            MatrixCursor(minimalColumns).apply { addRow(arrayOf<Any>("1", "Name", "text/plain")) }
         val results = DocumentsProviderResultsImpl(cursor)
 
         val items = results.createItems()

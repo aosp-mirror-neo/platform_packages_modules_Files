@@ -33,7 +33,7 @@ open class RecentsDataSource
 @Inject
 constructor(
     private val client: DocumentsProviderClient,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     /**
      * A cold [Flow] of recent items that reacts to provider changes.

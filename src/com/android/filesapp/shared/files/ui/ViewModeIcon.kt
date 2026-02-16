@@ -17,8 +17,8 @@
 package com.android.filesapp.shared.files.ui
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -42,7 +42,7 @@ fun ViewModeIcon(viewMode: ViewMode, onViewModeChanged: (ViewMode) -> Unit) {
         val icon =
             when (viewMode) {
                 ViewMode.List -> Icons.Outlined.GridView
-                ViewMode.Grid -> Icons.Outlined.ViewList
+                ViewMode.Grid -> Icons.AutoMirrored.Outlined.ViewList
             }
         val contentDescription =
             stringResource(

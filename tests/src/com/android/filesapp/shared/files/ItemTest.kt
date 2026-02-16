@@ -18,8 +18,8 @@ package com.android.filesapp.shared.files
 
 import android.content.Context
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -62,7 +62,7 @@ class ItemTest {
         composeTestRule.setContent {
             val icon = file.Icon()
             val tint = file.IconTint()
-            assertThat(icon).isEqualTo(Icons.Filled.InsertDriveFile)
+            assertThat(icon).isEqualTo(Icons.AutoMirrored.Filled.InsertDriveFile)
 
             Text(file.FormattedType())
             Text(file.FormattedSize())

@@ -93,7 +93,9 @@ private sealed interface RootEvent {
  * - Making the DataSource user-aware, so that switching on the picker between different users will
  *   cause the roots to change and retrieve from the correct user's providers.
  */
-open class RootsDataSource @Inject constructor(@ApplicationContext private val context: Context) {
+open class RootsDataSource
+@Inject
+constructor(@param:ApplicationContext private val context: Context) {
 
     /**
      * A [Flow] of the current list of available Roots.

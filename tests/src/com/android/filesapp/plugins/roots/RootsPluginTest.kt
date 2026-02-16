@@ -18,7 +18,7 @@ package com.android.filesapp.plugins.roots
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.filesapp.core.PluginManager
@@ -82,6 +82,12 @@ class RootsPluginTest {
                 }
             }
         }
+
+        // We must advance the scheduler on the main thread because collectAsStateWithLifecycle
+        // interacts with LifecycleRegistry, which enforces main-thread access for adding/removing
+        // observers.
+        composeTestRule.runOnUiThread { testDispatcher.scheduler.advanceUntilIdle() }
+        composeTestRule.waitForIdle()
     }
 
     @After
@@ -120,11 +126,18 @@ class RootsPluginTest {
      * advancing the main clock to ensure state changes are fully processed before idling.
      */
     private fun updateRootsAndFlush(newRoots: List<RootItem>) {
+        composeTestRule.runOnUiThread { rootsFlow.value = newRoots }
+        // The RootsPlugin uses a 300ms throttle delay in its rootsFlow. We must advance the virtual
+        // clock by at least this much to ensure the emission is processed by the transform
+        // operator. We do this on the main thread because lifecycle operations (triggered by the
+        // flow collection) require main-thread access.
         composeTestRule.runOnUiThread {
-            rootsFlow.value = newRoots
+            testDispatcher.scheduler.advanceTimeBy(300)
             testDispatcher.scheduler.advanceUntilIdle()
         }
-        composeTestRule.mainClock.advanceTimeByFrame()
+
+        // Also advance the Compose main clock to ensure recomposition is triggered.
+        composeTestRule.mainClock.advanceTimeBy(300)
         composeTestRule.waitForIdle()
     }
 

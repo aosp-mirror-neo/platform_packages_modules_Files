@@ -53,8 +53,8 @@ class RootsPlugin
 @Inject
 constructor(
     private val dataSource: RootsDataSource,
-    @IoDispatcher private val dispatcher: CoroutineDispatcher,
-    @ActivityCoroutineScope private val activityScope: CoroutineScope,
+    @param:IoDispatcher private val dispatcher: CoroutineDispatcher,
+    @param:ActivityCoroutineScope private val activityScope: CoroutineScope,
 ) : Plugin {
 
     // Local cache to ensure PluginContent instances are stable across Flow emissions.
