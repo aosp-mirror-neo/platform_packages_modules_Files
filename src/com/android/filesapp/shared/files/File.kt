@@ -16,6 +16,8 @@
 
 package com.android.filesapp.shared.files
 
+import com.android.filesapp.shared.selection.ItemCapabilities
+
 /** File is a concrete [Item] type representing a file. */
 data class File(
     override val id: String,
@@ -23,4 +25,5 @@ data class File(
     val mimeType: String?,
     val size: Long,
     override val lastModifiedMs: Long,
+    override val capabilities: ItemCapabilities = ItemCapabilities(),
 ) : Item

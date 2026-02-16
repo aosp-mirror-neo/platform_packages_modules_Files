@@ -16,9 +16,12 @@
 
 package com.android.filesapp.shared.files
 
+import com.android.filesapp.shared.selection.ItemCapabilities
+
 /** Directory is a concrete [Item] type representing a directory. */
 data class Directory(
     override val id: String,
     override val displayName: String,
     override val lastModifiedMs: Long,
+    override val capabilities: ItemCapabilities = ItemCapabilities(),
 ) : Item

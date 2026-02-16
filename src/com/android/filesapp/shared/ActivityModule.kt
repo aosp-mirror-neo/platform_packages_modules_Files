@@ -20,7 +20,7 @@ import android.content.ContentResolver
 import android.content.Context
 import com.android.filesapp.shared.data.DocumentsProviderClient
 import com.android.filesapp.shared.data.DocumentsProviderClientImpl
-import com.android.filesapp.shared.selection.SelectableItem
+import com.android.filesapp.shared.files.Item
 import com.android.filesapp.shared.selection.Selection
 import com.android.filesapp.shared.selection.SelectionImpl
 import dagger.Module
@@ -59,7 +59,7 @@ object ActivityModule {
 
     @Provides
     @ActivityRetainedScoped
-    fun provideSelection(impl: SelectionImpl<SelectableItem>): Selection<SelectableItem> = impl
+    fun provideSelection(impl: SelectionImpl<Item>): Selection<Item> = impl
 
     @Provides
     @ActivityRetainedScoped

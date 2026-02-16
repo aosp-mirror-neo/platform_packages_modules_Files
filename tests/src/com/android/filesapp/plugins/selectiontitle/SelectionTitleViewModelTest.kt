@@ -17,7 +17,8 @@
 package com.android.filesapp.plugins.selectiontitle
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.shared.selection.SelectableItem
+import com.android.filesapp.shared.files.File
+import com.android.filesapp.shared.files.Item
 import com.android.filesapp.shared.selection.SelectionImpl
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,9 +31,18 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SelectionTitleViewModelTest {
 
+    private fun testFile(id: String) =
+        File(
+            id = id,
+            displayName = "File $id",
+            mimeType = "text/plain",
+            size = 1024,
+            lastModifiedMs = 0L,
+        )
+
     @Test
     fun selectionCount_reflectsNoSelection() = runTest {
-        val selection = SelectionImpl<SelectableItem>()
+        val selection = SelectionImpl<Item>()
         val viewModel = SelectionTitleViewModel(selection)
 
         assertThat(viewModel.selectionCount.value).isEqualTo(0)
@@ -40,10 +50,10 @@ class SelectionTitleViewModelTest {
 
     @Test
     fun selectionCount_reflectsSingleSelection() = runTest {
-        val selection = SelectionImpl<SelectableItem>()
+        val selection = SelectionImpl<Item>()
         val viewModel = SelectionTitleViewModel(selection)
 
-        selection.toggle(SelectableItem("item1"))
+        selection.toggle(testFile("item1"))
 
         // We use first() to ensure the flow has emitted the update
         assertThat(viewModel.selectionCount.first { it == 1 }).isEqualTo(1)
@@ -51,11 +61,11 @@ class SelectionTitleViewModelTest {
 
     @Test
     fun selectionCount_reflectsMultipleSelection() = runTest {
-        val selection = SelectionImpl<SelectableItem>()
+        val selection = SelectionImpl<Item>()
         val viewModel = SelectionTitleViewModel(selection)
 
-        selection.toggle(SelectableItem("item1"))
-        selection.toggle(SelectableItem("item2"))
+        selection.toggle(testFile("item1"))
+        selection.toggle(testFile("item2"))
 
         assertThat(viewModel.selectionCount.first { it == 2 }).isEqualTo(2)
     }

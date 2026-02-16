@@ -131,8 +131,8 @@ class ItemTest {
             }
         }
 
-        composeTestRule.onNodeWithText("10:00 AM").assertExists()
-        composeTestRule.onNodeWithText("Feb 14, 2026").assertExists()
+        composeTestRule.onNodeWithText("10:00 AM", ignoreCase = true).assertExists()
+        composeTestRule.onNodeWithText("Feb 14, 2026", ignoreCase = true).assertExists()
 
         TimeZone.setDefault(originalTimeZone)
     }

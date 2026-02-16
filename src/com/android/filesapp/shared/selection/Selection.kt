@@ -16,62 +16,79 @@
 
 package com.android.filesapp.shared.selection
 
-import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 
 /**
- * A coordinator for tracking a set of chosen items. It provides a reactive [Flow] so the UI can
- * observe changes.
+ * Represents the current selection state, including the selected items and a frequency map of their
+ * supported capabilities.
+ *
+ * @property items The set of currently selected items.
+ * @property capabilityCounts A map that tracks how many items in the selection possess each
+ *   capability.
  */
-interface Selection<T> {
-    /** A [Flow] that emits the set of currently selected items. */
-    val selection: StateFlow<Set<T>>
+data class SelectionState<T : Selectable>(
+    val items: Set<T> = emptySet(),
+    val capabilityCounts: Map<Capability<*>, Int> = emptyMap(),
+)
+
+/**
+ * A reusable logic block to transform the raw [SelectionState] into a type-safe [CapabilityMatch].
+ *
+ * @param capability The capability requirement to check.
+ * @return [CapabilityMatch.Match] if all selected items possess the capability, otherwise
+ *   [CapabilityMatch.NoMatch].
+ */
+fun <T : Selectable, C> SelectionState<T>.match(capability: Capability<C>): CapabilityMatch<C> {
+    val allMatch = capabilityCounts[capability] == items.size
+
+    return if (items.isNotEmpty() && allMatch) {
+        // All items in the matched set satisfy the interface defined by C
+        CapabilityMatch.Match(
+            items.mapNotNull { item -> capability.extract(item.capabilities)?.let { item to it } }
+        )
+    } else {
+        CapabilityMatch.NoMatch
+    }
+}
+
+/**
+ * A coordinator for tracking a set of chosen items. It provides reactive flows so the UI can
+ * observe changes without needing to know about internal state representation.
+ */
+interface Selection<T : Selectable> {
+    /** A flow that emits the current [SelectionState]. */
+    val state: StateFlow<SelectionState<T>>
 
     /**
-     * Toggles the selection state of a given item.
+     * Extracts capability implementations based on the selection state.
+     *
+     * This provides a type-safe way to extract behaviors (like [Deletable]) from the current
+     * selection.
+     *
+     * @param C The interface type of the capability.
+     * @param capability The typed key for the behavior you want to extract.
+     * @return A [Flow] of [CapabilityMatch].
+     */
+    fun <C> match(capability: Capability<C>): Flow<CapabilityMatch<C>>
+
+    /**
+     * Toggles whether the given [item] is part of the selection.
+     *
+     * If the item is already selected, it will be removed. Otherwise, it will be added.
      *
      * @param item The item to toggle.
      */
     fun toggle(item: T)
 
     /**
-     * Returns whether the given item is currently selected.
+     * Returns true if the [item] is currently selected.
      *
      * @param item The item to check.
      * @return True if selected, false otherwise.
      */
     fun isSelected(item: T): Boolean
 
-    /** Clears all current selections. */
+    /** Clears the current selection. */
     fun clear()
-}
-
-/**
- * Thread-safe implementation of [Selection]. Uses [MutableStateFlow] to ensure that updates
- * (toggling or clearing) are handled safely across different threads.
- */
-class SelectionImpl<T> @Inject constructor() : Selection<T> {
-    private val _selection = MutableStateFlow<Set<T>>(emptySet())
-
-    override val selection: StateFlow<Set<T>> = _selection.asStateFlow()
-
-    override fun toggle(item: T) {
-        _selection.update { current ->
-            if (current.contains(item)) {
-                current - item
-            } else {
-                current + item
-            }
-        }
-    }
-
-    override fun isSelected(item: T): Boolean = _selection.value.contains(item)
-
-    override fun clear() {
-        _selection.update { emptySet() }
-    }
 }

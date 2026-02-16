@@ -16,13 +16,15 @@
 
 package com.android.filesapp.shared.files
 
+import com.android.filesapp.shared.selection.Selectable
+
 /**
  * Item is the generic type for [File]s, [Directory]s. The ItemFormatting.kt contains composable
  * functions to render [Item] metadata in a formatted way.
  */
-interface Item {
+interface Item : Selectable {
     /** Stable identifier. */
-    val id: String
+    override val id: String
 
     /** Name displayed to users. */
     val displayName: String

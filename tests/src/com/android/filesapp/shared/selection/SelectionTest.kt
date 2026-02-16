@@ -18,16 +18,25 @@ package com.android.filesapp.shared.selection
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
 class SelectionTest {
 
+    data class TestSelectable(
+        override val id: String,
+        override val capabilities: ItemCapabilities = ItemCapabilities(),
+    ) : Selectable
+
     @Test
-    fun selection_toggle_works() {
-        val selection = SelectionImpl<SelectableItem>()
-        val item1 = SelectableItem("item1")
+    fun selection_toggle_works() = runTest {
+        val selection = SelectionImpl<TestSelectable>()
+        val item1 = TestSelectable("item1")
         assertThat(selection.isSelected(item1)).isFalse()
         selection.toggle(item1)
         assertThat(selection.isSelected(item1)).isTrue()
@@ -36,14 +45,81 @@ class SelectionTest {
     }
 
     @Test
-    fun selection_clear_works() {
-        val selection = SelectionImpl<SelectableItem>()
-        val item1 = SelectableItem("item1")
-        val item2 = SelectableItem("item2")
+    fun selection_clear_works() = runTest {
+        val selection = SelectionImpl<TestSelectable>()
+        val item1 = TestSelectable("item1")
+        val item2 = TestSelectable("item2")
         selection.toggle(item1)
         selection.toggle(item2)
-        assertThat(selection.selection.value).hasSize(2)
+        assertThat(selection.state.value.items).hasSize(2)
         selection.clear()
-        assertThat(selection.selection.value).isEmpty()
+        assertThat(selection.state.value.items).isEmpty()
+    }
+
+    @Test
+    fun match_reflectsNoMatchWhenEmpty() = runTest {
+        val selection = SelectionImpl<TestSelectable>()
+        val matchFlow = selection.match(Capability.DELETABLE)
+
+        assertThat(matchFlow.first()).isEqualTo(CapabilityMatch.NoMatch)
+    }
+
+    @Test
+    fun match_reflectsMatch() = runTest {
+        val deletable = Deletable {}
+        val item = TestSelectable("1", ItemCapabilities(deletable = deletable))
+        val selection = SelectionImpl<TestSelectable>()
+        val matchFlow = selection.match(Capability.DELETABLE)
+
+        selection.toggle(item)
+
+        val match = matchFlow.first { it is CapabilityMatch.Match } as CapabilityMatch.Match
+        assertThat(match.items).containsExactly(item to deletable)
+    }
+
+    @Test
+    fun match_reflectsNoMatchWhenOneMissing() = runTest {
+        val deletable = Deletable {}
+        val item1 = TestSelectable("1", ItemCapabilities(deletable = deletable))
+        val item2 = TestSelectable("2", ItemCapabilities(deletable = null))
+        val selection = SelectionImpl<TestSelectable>()
+        val matchFlow = selection.match(Capability.DELETABLE)
+
+        selection.toggle(item1)
+        selection.toggle(item2)
+
+        assertThat(matchFlow.first()).isEqualTo(CapabilityMatch.NoMatch)
+    }
+
+    @Test
+    fun match_reflectsMatchWithMultipleHandlers_andInvokesThem() = runTest {
+        val handler1 = mock<Deletable>()
+        val handler2 = mock<Deletable>()
+
+        val item1 = TestSelectable("1", ItemCapabilities(deletable = handler1))
+        val item2 = TestSelectable("2", ItemCapabilities(deletable = handler1))
+        val item3 = TestSelectable("3", ItemCapabilities(deletable = handler1))
+        val item4 = TestSelectable("4", ItemCapabilities(deletable = handler2))
+        val item5 = TestSelectable("5", ItemCapabilities(deletable = handler2))
+
+        val selection = SelectionImpl<TestSelectable>()
+        val matchFlow = selection.match(Capability.DELETABLE)
+
+        selection.toggle(item1)
+        selection.toggle(item2)
+        selection.toggle(item3)
+        selection.toggle(item4)
+        selection.toggle(item5)
+
+        val match = matchFlow.first { it is CapabilityMatch.Match } as CapabilityMatch.Match
+
+        // Group and execute
+        match.items.groupBy({ it.second }, { it.first }).forEach { (handler, items) ->
+            handler.delete(items)
+        }
+
+        // Assert
+        verify(handler1).delete(listOf(item1, item2, item3))
+        verify(handler2).delete(listOf(item4, item5))
     }
 }

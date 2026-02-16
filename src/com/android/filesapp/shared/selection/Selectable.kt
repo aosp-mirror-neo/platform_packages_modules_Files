@@ -17,10 +17,15 @@
 package com.android.filesapp.shared.selection
 
 /**
- * The standard data structure for selectable content in the Files app. Designed to wrap various
- * file types or metadata into a uniform selectable object.
+ * An interface for any component that can be added to the selection set.
  *
- * TODO(b/466858418): This needs to have some ID to enforce uniqueness in the selection set, the
- *   [displayName] is not currently sufficient to guarantee this.
+ * Implementations must provide a unique [id] and declare their [capabilities] to enable type-safe
+ * behavior extraction via [Capability] keys.
  */
-data class SelectableItem(val displayName: String)
+interface Selectable {
+    /** Unique identifier for selection state persistence and comparison. */
+    val id: String
+
+    /** The set of operations this item currently supports. */
+    val capabilities: ItemCapabilities
+}

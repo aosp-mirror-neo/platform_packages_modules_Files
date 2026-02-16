@@ -18,7 +18,7 @@ package com.android.filesapp.plugins.selectiontitle
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.filesapp.shared.selection.SelectableItem
+import com.android.filesapp.shared.files.Item
 import com.android.filesapp.shared.selection.Selection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -32,14 +32,13 @@ import kotlinx.coroutines.flow.stateIn
  * selection stream and applies formatting rules based on the number of items currently picked.
  */
 @HiltViewModel
-class SelectionTitleViewModel
-@Inject
-constructor(private val selection: Selection<SelectableItem>) : ViewModel() {
+class SelectionTitleViewModel @Inject constructor(private val selection: Selection<Item>) :
+    ViewModel() {
 
     /** A [StateFlow] that provides the selection count based on the current selection. */
     val selectionCount: StateFlow<Int> =
-        selection.selection
-            .map { it.size }
+        selection.state
+            .map { it.items.size }
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
