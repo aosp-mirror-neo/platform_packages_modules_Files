@@ -32,12 +32,18 @@ java_defaults {
         "androidx.lifecycle_lifecycle-runtime-compose",
         "androidx.lifecycle_lifecycle-runtime-ktx",
         "androidx.lifecycle_lifecycle-viewmodel-compose",
+        "androidx.navigation_navigation-compose",
         "hilt_android",
+        "kotlinx_serialization_json",
     ],
     sdk_version: "system_current",
     min_sdk_version: "31",
     kotlincflags: [
         "-Xjvm-default=all",
+    ],
+    // This plugin generates a serializer for @Serializable classes
+    kotlin_plugins: [
+        "kotlin-serialize-compiler-plugin",
     ],
 }
 

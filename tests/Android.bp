@@ -43,6 +43,11 @@ android_test {
         "truth",
     ],
 
+    // This plugin generates a serializer for @Serializable classes
+    kotlin_plugins: [
+        "kotlin-serialize-compiler-plugin",
+    ],
+
     test_suites: ["general-tests"],
     test_config: "AndroidTest.xml",
 

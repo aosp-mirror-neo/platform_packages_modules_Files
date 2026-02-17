@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.filesapp.shared.navigation.Route
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.shared.plugin.Plugin
@@ -29,6 +30,7 @@ import com.android.filesapp.shared.plugin.PluginContent
 import com.android.filesapp.shared.plugin.SingleSlot
 import com.android.filesapp.shared.plugin.SlotRegistration
 import com.android.filesapp.shared.plugin.SlotRenderer
+import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 
@@ -51,7 +53,7 @@ class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
     }
 
     /** A list of all routes that are supported by enabled plugins. */
-    val routes: Set<String> by lazy {
+    val routes: Set<KClass<out Route>> by lazy {
         val singleRoutes =
             singleSlotRegistry.values.flatten().flatMap { it.supportedRoutes ?: emptySet() }
         val multiRoutes =
@@ -60,7 +62,7 @@ class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
     }
 
     @Composable
-    override fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: String?) {
+    override fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: Route?) {
         val registrations = singleSlotRegistry[slot] ?: return
 
         // Use derivedStateOf to ensure we only notify Compose if the FINAL sorted list actually
@@ -88,7 +90,7 @@ class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
     override fun generateContentForSlot(
         slot: MultiSlot,
         maxItems: Int,
-        currentRoute: String?,
+        currentRoute: Route?,
     ): List<PluginContent> {
         val registrations =
             multiSlotRegistry[slot]?.filter { isRouteSupported(it.supportedRoutes, currentRoute) }
@@ -123,8 +125,11 @@ class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
      * Helper to determine if a registration is active for the current route. Content is visible if
      * supportedRoutes is null (universal) or contains the current route.
      */
-    private fun isRouteSupported(supportedRoutes: Set<String>?, currentRoute: String?): Boolean {
+    private fun isRouteSupported(
+        supportedRoutes: Set<KClass<out Route>>?,
+        currentRoute: Route?,
+    ): Boolean {
         return supportedRoutes == null ||
-            (currentRoute != null && supportedRoutes.contains(currentRoute))
+            (currentRoute != null && supportedRoutes.contains(currentRoute::class))
     }
 }

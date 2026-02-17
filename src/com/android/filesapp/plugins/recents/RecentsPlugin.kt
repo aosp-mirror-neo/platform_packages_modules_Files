@@ -48,7 +48,7 @@ class RecentsPlugin @Inject constructor() : Plugin {
         listOf(
             SlotRegistration(
                 type = SingleSlot.MAIN_CONTENT,
-                supportedRoutes = setOf(Route.RECENTS.path),
+                supportedRoutes = setOf(Route.Recents::class),
                 content = {
                     PluginContent(
                         id = "recents_content",
@@ -74,7 +74,7 @@ class RecentsPlugin @Inject constructor() : Plugin {
                                     SidebarItem(
                                         labelStringResId = R.string.recents_root,
                                         icon = Icons.Default.History,
-                                        route = Route.RECENTS,
+                                        route = Route.Recents,
                                     )
                                 },
                             )

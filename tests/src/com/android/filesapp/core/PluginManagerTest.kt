@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.shared.navigation.Route
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.shared.plugin.Order
@@ -145,7 +146,7 @@ class PluginManagerTest {
                     listOf(
                         SlotRegistration(
                             type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
-                            supportedRoutes = setOf("route_a"),
+                            supportedRoutes = setOf(Route.Home::class),
                             content = { null },
                         )
                     )
@@ -157,7 +158,7 @@ class PluginManagerTest {
                     listOf(
                         MultiSlotRegistration(
                             type = MultiSlot.SIDEBAR_ITEMS,
-                            supportedRoutes = setOf("route_b"),
+                            supportedRoutes = setOf(Route.Directory::class),
                             produceContent = { flowOf(emptyList()) },
                         )
                     )
@@ -165,7 +166,7 @@ class PluginManagerTest {
 
         val pluginManager = PluginManager(setOf(pluginA, pluginB))
 
-        assertThat(pluginManager.routes).containsExactly("route_a", "route_b")
+        assertThat(pluginManager.routes).containsExactly(Route.Home::class, Route.Directory::class)
     }
 
     @Test
@@ -177,7 +178,7 @@ class PluginManagerTest {
                     listOf(
                         SlotRegistration(
                             type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
-                            supportedRoutes = setOf("home"),
+                            supportedRoutes = setOf(Route.Home::class),
                             content = {
                                 PluginContent(
                                     id = "home_content",
@@ -195,7 +196,7 @@ class PluginManagerTest {
                     listOf(
                         SlotRegistration(
                             type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
-                            supportedRoutes = setOf("home", "other"),
+                            supportedRoutes = setOf(Route.Home::class, Route.Directory::class),
                             content = {
                                 PluginContent(
                                     id = "universal_content",
@@ -209,7 +210,7 @@ class PluginManagerTest {
 
         val pluginManager = PluginManager(setOf(pluginHomeOnly, pluginUniversal))
 
-        var currentRoute by mutableStateOf("home")
+        var currentRoute: Route? by mutableStateOf(Route.Home)
 
         composeTestRule.setContent {
             pluginManager.contentForSlot(
@@ -224,10 +225,10 @@ class PluginManagerTest {
         composeTestRule.onNodeWithText("Home Content").assertExists()
         composeTestRule.onNodeWithText("Universal Content").assertDoesNotExist()
 
-        composeTestRule.runOnUiThread { currentRoute = "other" }
+        composeTestRule.runOnUiThread { currentRoute = Route.Directory }
 
-        // Now we're on the "other" route, the home content is not registered to show, therefore the
-        // universal content should win here.
+        // Now we're on the "directory" route, the home content is not registered to show, therefore
+        // the universal content should win here.
         composeTestRule.onNodeWithText("Home Content").assertDoesNotExist()
         composeTestRule.onNodeWithText("Universal Content").assertExists()
     }
@@ -241,7 +242,7 @@ class PluginManagerTest {
                     listOf(
                         MultiSlotRegistration(
                             type = MultiSlot.SIDEBAR_ITEMS,
-                            supportedRoutes = setOf("home"),
+                            supportedRoutes = setOf(Route.Home::class),
                             produceContent = {
                                 flowOf(
                                     listOf(
@@ -259,7 +260,7 @@ class PluginManagerTest {
 
         val pluginManager = PluginManager(setOf(pluginHomeOnly))
 
-        var currentRoute by mutableStateOf("home")
+        var currentRoute: Route? by mutableStateOf(Route.Home)
         var items: List<PluginContent> = emptyList()
 
         // On "home" route
@@ -275,7 +276,7 @@ class PluginManagerTest {
         assertThat(items).hasSize(1)
 
         // Navigate to "other" route
-        composeTestRule.runOnUiThread { currentRoute = "other" }
+        composeTestRule.runOnUiThread { currentRoute = Route.Recents }
         composeTestRule.waitForIdle()
         assertThat(items).isEmpty()
     }
@@ -300,14 +301,14 @@ class PluginManagerTest {
                     listOf(
                         SlotRegistration(
                             type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
-                            supportedRoutes = setOf("home", "settings"),
+                            supportedRoutes = setOf(Route.Home::class, Route.Recents::class),
                             content = { stableContent },
                         )
                     )
             }
 
         val pluginManager = PluginManager(setOf(stablePlugin))
-        var currentRoute by mutableStateOf("home")
+        var currentRoute: Route? by mutableStateOf(Route.Home)
 
         composeTestRule.setContent {
             pluginManager.contentForSlot(SingleSlot.PRIMARY_TOP_BAR_SLOT, 1, currentRoute)
@@ -321,7 +322,7 @@ class PluginManagerTest {
         // the content to recompose as the original plugin is still visible. NOTE: recomposition is
         // not blocked here, it's just an optimization to avoid things like the sidebar from
         // recomposing when the route changes iff there's no reason (e.g. intra route navigation)
-        composeTestRule.runOnUiThread { currentRoute = "settings" }
+        composeTestRule.runOnUiThread { currentRoute = Route.Recents }
         composeTestRule.waitForIdle()
 
         // Assert that the content block did not need to re-run (stable).

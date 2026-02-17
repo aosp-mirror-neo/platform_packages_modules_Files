@@ -32,7 +32,7 @@ interface Navigator {
      * latest state immediately upon subscription, which is particularly useful for Compose's
      * 'collectAsState' without needing to provide an explicit initial value.
      */
-    val currentRoute: StateFlow<String?>
+    val currentRoute: StateFlow<Route?>
 
     /**
      * Navigates to the specified [Route].

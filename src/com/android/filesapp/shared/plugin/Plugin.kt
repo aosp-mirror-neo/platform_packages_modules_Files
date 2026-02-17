@@ -17,6 +17,8 @@
 package com.android.filesapp.shared.plugin
 
 import androidx.compose.runtime.Composable
+import com.android.filesapp.shared.navigation.Route
+import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -40,7 +42,7 @@ data class PluginContent(val id: String, val priority: Order, val content: @Comp
  */
 data class SlotRegistration(
     val type: SingleSlot,
-    val supportedRoutes: Set<String>? = null,
+    val supportedRoutes: Set<KClass<out Route>>? = null,
     val content: () -> PluginContent?,
 )
 
@@ -54,7 +56,7 @@ data class SlotRegistration(
  */
 data class MultiSlotRegistration(
     val type: MultiSlot,
-    val supportedRoutes: Set<String>? = null,
+    val supportedRoutes: Set<KClass<out Route>>? = null,
     val produceContent: () -> Flow<List<PluginContent>>,
 )
 
@@ -94,7 +96,7 @@ interface SlotRenderer {
      * many plugins return content for a slot, the priority and max items feature will be used to
      * determine which content to return and in what order to render.
      */
-    @Composable fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: String? = null)
+    @Composable fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: Route? = null)
 
     /**
      * Retrieves all the plugins that support a given [MultiSlot] and returns a list of composables
@@ -106,6 +108,6 @@ interface SlotRenderer {
     fun generateContentForSlot(
         slot: MultiSlot,
         maxItems: Int,
-        currentRoute: String? = null,
+        currentRoute: Route? = null,
     ): List<PluginContent>
 }

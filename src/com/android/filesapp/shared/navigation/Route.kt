@@ -16,13 +16,57 @@
 
 package com.android.filesapp.shared.navigation
 
+import android.util.Log
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.toRoute
+import kotlinx.serialization.Serializable
+
+private const val TAG = "Route"
+
 /**
- * Defines stable navigable routes within the application. This acts as a contract between plugins
- * by centralizing paths here, plugins can discover and navigate to routes advertised by others
- * (e.g., a roots plugin navigating to a specific directory) without relying on hardcoded strings.
+ * Route.* are route objects used across the app by plugins and compose navigation. They are
+ * automatically serialised when used in [NavController.navigate] and deserialised in
+ * [NavBackStackEntry.toRoute].
  */
-enum class Route(val path: String) {
-    HOME("home"),
-    DIRECTORY("directory"),
-    RECENTS("recents"),
+@Serializable
+sealed interface Route {
+
+    @Serializable data object Home : Route
+
+    @Serializable data object Directory : Route
+
+    @Serializable data object Recents : Route
+
+    companion object {
+        /**
+         * Resolves a [Route] from a [NavBackStackEntry].
+         *
+         * Why is this needed? [NavBackStackEntry.toRoute<T>] requires you to provide a [T] that has
+         * the correct fields to match [NavDestination.arguments] but it doesn't verify [T] matches
+         * the current route. e.g. with Recents selected, entry.toRoute<Home> would work because
+         * both routes have no arguments.
+         *
+         * For normal use-cases (where NavGraph is doing the navigation) this is fine, but since we
+         * use [NavBackStackEntry] to find the current route, we need to match [NavDestination] and
+         * then use [NavBackStackEntry.toRoute<T>] with the correct [T].
+         */
+        fun from(entry: NavBackStackEntry?): Route? {
+            try {
+                val dest = entry?.destination ?: return null
+                return when {
+                    dest.hasRoute<Home>() -> entry?.toRoute<Home>()
+                    dest.hasRoute<Directory>() -> entry?.toRoute<Directory>()
+                    dest.hasRoute<Recents>() -> entry?.toRoute<Recents>()
+                    else -> {
+                        Log.wtf(TAG, "Could not match ${dest.route} to any known routes.")
+                        null
+                    }
+                }
+            } catch (e: Exception) {
+                Log.wtf(TAG, "Could not parse the route from $entry")
+                return null
+            }
+        }
+    }
 }

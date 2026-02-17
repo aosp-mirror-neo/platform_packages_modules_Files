@@ -62,7 +62,7 @@ fun SidebarItem(labelText: String, icon: ImageVector, route: Route, modifier: Mo
     val navigator = LocalNavigator.current
     val currentRoute by navigator.currentRoute.collectAsState()
 
-    val isSelected = currentRoute == route.path
+    val isSelected = currentRoute == route
 
     NavigationDrawerItem(
         label = { Text(labelText) },

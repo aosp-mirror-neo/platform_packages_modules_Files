@@ -16,6 +16,7 @@
 
 package com.android.filesapp.core.shell
 
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
@@ -35,9 +36,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.android.filesapp.R
 import com.android.filesapp.core.PluginManager
@@ -57,29 +58,29 @@ import kotlinx.coroutines.flow.stateIn
 @OptIn(ExperimentalMaterial3Api::class)
 fun FilesScreen(pluginManager: PluginManager) {
     val navController = rememberNavController()
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
-
     val scope = rememberCoroutineScope()
+    val startDestination = Route.Home
     val navigator =
         remember(navController, scope) {
             object : Navigator {
-                override val currentRoute: StateFlow<String?> =
+                override val currentRoute: StateFlow<Route?> =
                     navController.currentBackStackEntryFlow
-                        .map { it.destination.route }
+                        .map { entry -> Route.from(entry) }
                         .stateIn(
                             scope = scope,
                             started = SharingStarted.WhileSubscribed(5000),
-                            initialValue = navController.currentBackStackEntry?.destination?.route,
+                            initialValue = startDestination,
                         )
 
                 override fun navigate(route: Route) {
-                    navController.navigate(route.path) { launchSingleTop = true }
+                    navController.navigate(route) { launchSingleTop = true }
                 }
             }
         }
-    val clock = Clock.systemDefaultZone()
 
+    val clock = Clock.systemDefaultZone()
+    val currentRoute = navigator.currentRoute.collectAsStateWithLifecycle()
+    Log.d("FilesScreen", "currentRoute ${currentRoute.value}")
     CompositionLocalProvider(LocalNavigator provides navigator, LocalClock provides clock) {
         Skeleton(
             rootsList = { onRootClicked ->
@@ -87,7 +88,7 @@ fun FilesScreen(pluginManager: PluginManager) {
                     pluginManager.generateContentForSlot(
                         MultiSlot.SIDEBAR_ITEMS,
                         maxItems = Int.MAX_VALUE,
-                        currentRoute = currentRoute,
+                        currentRoute = currentRoute.value,
                     )
                 LazyColumn(
                     modifier =
@@ -106,7 +107,7 @@ fun FilesScreen(pluginManager: PluginManager) {
                         pluginManager.contentForSlot(
                             SingleSlot.PRIMARY_TOP_BAR_SLOT,
                             maxItems = 1,
-                            currentRoute = currentRoute,
+                            currentRoute = currentRoute.value,
                         )
                     },
                     navigationIcon = {
@@ -125,7 +126,7 @@ fun FilesScreen(pluginManager: PluginManager) {
                             pluginManager.generateContentForSlot(
                                 MultiSlot.TOP_BAR_ACTION_ITEMS_SLOT,
                                 maxItems = 3,
-                                currentRoute = currentRoute,
+                                currentRoute = currentRoute.value,
                             )
                         actions.forEach { it.content() }
                     },
@@ -135,7 +136,7 @@ fun FilesScreen(pluginManager: PluginManager) {
                 pluginManager.contentForSlot(
                     SingleSlot.MAIN_CONTENT,
                     maxItems = 1,
-                    currentRoute = currentRoute,
+                    currentRoute = currentRoute.value,
                 )
 
                 // This uses a distributed slot-based navigation pattern. Instead of the NavHost
@@ -145,24 +146,15 @@ fun FilesScreen(pluginManager: PluginManager) {
                 // Individual plugins are route-aware and decide their own visibility. Because the
                 // UI stays in place while the route changes, the system can reuse existing elements
                 // and avoid unnecessary redraws if the plugin content remains the same.
-                NavHost(navController = navController, startDestination = Route.HOME.path) {
-                    composable(route = Route.HOME.path) {
-                        // Default home state; content is handled by individual slots. This is a
-                        // placeholder until we have a default defined (e.g. Recents).
-                    }
-                    pluginManager.routes.forEach { route ->
-                        composable(route = route) {
-                            // These destinations are registered dynamically from the routes that
-                            // plugins provide.
-                        }
-                    }
+                NavHost(navController = navController, startDestination = startDestination) {
+                    pluginManager.routes.map { routeClass -> composable(routeClass) {} }
                 }
             },
             bottomBar = {
                 pluginManager.contentForSlot(
                     SingleSlot.BOTTOM_BAR,
                     maxItems = 1,
-                    currentRoute = currentRoute,
+                    currentRoute = currentRoute.value,
                 )
             },
         )

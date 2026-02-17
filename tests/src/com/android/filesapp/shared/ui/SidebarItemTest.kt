@@ -45,10 +45,10 @@ class SidebarItemTest {
     @get:Rule val composeTestRule = createComposeRule()
 
     private val navigator = mock<Navigator>()
-    private val currentRouteFlow = MutableStateFlow<String?>(null)
+    private val currentRouteFlow = MutableStateFlow<Route?>(null)
 
     private val testLabelRes = R.string.home_root
-    private val testRoute = Route.HOME
+    private val testRoute = Route.Home
     private val testIcon = Icons.Default.Home
 
     @Before
@@ -94,7 +94,7 @@ class SidebarItemTest {
             SidebarItem(labelStringResId = testLabelRes, icon = testIcon, route = testRoute)
         }
 
-        currentRouteFlow.value = testRoute.path
+        currentRouteFlow.value = testRoute
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithStringResId(testLabelRes).assertIsSelected()

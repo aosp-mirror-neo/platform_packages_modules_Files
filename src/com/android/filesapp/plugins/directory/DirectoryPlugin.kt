@@ -45,7 +45,7 @@ class DirectoryPlugin @Inject constructor() : Plugin {
         listOf(
             SlotRegistration(
                 type = SingleSlot.MAIN_CONTENT,
-                supportedRoutes = setOf(Route.DIRECTORY.path),
+                supportedRoutes = setOf(Route.Directory::class),
                 content = {
                     PluginContent(
                         id = "directory_content",
@@ -56,7 +56,7 @@ class DirectoryPlugin @Inject constructor() : Plugin {
             ),
             SlotRegistration(
                 type = SingleSlot.BOTTOM_BAR,
-                supportedRoutes = setOf(Route.DIRECTORY.path),
+                supportedRoutes = setOf(Route.Directory::class),
                 content = {
                     PluginContent(
                         id = "directory_breadcrumb",
@@ -71,7 +71,7 @@ class DirectoryPlugin @Inject constructor() : Plugin {
         listOf(
             MultiSlotRegistration(
                 type = MultiSlot.TOP_BAR_ACTION_ITEMS_SLOT,
-                supportedRoutes = setOf(Route.DIRECTORY.path),
+                supportedRoutes = setOf(Route.Directory::class),
                 produceContent = {
                     flowOf(
                         listOf(

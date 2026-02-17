@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.shared.navigation.Route
 import com.android.filesapp.shared.plugin.LocalSlotRenderer
 import com.android.filesapp.shared.plugin.MultiSlot
 import com.android.filesapp.shared.plugin.Order
@@ -46,7 +47,7 @@ class HomepageScreenTest {
     private val twoColumnRenderer =
         object : SlotRenderer {
             @Composable
-            override fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: String?) {
+            override fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: Route?) {
                 when (slot) {
                     SingleSlot.HOMEPAGE_WIDE_COLUMN_SLOT -> {
                         Text("Wide Column Item")
@@ -59,7 +60,7 @@ class HomepageScreenTest {
             override fun generateContentForSlot(
                 slot: MultiSlot,
                 maxItems: Int,
-                currentRoute: String?,
+                currentRoute: Route?,
             ): List<PluginContent> {
                 return when (slot) {
                     MultiSlot.HOMEPAGE_HORIZONTAL_SLOT ->
@@ -96,7 +97,7 @@ class HomepageScreenTest {
     private val oneColumnRenderer =
         object : SlotRenderer {
             @Composable
-            override fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: String?) {
+            override fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: Route?) {
                 if (slot == SingleSlot.HOMEPAGE_WIDE_COLUMN_SLOT) {
                     Text("Wide Column Item")
                 }
@@ -106,7 +107,7 @@ class HomepageScreenTest {
             override fun generateContentForSlot(
                 slot: MultiSlot,
                 maxItems: Int,
-                currentRoute: String?,
+                currentRoute: Route?,
             ): List<PluginContent> {
                 return if (slot == MultiSlot.HOMEPAGE_NARROW_COLUMN_SLOT) {
                     listOf(

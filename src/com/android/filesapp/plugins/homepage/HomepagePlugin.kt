@@ -45,7 +45,7 @@ class HomepagePlugin @Inject constructor() : Plugin {
         listOf(
             SlotRegistration(
                 type = SingleSlot.MAIN_CONTENT,
-                supportedRoutes = setOf(Route.HOME.path),
+                supportedRoutes = setOf(Route.Home::class),
                 content = {
                     PluginContent(
                         id = "homepage_content",
@@ -71,7 +71,7 @@ class HomepagePlugin @Inject constructor() : Plugin {
                                     SidebarItem(
                                         labelStringResId = R.string.home_root,
                                         icon = Icons.Default.Home,
-                                        route = Route.HOME,
+                                        route = Route.Home,
                                     )
                                 },
                             )
