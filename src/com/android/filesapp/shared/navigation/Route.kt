@@ -32,11 +32,28 @@ private const val TAG = "Route"
 @Serializable
 sealed interface Route {
 
+    /**
+     * Custom route matching used by [SidebarItem]. By default it's full equality but subclasses can
+     * implement custom logic to allow for deep link routes that all match the same [SidebarItem],
+     * e.g. Directory matches on authority and rootId but ignores documentId.
+     */
+    fun matchesSelectedRoute(selectedRoute: Route?): Boolean {
+        return this == selectedRoute
+    }
+
     @Serializable data object Home : Route
 
-    @Serializable data object Directory : Route
-
     @Serializable data object Recents : Route
+
+    @Serializable
+    data class Directory(val authority: String, val rootId: String, val documentId: String) :
+        Route {
+        override fun matchesSelectedRoute(selectedRoute: Route?): Boolean {
+            if (selectedRoute !is Directory) return false
+            // Match on authority and rootId, ignore documentId
+            return authority == selectedRoute.authority && rootId == selectedRoute.rootId
+        }
+    }
 
     companion object {
         /**

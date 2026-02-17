@@ -28,9 +28,9 @@ data class RootItem(
     val authority: String,
     val rootId: String,
     val title: String,
+    val documentId: String,
     val summary: String?,
     val iconUri: String?,
-    val documentId: String?,
     val availableBytes: Long = -1,
     val flags: Int = 0,
 ) {

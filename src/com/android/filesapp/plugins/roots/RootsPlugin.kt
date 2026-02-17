@@ -112,7 +112,12 @@ constructor(
                                     SidebarItem(
                                         labelText = rootItem.title,
                                         icon = Icons.Default.Favorite,
-                                        route = Route.Directory,
+                                        route =
+                                            Route.Directory(
+                                                authority = rootItem.authority,
+                                                rootId = rootItem.rootId,
+                                                documentId = rootItem.documentId,
+                                            ),
                                     )
                                 },
                             )

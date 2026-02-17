@@ -338,11 +338,11 @@ constructor(@param:ApplicationContext private val context: Context) {
                     result.add(
                         RootItem(
                             authority = authority,
-                            rootId = cursor.getString(rootIdIndex),
-                            title = cursor.getString(titleIndex),
+                            rootId = cursor.getString(rootIdIndex) ?: continue,
+                            title = cursor.getString(titleIndex) ?: continue,
+                            documentId = cursor.getString(docIdIndex) ?: continue,
                             summary =
                                 if (summaryIndex != -1) cursor.getString(summaryIndex) else null,
-                            documentId = cursor.getString(docIdIndex),
                             flags = cursor.getInt(flagsIndex),
                             iconUri = null,
                         )

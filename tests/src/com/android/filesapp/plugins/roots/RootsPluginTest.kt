@@ -146,9 +146,9 @@ class RootsPluginTest {
             authority = "com.android.providers.downloads",
             rootId = "downloads",
             title = title,
+            documentId = "downloads",
             summary = null,
             iconUri = null,
-            documentId = null,
         )
 
     private class FakeRootsDataSource(override val roots: MutableStateFlow<List<RootItem>>) :

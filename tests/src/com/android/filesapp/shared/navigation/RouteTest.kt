@@ -63,9 +63,10 @@ class RouteTest {
         assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(Route.Home)
 
         // navigate to Directory
-        composeTestRule.runOnUiThread { navController.navigate(Route.Directory) }
+        val dirRoute = Route.Directory("auth", "root", "doc")
+        composeTestRule.runOnUiThread { navController.navigate(dirRoute) }
         composeTestRule.waitForIdle()
-        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(Route.Directory)
+        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(dirRoute)
 
         // navigate to Recents
         composeTestRule.runOnUiThread { navController.navigate(Route.Recents) }
@@ -97,5 +98,28 @@ class RouteTest {
 
         // Route.from should handle a previously unknown route and return null
         assertThat(Route.from(navController.currentBackStackEntry)).isNull()
+    }
+
+    @Test
+    fun testMatchesSelectedRoute_directory_matchesAuthorityAndRootId() {
+        val route1 = Route.Directory("auth", "root1", "doc1")
+        val route2 = Route.Directory("auth", "root1", "doc2")
+
+        assertThat(route1.matchesSelectedRoute(route2)).isTrue()
+    }
+
+    @Test
+    fun testMatchesSelectedRoute_directory_differentRootId_doesNotMatch() {
+        val route1 = Route.Directory("auth", "root1", "doc1")
+        val route2 = Route.Directory("auth", "root2", "doc1")
+
+        assertThat(route1.matchesSelectedRoute(route2)).isFalse()
+    }
+
+    @Test
+    fun testMatchesSelectedRoute_otherRoutes_exactMatch() {
+        assertThat(Route.Home.matchesSelectedRoute(Route.Home)).isTrue()
+        assertThat(Route.Recents.matchesSelectedRoute(Route.Recents)).isTrue()
+        assertThat(Route.Home.matchesSelectedRoute(Route.Recents)).isFalse()
     }
 }

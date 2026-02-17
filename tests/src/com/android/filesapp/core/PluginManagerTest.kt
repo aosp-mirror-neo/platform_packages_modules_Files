@@ -225,7 +225,7 @@ class PluginManagerTest {
         composeTestRule.onNodeWithText("Home Content").assertExists()
         composeTestRule.onNodeWithText("Universal Content").assertDoesNotExist()
 
-        composeTestRule.runOnUiThread { currentRoute = Route.Directory }
+        composeTestRule.runOnUiThread { currentRoute = Route.Directory("auth", "root", "doc") }
 
         // Now we're on the "directory" route, the home content is not registered to show, therefore
         // the universal content should win here.
