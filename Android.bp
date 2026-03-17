@@ -72,14 +72,17 @@ android_library {
     defaults: ["filesapp_defaults"],
     // resources are included in FilesAppShared so all plugins can access string, colors, etc..
     resource_dirs: ["res"],
-    srcs: ["src/com/android/filesapp/shared/**/*.kt"],
+    srcs: [
+        "src/com/android/filesapp/shared/*.kt",
+        "src/com/android/filesapp/clients/shared/**/*.kt",
+    ],
 }
 
 // Plugins must never depend on FilesAppCore.
 android_library {
     name: "FilesAppPluginDirectory",
     defaults: ["filesapp_defaults"],
-    srcs: ["src/com/android/filesapp/plugins/directory/**/*.kt"],
+    srcs: ["src/com/android/filesapp/clients/plugins/directory/**/*.kt"],
     static_libs: [
         "FilesAppShared",
     ],
@@ -88,7 +91,7 @@ android_library {
 android_library {
     name: "FilesAppPluginHomepage",
     defaults: ["filesapp_defaults"],
-    srcs: ["src/com/android/filesapp/plugins/homepage/**/*.kt"],
+    srcs: ["src/com/android/filesapp/clients/plugins/homepage/**/*.kt"],
     static_libs: [
         "FilesAppShared",
     ],
@@ -97,7 +100,7 @@ android_library {
 android_library {
     name: "FilesAppPluginRecents",
     defaults: ["filesapp_defaults"],
-    srcs: ["src/com/android/filesapp/plugins/recents/**/*.kt"],
+    srcs: ["src/com/android/filesapp/clients/plugins/recents/**/*.kt"],
     static_libs: [
         "FilesAppShared",
     ],
@@ -106,7 +109,7 @@ android_library {
 android_library {
     name: "FilesAppPluginRoots",
     defaults: ["filesapp_defaults"],
-    srcs: ["src/com/android/filesapp/plugins/roots/**/*.kt"],
+    srcs: ["src/com/android/filesapp/clients/plugins/roots/**/*.kt"],
     static_libs: [
         "FilesAppShared",
     ],
@@ -115,7 +118,7 @@ android_library {
 android_library {
     name: "FilesAppPluginSelectionTitle",
     defaults: ["filesapp_defaults"],
-    srcs: ["src/com/android/filesapp/plugins/selectiontitle/**/*.kt"],
+    srcs: ["src/com/android/filesapp/clients/plugins/selectiontitle/**/*.kt"],
     static_libs: [
         "FilesAppShared",
     ],
@@ -124,7 +127,7 @@ android_library {
 android_library {
     name: "FilesAppPluginSuggestedFiles",
     defaults: ["filesapp_defaults"],
-    srcs: ["src/com/android/filesapp/plugins/suggestedfiles/**/*.kt"],
+    srcs: ["src/com/android/filesapp/clients/plugins/suggestedfiles/**/*.kt"],
     static_libs: [
         "FilesAppShared",
     ],
@@ -137,7 +140,9 @@ android_library {
     name: "FilesAppCore",
     defaults: ["filesapp_defaults"],
     srcs: [
-        "src/com/android/filesapp/core/**/*.kt",
+        "src/com/android/filesapp/FilesApplication.kt",
+        "src/com/android/filesapp/clients/MainActivity.kt",
+        "src/com/android/filesapp/clients/core/**/*.kt",
     ],
     static_libs: [
         "FilesAppShared",
