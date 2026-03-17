@@ -21,6 +21,7 @@ import com.android.filesapp.clients.shared.selection.SelectionImpl
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -32,10 +33,19 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SelectionTitleViewModelTest {
 
+    private val placeholderRoot =
+        Root(
+            id = ItemId("test", "root", 0),
+            displayName = "Test Root",
+            totalBytes = 0,
+            availableBytes = 0,
+        )
+
     private fun testFile(id: String) =
         File(
             id = ItemId("test", id, 0),
             displayName = "File $id",
+            parent = placeholderRoot,
             mimeType = "text/plain",
             size = 1024,
             lastModifiedMs = 0L,

@@ -19,6 +19,7 @@ package com.android.filesapp.shared
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
@@ -53,6 +54,14 @@ class ItemTest {
     private val fixedNow = LocalDateTime.of(2026, 2, 15, 12, 0, 0)
     private val fixedClock = Clock.fixed(fixedNow.toInstant(ZoneOffset.UTC), ZoneId.of("UTC"))
 
+    private val placeholderRoot =
+        Root(
+            id = ItemId("test", "root", 0),
+            displayName = "Test Root",
+            totalBytes = 1024L * 1024 * 100,
+            availableBytes = 1024L * 1024 * 50,
+        )
+
     // Convenience extension method
     private val LocalDateTime.epochMillis: Long
         get() = this.toInstant(ZoneOffset.UTC).toEpochMilli()
@@ -61,8 +70,9 @@ class ItemTest {
     fun file_composables_renderCorrectly() {
         val file =
             File(
-                id = ItemId("source", "1", 0),
+                id = ItemId("test", "1", 0),
                 displayName = "test.pdf",
+                parent = placeholderRoot,
                 mimeType = "application/pdf",
                 size = 1024 * 1024,
                 lastModifiedMs = fixedNow.epochMillis,
@@ -87,8 +97,9 @@ class ItemTest {
     fun directory_composables_renderCorrectly() {
         val directory =
             Directory(
-                id = ItemId("source", "2", 0),
+                id = ItemId("test", "2", 0),
                 displayName = "Documents",
+                parent = placeholderRoot,
                 lastModifiedMs = fixedNow.epochMillis,
             )
 
@@ -108,6 +119,26 @@ class ItemTest {
     }
 
     @Test
+    fun root_composables_renderCorrectly() {
+        val root = placeholderRoot
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                val icon = root.Icon()
+                val tint = root.IconTint()
+                assertThat(icon).isEqualTo(Icons.Filled.Dns)
+
+                Text(root.FormattedType())
+                Text(root.FormattedSize())
+            }
+        }
+
+        composeTestRule.onNodeWithStringResId(R.string.root_type).assertExists()
+        // 50.0 MB free of 100.0 MB
+        composeTestRule.onNodeWithText("50.0 MB free of 100.0 MB").assertExists()
+    }
+
+    @Test
     fun formattedLastModified_rendersCorrectly() {
         // Override the system timezone to be able to verify the rendered time.
         val originalTimeZone = TimeZone.getDefault()
@@ -117,12 +148,14 @@ class ItemTest {
             Directory(
                 id = ItemId("source", "1", 0),
                 displayName = "Today",
+                parent = placeholderRoot,
                 lastModifiedMs = fixedNow.minusHours(2).epochMillis,
             )
         val yesterdayItem =
             Directory(
                 id = ItemId("source", "2", 0),
                 displayName = "Yesterday",
+                parent = placeholderRoot,
                 lastModifiedMs = fixedNow.minusDays(1).epochMillis,
             )
 
@@ -147,42 +180,49 @@ class ItemTest {
             Directory(
                 id = ItemId("source", "1", 0),
                 displayName = "Just Now",
+                parent = placeholderRoot,
                 lastModifiedMs = fixedNow.minusSeconds(30).epochMillis,
             )
         val minutesAgoItem =
             Directory(
                 id = ItemId("source", "2", 0),
                 displayName = "Minutes",
+                parent = placeholderRoot,
                 lastModifiedMs = fixedNow.minusMinutes(10).epochMillis,
             )
         val hoursAgoItem =
             Directory(
                 id = ItemId("source", "3", 0),
                 displayName = "Hours",
+                parent = placeholderRoot,
                 lastModifiedMs = fixedNow.minusHours(5).epochMillis,
             )
         val yesterdayItem =
             Directory(
                 id = ItemId("source", "4", 0),
                 displayName = "Yesterday",
+                parent = placeholderRoot,
                 lastModifiedMs = fixedNow.minusDays(1).epochMillis,
             )
         val daysAgoItem =
             Directory(
                 id = ItemId("source", "5", 0),
                 displayName = "Days",
+                parent = placeholderRoot,
                 lastModifiedMs = fixedNow.minusDays(3).epochMillis,
             )
         val monthsAgoItem =
             Directory(
                 id = ItemId("source", "6", 0),
                 displayName = "Months",
+                parent = placeholderRoot,
                 lastModifiedMs = fixedNow.minusDays(65).epochMillis,
             )
         val yearsAgoItem =
             Directory(
                 id = ItemId("source", "7", 0),
                 displayName = "Years",
+                parent = placeholderRoot,
                 lastModifiedMs = fixedNow.minusYears(1).epochMillis,
             )
 

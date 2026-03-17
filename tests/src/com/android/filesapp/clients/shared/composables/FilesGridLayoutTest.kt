@@ -24,6 +24,7 @@ import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -34,16 +35,26 @@ class FilesGridLayoutTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
+    private val placeholderRoot =
+        Root(
+            id = ItemId("test", "root", 0),
+            displayName = "Test Root",
+            totalBytes = 0,
+            availableBytes = 0,
+        )
+
     private val testItems =
         listOf(
             Directory(
                 id = ItemId("mock_source", "1", 0),
                 displayName = "Documents",
+                parent = placeholderRoot,
                 lastModifiedMs = System.currentTimeMillis(),
             ),
             File(
                 id = ItemId("mock_source", "2", 0),
                 displayName = "report.pdf",
+                parent = placeholderRoot,
                 mimeType = "application/pdf",
                 size = 1500 * 1024,
                 lastModifiedMs = System.currentTimeMillis() - 1000 * 60 * 60 * 24,

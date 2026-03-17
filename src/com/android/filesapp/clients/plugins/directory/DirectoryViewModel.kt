@@ -24,6 +24,7 @@ import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortDirection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -49,6 +50,14 @@ data class DirectoryUiState(
  */
 @HiltViewModel
 class DirectoryViewModel @Inject constructor() : ViewModel() {
+    private val placeholderRoot =
+        Root(
+            id = ItemId("directory", "root", 0),
+            displayName = "Home",
+            totalBytes = 0,
+            availableBytes = 0,
+        )
+
     // TODO: Replace with real data.
     private val _items =
         MutableStateFlow<List<Item>>(
@@ -56,21 +65,25 @@ class DirectoryViewModel @Inject constructor() : ViewModel() {
                 Directory(
                     id = ItemId("mock_source", "1", 0),
                     displayName = "Documents",
+                    parent = placeholderRoot,
                     lastModifiedMs = System.currentTimeMillis() - 1000 * 60 * 60 * 24 * 3,
                 ),
                 Directory(
                     id = ItemId("mock_source", "2", 0),
                     displayName = "Pictures",
+                    parent = placeholderRoot,
                     lastModifiedMs = System.currentTimeMillis() - 1000 * 60 * 60 * 24 * 2,
                 ),
                 Directory(
                     id = ItemId("mock_source", "3", 0),
                     displayName = "Music",
+                    parent = placeholderRoot,
                     lastModifiedMs = System.currentTimeMillis() - 1000 * 60 * 60 * 24,
                 ),
                 File(
                     id = ItemId("mock_source", "4", 0),
                     displayName = "vacation.jpg",
+                    parent = placeholderRoot,
                     mimeType = "image/jpeg",
                     size = 1024 * 500,
                     lastModifiedMs = System.currentTimeMillis() - 1000 * 60 * 60 * 24,
@@ -78,6 +91,7 @@ class DirectoryViewModel @Inject constructor() : ViewModel() {
                 File(
                     id = ItemId("mock_source", "5", 0),
                     displayName = "report.pdf",
+                    parent = placeholderRoot,
                     mimeType = "application/pdf",
                     size = 1024 * 1500,
                     lastModifiedMs = System.currentTimeMillis() - 1000 * 60 * 60 * 2,
@@ -85,6 +99,7 @@ class DirectoryViewModel @Inject constructor() : ViewModel() {
                 File(
                     id = ItemId("mock_source", "6", 0),
                     displayName = "song.mp3",
+                    parent = placeholderRoot,
                     mimeType = "audio/mpeg",
                     size = 1024 * 5000,
                     lastModifiedMs = System.currentTimeMillis(),
@@ -98,14 +113,11 @@ class DirectoryViewModel @Inject constructor() : ViewModel() {
     private val _breadcrumbItems =
         MutableStateFlow<List<Item>>(
             listOf(
-                Directory(
-                    id = ItemId("mock_source", "root", 0),
-                    displayName = "Home",
-                    lastModifiedMs = 0,
-                ),
+                placeholderRoot,
                 Directory(
                     id = ItemId("mock_source", "folder1", 0),
                     displayName = "Documents",
+                    parent = placeholderRoot,
                     lastModifiedMs = 0,
                 ),
             )

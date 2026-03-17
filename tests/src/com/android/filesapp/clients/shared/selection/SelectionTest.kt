@@ -24,6 +24,7 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -35,20 +36,29 @@ import org.mockito.kotlin.verify
 @RunWith(AndroidJUnit4::class)
 class SelectionTest {
 
-    private fun createTestFile(id: String, capabilities: ItemCapabilities = ItemCapabilities()) =
+    private val placeholderRoot =
+        Root(
+            id = ItemId("test", "root", 0),
+            displayName = "Test Root",
+            totalBytes = 0,
+            availableBytes = 0,
+        )
+
+    private fun testItem(id: String, capabilities: ItemCapabilities = ItemCapabilities()) =
         File(
             id = ItemId("test", id, 0),
-            displayName = "File $id",
-            mimeType = "text/plain",
-            size = 0,
-            lastModifiedMs = 0,
+            displayName = "item$id",
             capabilities = capabilities,
+            parent = placeholderRoot,
+            lastModifiedMs = 0,
+            mimeType = "text/plain",
+            size = 100,
         )
 
     @Test
     fun selection_toggle_works() = runTest {
         val selection = SelectionImpl<Item>()
-        val item1 = createTestFile("item1")
+        val item1 = testItem("item1")
         assertThat(selection.isSelected(item1)).isFalse()
         selection.toggle(item1)
         assertThat(selection.isSelected(item1)).isTrue()
@@ -59,8 +69,8 @@ class SelectionTest {
     @Test
     fun selection_clear_works() = runTest {
         val selection = SelectionImpl<Item>()
-        val item1 = createTestFile("item1")
-        val item2 = createTestFile("item2")
+        val item1 = testItem("item1")
+        val item2 = testItem("item2")
         selection.toggle(item1)
         selection.toggle(item2)
         assertThat(selection.state.value.items).hasSize(2)
@@ -79,7 +89,7 @@ class SelectionTest {
     @Test
     fun match_reflectsMatch() = runTest {
         val deletable = Deletable {}
-        val item = createTestFile("1", ItemCapabilities(deletable = deletable))
+        val item = testItem("1", capabilities = ItemCapabilities(deletable = deletable))
         val selection = SelectionImpl<Item>()
         val matchFlow = selection.match(Capability.DELETABLE)
 
@@ -92,8 +102,8 @@ class SelectionTest {
     @Test
     fun match_reflectsNoMatchWhenOneMissing() = runTest {
         val deletable = Deletable {}
-        val item1 = createTestFile("1", ItemCapabilities(deletable = deletable))
-        val item2 = createTestFile("2", ItemCapabilities(deletable = null))
+        val item1 = testItem("1", capabilities = ItemCapabilities(deletable = deletable))
+        val item2 = testItem("2", capabilities = ItemCapabilities(deletable = null))
         val selection = SelectionImpl<Item>()
         val matchFlow = selection.match(Capability.DELETABLE)
 
@@ -108,11 +118,11 @@ class SelectionTest {
         val handler1 = mock<Deletable>()
         val handler2 = mock<Deletable>()
 
-        val item1 = createTestFile("1", ItemCapabilities(deletable = handler1))
-        val item2 = createTestFile("2", ItemCapabilities(deletable = handler1))
-        val item3 = createTestFile("3", ItemCapabilities(deletable = handler1))
-        val item4 = createTestFile("4", ItemCapabilities(deletable = handler2))
-        val item5 = createTestFile("5", ItemCapabilities(deletable = handler2))
+        val item1 = testItem("1", capabilities = ItemCapabilities(deletable = handler1))
+        val item2 = testItem("2", capabilities = ItemCapabilities(deletable = handler1))
+        val item3 = testItem("3", capabilities = ItemCapabilities(deletable = handler1))
+        val item4 = testItem("4", capabilities = ItemCapabilities(deletable = handler2))
+        val item5 = testItem("5", capabilities = ItemCapabilities(deletable = handler2))
 
         val selection = SelectionImpl<Item>()
         val matchFlow = selection.match(Capability.DELETABLE)

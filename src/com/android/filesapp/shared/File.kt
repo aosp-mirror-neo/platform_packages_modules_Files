@@ -16,12 +16,18 @@
 
 package com.android.filesapp.shared
 
-/** File is a concrete [Item] type representing a file. */
+/**
+ * File is a concrete [Item] type.
+ *
+ * It overrides the supported fields in [Item] and extends with file-specific fields like mimeType
+ * and size.
+ */
 data class File(
     override val id: ItemId,
     override val displayName: String,
     override val lastModifiedMs: Long,
     override val capabilities: ItemCapabilities = ItemCapabilities(),
+    val parent: Container,
     val mimeType: String?,
     val size: Long,
 ) : Item

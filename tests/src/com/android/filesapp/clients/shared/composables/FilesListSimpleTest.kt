@@ -25,6 +25,7 @@ import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
 import java.time.Instant
@@ -40,11 +41,20 @@ class FilesListSimpleTest {
 
     private val fixedClock = Clock.fixed(Instant.EPOCH, ZoneId.of("UTC"))
 
+    private val placeholderRoot =
+        Root(
+            id = ItemId("test", "root", 0),
+            displayName = "Test Root",
+            totalBytes = 0,
+            availableBytes = 0,
+        )
+
     private val testItems =
         listOf(
             File(
                 id = ItemId("test", "1", 0),
                 displayName = "doc.pdf",
+                parent = placeholderRoot,
                 mimeType = "application/pdf",
                 size = 100,
                 lastModifiedMs = 0,
@@ -52,6 +62,7 @@ class FilesListSimpleTest {
             File(
                 id = ItemId("test", "2", 0),
                 displayName = "image.png",
+                parent = placeholderRoot,
                 mimeType = "image/png",
                 size = 200,
                 lastModifiedMs = 0,

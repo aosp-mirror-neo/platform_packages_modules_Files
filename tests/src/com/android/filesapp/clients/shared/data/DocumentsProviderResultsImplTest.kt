@@ -23,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,16 @@ import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
 class DocumentsProviderResultsImplTest {
+
+    private val source = "test_source"
+    private val userId = 0
+    private val placeholderRoot =
+        Root(
+            id = ItemId(source, "root", userId),
+            displayName = "Test Root",
+            totalBytes = 0,
+            availableBytes = 0,
+        )
 
     @Test
     fun createItems_mapsCorrectly() {
@@ -41,28 +52,30 @@ class DocumentsProviderResultsImplTest {
                 )
                 addRow(arrayOf<Any>("2", "File", "text/plain", 123L, 2000L))
             }
-        val results = DocumentsProviderResultsImpl(cursor, "test_source", 0)
+        val results = DocumentsProviderResultsImpl(cursor, source, userId, placeholderRoot)
 
         val items = results.createItems()
 
         assertThat(items).hasSize(2)
         assertThat(items[0]).isInstanceOf(Directory::class.java)
-        assertThat(items[0].id).isEqualTo(ItemId("test_source", "1", 0))
-        assertThat(items[0].displayName).isEqualTo("Folder")
-        assertThat((items[0] as Directory).lastModifiedMs).isEqualTo(1000L)
+        val directory = items[0] as Directory
+        assertThat(directory.id).isEqualTo(ItemId(source, "1", userId))
+        assertThat(directory.displayName).isEqualTo("Folder")
+        assertThat(directory.lastModifiedMs).isEqualTo(1000L)
 
         assertThat(items[1]).isInstanceOf(File::class.java)
-        assertThat(items[1].id).isEqualTo(ItemId("test_source", "2", 0))
-        assertThat(items[1].displayName).isEqualTo("File")
-        assertThat((items[1] as File).mimeType).isEqualTo("text/plain")
-        assertThat((items[1] as File).size).isEqualTo(123L)
-        assertThat((items[1] as File).lastModifiedMs).isEqualTo(2000L)
+        val file = items[1] as File
+        assertThat(file.id).isEqualTo(ItemId(source, "2", userId))
+        assertThat(file.displayName).isEqualTo("File")
+        assertThat(file.mimeType).isEqualTo("text/plain")
+        assertThat(file.size).isEqualTo(123L)
+        assertThat(file.lastModifiedMs).isEqualTo(2000L)
     }
 
     @Test
     fun createItems_returnsEmpty_whenMandatoryColumnsMissing() {
         val cursor = MatrixCursor(arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID))
-        val results = DocumentsProviderResultsImpl(cursor, "test_source", 0)
+        val results = DocumentsProviderResultsImpl(cursor, source, userId, placeholderRoot)
 
         val items = results.createItems()
 
@@ -82,12 +95,12 @@ class DocumentsProviderResultsImplTest {
                 // Valid row
                 addRow(arrayOf<Any>("4", "Valid", "text/plain", 0L, 0L))
             }
-        val results = DocumentsProviderResultsImpl(cursor, "test_source", 0)
+        val results = DocumentsProviderResultsImpl(cursor, source, userId, placeholderRoot)
 
         val items = results.createItems()
 
         assertThat(items).hasSize(1)
-        assertThat(items[0].id).isEqualTo(ItemId("test_source", "4", 0))
+        assertThat(items[0].id).isEqualTo(ItemId(source, "4", userId))
     }
 
     @Test
@@ -100,7 +113,7 @@ class DocumentsProviderResultsImplTest {
             )
         val cursor =
             MatrixCursor(minimalColumns).apply { addRow(arrayOf<Any>("1", "Name", "text/plain")) }
-        val results = DocumentsProviderResultsImpl(cursor, "test_source", 0)
+        val results = DocumentsProviderResultsImpl(cursor, source, userId, placeholderRoot)
 
         val items = results.createItems()
 
@@ -113,7 +126,7 @@ class DocumentsProviderResultsImplTest {
     @Test
     fun close_closesCursor() {
         val cursor = mock<Cursor>()
-        val results = DocumentsProviderResultsImpl(cursor, "test_source", 0)
+        val results = DocumentsProviderResultsImpl(cursor, source, userId, placeholderRoot)
 
         results.close()
 

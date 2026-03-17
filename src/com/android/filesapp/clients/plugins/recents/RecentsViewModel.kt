@@ -25,6 +25,7 @@ import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortDirection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -86,15 +87,26 @@ class RecentsViewModel @Inject constructor(private val dataSource: RecentsDataSo
                 Column.NAME -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayName }
                 Column.TYPE ->
                     compareBy<Item> {
-                        if (it is Directory) DocumentsContract.Document.MIME_TYPE_DIR
-                        else (it as File).mimeType
+                        when (it) {
+                            is Directory -> DocumentsContract.Document.MIME_TYPE_DIR
+                            is File -> it.mimeType
+                            is Root -> ""
+                        }
                     }
-                Column.SIZE -> compareBy<Item> { (it as? File)?.size ?: 0L }
+                Column.SIZE ->
+                    compareBy<Item> {
+                        when (it) {
+                            is File -> it.size
+                            is Root -> it.totalBytes
+                            is Directory -> 0L
+                        }
+                    }
                 Column.MODIFIED ->
                     compareBy<Item> {
                         when (it) {
                             is File -> it.lastModifiedMs
                             is Directory -> it.lastModifiedMs
+                            is Root -> 0L
                         }
                     }
             }

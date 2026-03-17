@@ -19,6 +19,7 @@ package com.android.filesapp.clients.shared.data
 import android.database.ContentObserver
 import android.database.Cursor
 import android.provider.DocumentsContract
+import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -37,6 +38,7 @@ class DocumentsProviderResultsImpl(
     private var cursor: Cursor?,
     private val source: String,
     private val userId: Int,
+    private val parent: Container,
 ) : DocumentsProviderResults {
 
     override fun createItems(): List<Item> {
@@ -74,12 +76,26 @@ class DocumentsProviderResultsImpl(
                 val lastModifiedMs =
                     if (lastModifiedIndex != -1) currentCursor.getLong(lastModifiedIndex) else 0L
 
+                val itemId = ItemId(source, internalId, userId)
+
                 val item =
                     if (mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
-                        Directory(id, displayName, lastModifiedMs)
+                        Directory(
+                            itemId,
+                            displayName,
+                            parent = parent,
+                            lastModifiedMs = lastModifiedMs,
+                        )
                     } else {
                         val size = if (sizeIndex != -1) currentCursor.getLong(sizeIndex) else 0L
-                        File(id, displayName, lastModifiedMs, ItemCapabilities(), mimeType, size)
+                        File(
+                            itemId,
+                            displayName,
+                            parent = parent,
+                            lastModifiedMs = lastModifiedMs,
+                            mimeType = mimeType,
+                            size = size,
+                        )
                     }
                 items.add(item)
             } while (currentCursor.moveToNext())

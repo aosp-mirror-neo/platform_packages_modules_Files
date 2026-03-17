@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewModel
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,12 +34,21 @@ import kotlinx.coroutines.flow.asStateFlow
 @HiltViewModel
 class SuggestedFilesViewModel @Inject constructor() : ViewModel() {
 
+    private val placeholderRoot =
+        Root(
+            id = ItemId("suggested", "root", 0),
+            displayName = "Suggested",
+            totalBytes = 0,
+            availableBytes = 0,
+        )
+
     private val _suggestedFiles =
         MutableStateFlow<List<Item>>(
             listOf(
                 File(
                     id = ItemId("mock_source", "suggested_1", 0),
                     displayName = "Project Proposal.docx",
+                    parent = placeholderRoot,
                     mimeType =
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     size = 1024 * 25,
@@ -47,6 +57,7 @@ class SuggestedFilesViewModel @Inject constructor() : ViewModel() {
                 File(
                     id = ItemId("mock_source", "suggested_2", 0),
                     displayName = "Budget 2026.xlsx",
+                    parent = placeholderRoot,
                     mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     size = 1024 * 15,
                     lastModifiedMs = System.currentTimeMillis() - 1000 * 60 * 60 * 5,
@@ -54,6 +65,7 @@ class SuggestedFilesViewModel @Inject constructor() : ViewModel() {
                 File(
                     id = ItemId("mock_source", "suggested_3", 0),
                     displayName = "Presentation.pptx",
+                    parent = placeholderRoot,
                     mimeType =
                         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                     size = 1024 * 5000,

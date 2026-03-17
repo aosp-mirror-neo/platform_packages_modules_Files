@@ -21,6 +21,7 @@ import android.text.format.Formatter
 import android.webkit.MimeTypeMap
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.Root
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -48,6 +50,7 @@ fun Item.Icon(): ImageVector =
     when (this) {
         is File -> Icons.AutoMirrored.Filled.InsertDriveFile
         is Directory -> Icons.Filled.Folder
+        is Root -> Icons.Filled.Dns
     }
 
 /** Returns the tint color for the icon. */
@@ -56,6 +59,7 @@ fun Item.IconTint(): Color =
     when (this) {
         is File -> MaterialTheme.colorScheme.outline
         is Directory -> MaterialTheme.colorScheme.primaryFixedDim
+        is Root -> MaterialTheme.colorScheme.tertiary
     }
 
 /** Returns a formatted [Item] type. e.g. PNG Image, or MP3. */
@@ -64,6 +68,7 @@ fun Item.FormattedType(): String =
     when (this) {
         is File -> MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: ""
         is Directory -> stringResource(R.string.folder_type)
+        is Root -> stringResource(R.string.root_type)
     }
 
 /** Returns a formatted size. e.g. 1.2 MB */
@@ -72,11 +77,24 @@ fun Item.FormattedSize(): String =
     when (this) {
         is File -> Formatter.formatShortFileSize(LocalContext.current, size)
         is Directory -> stringResource(R.string.empty_size)
+        is Root ->
+            stringResource(
+                R.string.root_size_format,
+                Formatter.formatShortFileSize(LocalContext.current, availableBytes),
+                Formatter.formatShortFileSize(LocalContext.current, totalBytes),
+            )
     }
 
 /** Returns a formatted lastModified time. */
 @Composable
 fun Item.FormattedLastModified(): String {
+    val lastModifiedMs =
+        when (this) {
+            is File -> lastModifiedMs
+            is Directory -> lastModifiedMs
+            is Root -> return ""
+        }
+
     // Round to day
     val today = LocalDateTime.now(LocalClock.current).toLocalDate()
 
@@ -103,6 +121,13 @@ fun Item.FormattedLastModified(): String {
  */
 @Composable
 fun Item.FormattedTimeSinceLastModified(): String {
+    val lastModifiedMs =
+        when (this) {
+            is File -> lastModifiedMs
+            is Directory -> lastModifiedMs
+            is Root -> return ""
+        }
+
     // Round to second
     val nowTruncated = LocalDateTime.now(LocalClock.current).truncatedTo(ChronoUnit.SECONDS)
 

@@ -19,6 +19,9 @@ package com.android.filesapp.clients.shared.data
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.android.filesapp.shared.Container
+import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
 import javax.inject.Inject
 
 /** Production implementation of [DocumentsProviderClient] that delegates to [ContentResolver]. */
@@ -30,13 +33,20 @@ constructor(private val contentResolver: ContentResolver) : DocumentsProviderCli
         val authority = "com.android.providers.media.documents"
         val rootId = "files_root"
         val uri = DocumentsContract.buildRecentDocumentsUri(authority, rootId)
-        return query(uri, authority)
+        val parent =
+            Root(ItemId(authority, rootId, 0), "Recents", totalBytes = 0, availableBytes = 0)
+        // TODO(b/466858418): Get the real userId from the context.
+        return query(uri, authority, 0, parent)
     }
 
-    private fun query(uri: Uri, authority: String): DocumentsProviderResults? {
+    private fun query(
+        uri: Uri,
+        source: String,
+        userId: Int,
+        parent: Container,
+    ): DocumentsProviderResults? {
         // TODO(b/466858418): support queryArgs in the future.
         val cursor = contentResolver.query(uri, null, null, null, null)
-        // TODO(b/466858418): Get the real userId from the context.
-        return cursor?.let { DocumentsProviderResultsImpl(it, authority, 0) }
+        return cursor?.let { DocumentsProviderResultsImpl(it, source, userId, parent) }
     }
 }

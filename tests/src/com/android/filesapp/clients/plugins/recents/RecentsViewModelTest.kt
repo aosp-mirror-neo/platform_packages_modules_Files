@@ -22,6 +22,7 @@ import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortDirection
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,24 @@ class RecentsViewModelTest {
     private val mockDataSource = mock<RecentsDataSource>()
     private val testDispatcher = UnconfinedTestDispatcher()
 
+    private val placeholderRoot =
+        Root(
+            id = ItemId("test", "root", 0),
+            displayName = "Test Root",
+            totalBytes = 0,
+            availableBytes = 0,
+        )
+
+    private fun testFile(id: String, displayName: String, lastModifiedMs: Long) =
+        File(
+            id = ItemId("test", id, 0),
+            displayName = displayName,
+            parent = placeholderRoot,
+            lastModifiedMs = lastModifiedMs,
+            mimeType = "text/plain",
+            size = 100,
+        )
+
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
@@ -71,8 +90,8 @@ class RecentsViewModelTest {
 
     @Test
     fun items_areSortedInMemory() = runTest {
-        val fileA = File(ItemId("test", "idA", 0), "A", 1000, ItemCapabilities(), "text/plain", 100)
-        val fileB = File(ItemId("test", "idB", 0), "B", 2000, ItemCapabilities(), "text/plain", 200)
+        val fileA = testFile("idA", "A", 1000)
+        val fileB = testFile("idB", "B", 2000)
         val itemsFlow = MutableStateFlow(listOf(fileB, fileA))
 
         doReturn(itemsFlow).whenever(mockDataSource).items

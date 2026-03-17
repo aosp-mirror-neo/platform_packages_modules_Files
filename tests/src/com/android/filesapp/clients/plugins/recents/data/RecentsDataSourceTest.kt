@@ -22,6 +22,7 @@ import com.android.filesapp.clients.shared.data.DocumentsProviderResults
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -44,10 +45,19 @@ class RecentsDataSourceTest {
     private val testDispatcher = StandardTestDispatcher()
     private val dataSource = RecentsDataSource(mockClient, testDispatcher)
 
+    private val placeholderRoot =
+        Root(
+            id = ItemId("test", "root", 0),
+            displayName = "Test Root",
+            totalBytes = 0,
+            availableBytes = 0,
+        )
+
     private fun testFile(id: String) =
         File(
             id = ItemId("test", id, 0),
             displayName = "file$id",
+            parent = placeholderRoot,
             lastModifiedMs = 0,
             mimeType = "text/plain",
             size = 100,
