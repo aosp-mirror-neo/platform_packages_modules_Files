@@ -17,9 +17,9 @@
 package com.android.filesapp.clients.plugins.directory
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.files.ViewMode
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.SortDirection
+import com.android.filesapp.shared.ViewMode
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

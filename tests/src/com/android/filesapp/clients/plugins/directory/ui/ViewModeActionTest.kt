@@ -21,7 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
-import com.android.filesapp.clients.shared.files.ViewMode
+import com.android.filesapp.shared.ViewMode
 import com.android.filesapp.tests.HiltTestActivity
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.BindValue

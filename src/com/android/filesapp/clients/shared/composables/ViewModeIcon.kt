@@ -24,7 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.android.filesapp.R
-import com.android.filesapp.clients.shared.files.ViewMode
+import com.android.filesapp.shared.ViewMode
 
 /** ViewModeIcon shows a toggleable ViewMode icon. [onViewModeChanged] should toggle [viewMode]. */
 @Composable

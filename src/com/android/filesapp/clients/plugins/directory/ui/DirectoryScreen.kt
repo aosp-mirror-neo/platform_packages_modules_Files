@@ -23,7 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.composables.FilesGridLayout
 import com.android.filesapp.clients.shared.composables.FilesListLayout
-import com.android.filesapp.clients.shared.files.ViewMode
+import com.android.filesapp.shared.ViewMode
 
 /**
  * DirectoryScreen renders files and directories. Depending on the [ViewMode], it uses

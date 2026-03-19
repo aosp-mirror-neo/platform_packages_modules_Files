@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.files
+package com.android.filesapp.shared
 
 /** ViewMode defines the layout used to display files and directories. */
 enum class ViewMode {

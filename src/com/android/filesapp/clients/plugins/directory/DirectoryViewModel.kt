@@ -18,7 +18,6 @@ package com.android.filesapp.clients.plugins.directory
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.filesapp.clients.shared.files.ViewMode
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
@@ -26,6 +25,7 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortDirection
+import com.android.filesapp.shared.ViewMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow

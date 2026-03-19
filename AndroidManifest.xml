@@ -39,5 +39,9 @@
             </intent-filter>
         </activity>
 
+        <service
+            android:name=".services.local.LocalBoundService"
+            android:exported="false" />
+
     </application>
 </manifest>
