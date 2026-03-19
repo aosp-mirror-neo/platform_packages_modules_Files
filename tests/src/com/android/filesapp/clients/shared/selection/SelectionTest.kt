@@ -20,8 +20,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.Capability
 import com.android.filesapp.shared.CapabilityMatch
 import com.android.filesapp.shared.Deletable
+import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
-import com.android.filesapp.shared.Selectable
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -33,15 +33,17 @@ import org.mockito.kotlin.verify
 @RunWith(AndroidJUnit4::class)
 class SelectionTest {
 
-    data class TestSelectable(
+    data class TestItem(
         override val id: String,
         override val capabilities: ItemCapabilities = ItemCapabilities(),
-    ) : Selectable
+        override val displayName: String = "",
+        override val lastModifiedMs: Long = 0L,
+    ) : Item
 
     @Test
     fun selection_toggle_works() = runTest {
-        val selection = SelectionImpl<TestSelectable>()
-        val item1 = TestSelectable("item1")
+        val selection = SelectionImpl<TestItem>()
+        val item1 = TestItem("item1")
         assertThat(selection.isSelected(item1)).isFalse()
         selection.toggle(item1)
         assertThat(selection.isSelected(item1)).isTrue()
@@ -51,9 +53,9 @@ class SelectionTest {
 
     @Test
     fun selection_clear_works() = runTest {
-        val selection = SelectionImpl<TestSelectable>()
-        val item1 = TestSelectable("item1")
-        val item2 = TestSelectable("item2")
+        val selection = SelectionImpl<TestItem>()
+        val item1 = TestItem("item1")
+        val item2 = TestItem("item2")
         selection.toggle(item1)
         selection.toggle(item2)
         assertThat(selection.state.value.items).hasSize(2)
@@ -63,7 +65,7 @@ class SelectionTest {
 
     @Test
     fun match_reflectsNoMatchWhenEmpty() = runTest {
-        val selection = SelectionImpl<TestSelectable>()
+        val selection = SelectionImpl<TestItem>()
         val matchFlow = selection.match(Capability.DELETABLE)
 
         assertThat(matchFlow.first()).isEqualTo(CapabilityMatch.NoMatch)
@@ -72,8 +74,8 @@ class SelectionTest {
     @Test
     fun match_reflectsMatch() = runTest {
         val deletable = Deletable {}
-        val item = TestSelectable("1", ItemCapabilities(deletable = deletable))
-        val selection = SelectionImpl<TestSelectable>()
+        val item = TestItem("1", ItemCapabilities(deletable = deletable))
+        val selection = SelectionImpl<TestItem>()
         val matchFlow = selection.match(Capability.DELETABLE)
 
         selection.toggle(item)
@@ -85,9 +87,9 @@ class SelectionTest {
     @Test
     fun match_reflectsNoMatchWhenOneMissing() = runTest {
         val deletable = Deletable {}
-        val item1 = TestSelectable("1", ItemCapabilities(deletable = deletable))
-        val item2 = TestSelectable("2", ItemCapabilities(deletable = null))
-        val selection = SelectionImpl<TestSelectable>()
+        val item1 = TestItem("1", ItemCapabilities(deletable = deletable))
+        val item2 = TestItem("2", ItemCapabilities(deletable = null))
+        val selection = SelectionImpl<TestItem>()
         val matchFlow = selection.match(Capability.DELETABLE)
 
         selection.toggle(item1)
@@ -101,13 +103,13 @@ class SelectionTest {
         val handler1 = mock<Deletable>()
         val handler2 = mock<Deletable>()
 
-        val item1 = TestSelectable("1", ItemCapabilities(deletable = handler1))
-        val item2 = TestSelectable("2", ItemCapabilities(deletable = handler1))
-        val item3 = TestSelectable("3", ItemCapabilities(deletable = handler1))
-        val item4 = TestSelectable("4", ItemCapabilities(deletable = handler2))
-        val item5 = TestSelectable("5", ItemCapabilities(deletable = handler2))
+        val item1 = TestItem("1", ItemCapabilities(deletable = handler1))
+        val item2 = TestItem("2", ItemCapabilities(deletable = handler1))
+        val item3 = TestItem("3", ItemCapabilities(deletable = handler1))
+        val item4 = TestItem("4", ItemCapabilities(deletable = handler2))
+        val item5 = TestItem("5", ItemCapabilities(deletable = handler2))
 
-        val selection = SelectionImpl<TestSelectable>()
+        val selection = SelectionImpl<TestItem>()
         val matchFlow = selection.match(Capability.DELETABLE)
 
         selection.toggle(item1)

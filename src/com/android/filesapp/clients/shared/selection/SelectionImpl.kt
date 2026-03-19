@@ -18,7 +18,7 @@ package com.android.filesapp.clients.shared.selection
 
 import com.android.filesapp.shared.Capability
 import com.android.filesapp.shared.CapabilityMatch
-import com.android.filesapp.shared.Selectable
+import com.android.filesapp.shared.Item
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.update
  * Thread-safe implementation of [Selection]. Uses [MutableStateFlow] to ensure that updates
  * (toggling or clearing) are handled safely across different threads.
  */
-class SelectionImpl<T : Selectable> @Inject constructor() : Selection<T> {
+class SelectionImpl<T : Item> @Inject constructor() : Selection<T> {
     private val _state = MutableStateFlow(SelectionState<T>())
     override val state: StateFlow<SelectionState<T>> = _state.asStateFlow()
 

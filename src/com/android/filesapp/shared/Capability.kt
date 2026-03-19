@@ -33,7 +33,7 @@ package com.android.filesapp.shared
  * defining individual handlers for every item and to enable optimized bulk operations.
  */
 fun interface Deletable {
-    suspend fun delete(items: List<Selectable>)
+    suspend fun delete(items: List<Item>)
 }
 
 /**
@@ -56,7 +56,7 @@ class Capability<T> private constructor(val extract: (ItemCapabilities) -> T?) {
  *
  * Example:
  * ```
- * class MyFile(override val id: String, override val capabilities: ItemCapabilities) : Selectable
+ * class MyFile(override val id: String, override val capabilities: ItemCapabilities) : Item
  *
  * // Backends create items with a shared handler
  * val handler = Deletable { items -> /* batch delete logic */ }
@@ -96,7 +96,7 @@ data class ItemCapabilities(val deletable: Deletable? = null) {
  */
 sealed interface CapabilityMatch<out T> {
     /** Every item in the selection supports the required capability. */
-    data class Match<T>(val items: List<Pair<Selectable, T>>) : CapabilityMatch<T>
+    data class Match<T>(val items: List<Pair<Item, T>>) : CapabilityMatch<T>
 
     /** One or more items in the selection are missing the required capability. */
     object NoMatch : CapabilityMatch<Nothing>

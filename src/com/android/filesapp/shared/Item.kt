@@ -20,9 +20,12 @@ package com.android.filesapp.shared
  * Item is the generic type for [File]s, [Directory]s. The ItemFormatting.kt contains composable
  * functions to render [Item] metadata in a formatted way.
  */
-interface Item : Selectable {
+interface Item {
     /** Stable identifier. */
-    override val id: String
+    val id: String
+
+    /** The set of operations this item currently supports. */
+    val capabilities: ItemCapabilities
 
     /** Name displayed to users. */
     val displayName: String

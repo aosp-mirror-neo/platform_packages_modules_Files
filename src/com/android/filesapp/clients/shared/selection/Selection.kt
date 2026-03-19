@@ -19,7 +19,7 @@ package com.android.filesapp.clients.shared.selection
 import com.android.filesapp.shared.Capability
 import com.android.filesapp.shared.CapabilityMatch
 import com.android.filesapp.shared.Deletable
-import com.android.filesapp.shared.Selectable
+import com.android.filesapp.shared.Item
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
  * @property capabilityCounts A map that tracks how many items in the selection possess each
  *   capability.
  */
-data class SelectionState<T : Selectable>(
+data class SelectionState<T : Item>(
     val items: Set<T> = emptySet(),
     val capabilityCounts: Map<Capability<*>, Int> = emptyMap(),
 )
@@ -43,7 +43,7 @@ data class SelectionState<T : Selectable>(
  * @return [CapabilityMatch.Match] if all selected items possess the capability, otherwise
  *   [CapabilityMatch.NoMatch].
  */
-fun <T : Selectable, C> SelectionState<T>.match(capability: Capability<C>): CapabilityMatch<C> {
+fun <T : Item, C> SelectionState<T>.match(capability: Capability<C>): CapabilityMatch<C> {
     val allMatch = capabilityCounts[capability] == items.size
 
     return if (items.isNotEmpty() && allMatch) {
@@ -60,7 +60,7 @@ fun <T : Selectable, C> SelectionState<T>.match(capability: Capability<C>): Capa
  * A coordinator for tracking a set of chosen items. It provides reactive flows so the UI can
  * observe changes without needing to know about internal state representation.
  */
-interface Selection<T : Selectable> {
+interface Selection<T : Item> {
     /** A flow that emits the current [SelectionState]. */
     val state: StateFlow<SelectionState<T>>
 
