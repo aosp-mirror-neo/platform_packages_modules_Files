@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemId
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -36,8 +37,16 @@ class BreadcrumbTest {
 
     private val testItems =
         listOf(
-            Directory(id = "root", displayName = "Home", lastModifiedMs = 0),
-            Directory(id = "folder1", displayName = "Documents", lastModifiedMs = 0),
+            Directory(
+                id = ItemId("mock_source", "root", 0),
+                displayName = "Home",
+                lastModifiedMs = 0,
+            ),
+            Directory(
+                id = ItemId("mock_source", "folder1", 0),
+                displayName = "Documents",
+                lastModifiedMs = 0,
+            ),
         )
 
     @Test

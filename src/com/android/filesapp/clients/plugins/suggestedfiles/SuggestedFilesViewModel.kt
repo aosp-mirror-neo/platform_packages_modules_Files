@@ -19,6 +19,7 @@ package com.android.filesapp.clients.plugins.suggestedfiles
 import androidx.lifecycle.ViewModel
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemId
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +37,7 @@ class SuggestedFilesViewModel @Inject constructor() : ViewModel() {
         MutableStateFlow<List<Item>>(
             listOf(
                 File(
-                    id = "suggested_1",
+                    id = ItemId("mock_source", "suggested_1", 0),
                     displayName = "Project Proposal.docx",
                     mimeType =
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -44,14 +45,14 @@ class SuggestedFilesViewModel @Inject constructor() : ViewModel() {
                     lastModifiedMs = System.currentTimeMillis() - 1000 * 8 * 60,
                 ),
                 File(
-                    id = "suggested_2",
+                    id = ItemId("mock_source", "suggested_2", 0),
                     displayName = "Budget 2026.xlsx",
                     mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     size = 1024 * 15,
                     lastModifiedMs = System.currentTimeMillis() - 1000 * 60 * 60 * 5,
                 ),
                 File(
-                    id = "suggested_3",
+                    id = ItemId("mock_source", "suggested_3", 0),
                     displayName = "Presentation.pptx",
                     mimeType =
                         "application/vnd.openxmlformats-officedocument.presentationml.presentation",

@@ -21,6 +21,7 @@ import com.android.filesapp.clients.shared.data.DocumentsProviderClient
 import com.android.filesapp.clients.shared.data.DocumentsProviderResults
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemId
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -43,11 +44,20 @@ class RecentsDataSourceTest {
     private val testDispatcher = StandardTestDispatcher()
     private val dataSource = RecentsDataSource(mockClient, testDispatcher)
 
+    private fun testFile(id: String) =
+        File(
+            id = ItemId("test", id, 0),
+            displayName = "file$id",
+            lastModifiedMs = 0,
+            mimeType = "text/plain",
+            size = 100,
+        )
+
     @Test
     fun items_emitsInitialItems() =
         runTest(testDispatcher) {
             val mockResults = mock<DocumentsProviderResults>()
-            val testItems = listOf(File("id1", "file1", "text/plain", 100, 0))
+            val testItems = listOf(testFile("1"))
             whenever(mockResults.createItems()).thenReturn(testItems)
             whenever(mockClient.queryMediaProviderFileRecents()).thenReturn(mockResults)
 
@@ -70,11 +80,11 @@ class RecentsDataSourceTest {
     fun items_reactsToProviderChanges() =
         runTest(testDispatcher) {
             val mockResults1 = mock<DocumentsProviderResults>()
-            val items1 = listOf(File("id1", "file1", "text/plain", 100, 0))
+            val items1 = listOf(testFile("1"))
             whenever(mockResults1.createItems()).thenReturn(items1)
 
             val mockResults2 = mock<DocumentsProviderResults>()
-            val items2 = listOf(File("id2", "file2", "text/plain", 200, 0))
+            val items2 = listOf(testFile("2"))
             whenever(mockResults2.createItems()).thenReturn(items2)
 
             // Return first results, then second results.

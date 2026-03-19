@@ -30,12 +30,13 @@ constructor(private val contentResolver: ContentResolver) : DocumentsProviderCli
         val authority = "com.android.providers.media.documents"
         val rootId = "files_root"
         val uri = DocumentsContract.buildRecentDocumentsUri(authority, rootId)
-        return query(uri)
+        return query(uri, authority)
     }
 
-    private fun query(uri: Uri): DocumentsProviderResults? {
+    private fun query(uri: Uri, authority: String): DocumentsProviderResults? {
         // TODO(b/466858418): support queryArgs in the future.
         val cursor = contentResolver.query(uri, null, null, null, null)
-        return cursor?.let { DocumentsProviderResultsImpl(it) }
+        // TODO(b/466858418): Get the real userId from the context.
+        return cursor?.let { DocumentsProviderResultsImpl(it, authority, 0) }
     }
 }

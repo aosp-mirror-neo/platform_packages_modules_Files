@@ -16,20 +16,56 @@
 
 package com.android.filesapp.shared
 
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
+
 /**
- * Item is the generic type for [File]s, [Directory]s. The ItemFormatting.kt contains composable
- * functions to render [Item] metadata in a formatted way.
+ * A globally unique identifier for any [Item].
+ *
+ * The [ItemId] is a composite key consisting of the "source" backend that provided the [Item], the
+ * specific unique ID within that source and the userId the item belongs to.
+ *
+ * This structure prevents collisions between different sources using identical internal IDs and
+ * disambiguates items across multiple user profiles.
+ *
+ * ItemId implements Parcelable so it can be used as a key in Lazy layouts, which requires keys to
+ * be saveable on the Bundle and thus parcelable.
  */
-interface Item {
-    /** Stable identifier. */
-    val id: String
+@Parcelize
+data class ItemId(
+    /** The source backend (e.g. "media_provider" or "com.google.android.apps.docs.storage"). */
+    val source: String,
 
-    /** The set of operations this item currently supports. */
-    val capabilities: ItemCapabilities
+    /** The ID that is unique to the source (e.g. a documentId or relative path). */
+    val internalId: String,
 
-    /** Name displayed to users. */
+    /** The profile/user this item belongs to. */
+    val userId: Int,
+) : Parcelable
+
+/**
+ * The primary interface for all entities that will be represented in the UI.
+ *
+ * Any object that will appear in the UI must implement this interface. This ensures that the UI
+ * components have a consistent way to identify and display items with a base set of properties and
+ * expectations that can be used to display and interact with the item.
+ *
+ * Data sources and the backend APIs that return them are responsible for converting from their own
+ * domain specific concepts into the generic Item concepts. For example in DocumentsProvider the
+ * [Document.COLUMN_DISPLAY_NAME] is extracted from a [Cursor] and put into the displayName field
+ * and conversely a MediaProvider data source might take the full path, extract the final part and
+ * use that in the displayName field.
+ */
+sealed interface Item {
+    /** A globally unique ID for the Item. */
+    val id: ItemId
+
+    /** Name displayed in the UI. */
     val displayName: String
 
-    /** Last modified timestamp in milliseconds. */
+    /** The set of capabilities this item currently supports. */
+    val capabilities: ItemCapabilities
+
+    /** The time the item was last modified in milliseconds since epoch. */
     val lastModifiedMs: Long
 }

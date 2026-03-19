@@ -48,7 +48,6 @@ fun Item.Icon(): ImageVector =
     when (this) {
         is File -> Icons.AutoMirrored.Filled.InsertDriveFile
         is Directory -> Icons.Filled.Folder
-        else -> error("Unsupported item type")
     }
 
 /** Returns the tint color for the icon. */
@@ -57,7 +56,6 @@ fun Item.IconTint(): Color =
     when (this) {
         is File -> MaterialTheme.colorScheme.outline
         is Directory -> MaterialTheme.colorScheme.primaryFixedDim
-        else -> error("Unsupported item type")
     }
 
 /** Returns a formatted [Item] type. e.g. PNG Image, or MP3. */
@@ -66,7 +64,6 @@ fun Item.FormattedType(): String =
     when (this) {
         is File -> MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: ""
         is Directory -> stringResource(R.string.folder_type)
-        else -> error("Unsupported item type")
     }
 
 /** Returns a formatted size. e.g. 1.2 MB */
@@ -75,7 +72,6 @@ fun Item.FormattedSize(): String =
     when (this) {
         is File -> Formatter.formatShortFileSize(LocalContext.current, size)
         is Directory -> stringResource(R.string.empty_size)
-        else -> error("Unsupported item type")
     }
 
 /** Returns a formatted lastModified time. */

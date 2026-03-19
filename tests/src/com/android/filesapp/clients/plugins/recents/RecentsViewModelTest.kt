@@ -20,6 +20,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.plugins.recents.data.RecentsDataSource
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.File
+import com.android.filesapp.shared.ItemCapabilities
+import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.SortDirection
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -69,8 +71,8 @@ class RecentsViewModelTest {
 
     @Test
     fun items_areSortedInMemory() = runTest {
-        val fileA = File("idA", "A", "text/plain", 100, 1000)
-        val fileB = File("idB", "B", "text/plain", 200, 2000)
+        val fileA = File(ItemId("test", "idA", 0), "A", 1000, ItemCapabilities(), "text/plain", 100)
+        val fileB = File(ItemId("test", "idB", 0), "B", 2000, ItemCapabilities(), "text/plain", 200)
         val itemsFlow = MutableStateFlow(listOf(fileB, fileA))
 
         doReturn(itemsFlow).whenever(mockDataSource).items

@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.selection.SelectionImpl
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemId
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -33,7 +34,7 @@ class SelectionTitleViewModelTest {
 
     private fun testFile(id: String) =
         File(
-            id = id,
+            id = ItemId("test", id, 0),
             displayName = "File $id",
             mimeType = "text/plain",
             size = 1024,

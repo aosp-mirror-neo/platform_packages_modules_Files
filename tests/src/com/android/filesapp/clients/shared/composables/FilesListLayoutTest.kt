@@ -32,6 +32,7 @@ import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.SortDirection
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
@@ -52,12 +53,12 @@ class FilesListLayoutTest {
     private val testItems =
         listOf(
             Directory(
-                id = "1",
+                id = ItemId("mock_source", "1", 0),
                 displayName = "Documents",
                 lastModifiedMs = System.currentTimeMillis(),
             ),
             File(
-                id = "2",
+                id = ItemId("mock_source", "2", 0),
                 displayName = "report.pdf",
                 mimeType = "application/pdf",
                 size = 1500 * 1024,

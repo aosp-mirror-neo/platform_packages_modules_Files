@@ -61,7 +61,7 @@ class ItemTest {
     fun file_composables_renderCorrectly() {
         val file =
             File(
-                id = "1",
+                id = ItemId("source", "1", 0),
                 displayName = "test.pdf",
                 mimeType = "application/pdf",
                 size = 1024 * 1024,
@@ -86,7 +86,11 @@ class ItemTest {
     @Test
     fun directory_composables_renderCorrectly() {
         val directory =
-            Directory(id = "2", displayName = "Documents", lastModifiedMs = fixedNow.epochMillis)
+            Directory(
+                id = ItemId("source", "2", 0),
+                displayName = "Documents",
+                lastModifiedMs = fixedNow.epochMillis,
+            )
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalClock provides fixedClock) {
@@ -111,13 +115,13 @@ class ItemTest {
 
         val todayItem =
             Directory(
-                id = "1",
+                id = ItemId("source", "1", 0),
                 displayName = "Today",
                 lastModifiedMs = fixedNow.minusHours(2).epochMillis,
             )
         val yesterdayItem =
             Directory(
-                id = "2",
+                id = ItemId("source", "2", 0),
                 displayName = "Yesterday",
                 lastModifiedMs = fixedNow.minusDays(1).epochMillis,
             )
@@ -141,43 +145,43 @@ class ItemTest {
     fun formattedTimeSinceLastModified_rendersCorrectly() {
         val justNowItem =
             Directory(
-                id = "1",
+                id = ItemId("source", "1", 0),
                 displayName = "Just Now",
                 lastModifiedMs = fixedNow.minusSeconds(30).epochMillis,
             )
         val minutesAgoItem =
             Directory(
-                id = "2",
+                id = ItemId("source", "2", 0),
                 displayName = "Minutes",
                 lastModifiedMs = fixedNow.minusMinutes(10).epochMillis,
             )
         val hoursAgoItem =
             Directory(
-                id = "3",
+                id = ItemId("source", "3", 0),
                 displayName = "Hours",
                 lastModifiedMs = fixedNow.minusHours(5).epochMillis,
             )
         val yesterdayItem =
             Directory(
-                id = "4",
+                id = ItemId("source", "4", 0),
                 displayName = "Yesterday",
                 lastModifiedMs = fixedNow.minusDays(1).epochMillis,
             )
         val daysAgoItem =
             Directory(
-                id = "5",
+                id = ItemId("source", "5", 0),
                 displayName = "Days",
                 lastModifiedMs = fixedNow.minusDays(3).epochMillis,
             )
         val monthsAgoItem =
             Directory(
-                id = "6",
+                id = ItemId("source", "6", 0),
                 displayName = "Months",
                 lastModifiedMs = fixedNow.minusDays(65).epochMillis,
             )
         val yearsAgoItem =
             Directory(
-                id = "7",
+                id = ItemId("source", "7", 0),
                 displayName = "Years",
                 lastModifiedMs = fixedNow.minusYears(1).epochMillis,
             )

@@ -22,6 +22,8 @@ import android.provider.DocumentsContract
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemCapabilities
+import com.android.filesapp.shared.ItemId
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
@@ -31,7 +33,11 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * This class caches column indices for the [Cursor] to optimize row-to-object mapping. To avoid
  * repeated string-based column lookups during iteration, these indices are determined once.
  */
-class DocumentsProviderResultsImpl(private var cursor: Cursor?) : DocumentsProviderResults {
+class DocumentsProviderResultsImpl(
+    private var cursor: Cursor?,
+    private val source: String,
+    private val userId: Int,
+) : DocumentsProviderResults {
 
     override fun createItems(): List<Item> {
         val currentCursor = cursor ?: return emptyList()
@@ -57,9 +63,12 @@ class DocumentsProviderResultsImpl(private var cursor: Cursor?) : DocumentsProvi
             do {
                 // Mandatory fields according to DocumentsContract. These should not be null for a
                 // valid document.
-                val id = currentCursor.getString(docIdIndex) ?: continue
+                val internalId = currentCursor.getString(docIdIndex) ?: continue
                 val displayName = currentCursor.getString(displayNameIndex) ?: continue
                 val mimeType = currentCursor.getString(mimeTypeIndex) ?: continue
+
+                val id = ItemId(source, internalId, userId)
+
                 // TODO(b/466858418): Use a better placeholder, not 0L which shows up as "Jan 1
                 // 1970"
                 val lastModifiedMs =
@@ -70,7 +79,7 @@ class DocumentsProviderResultsImpl(private var cursor: Cursor?) : DocumentsProvi
                         Directory(id, displayName, lastModifiedMs)
                     } else {
                         val size = if (sizeIndex != -1) currentCursor.getLong(sizeIndex) else 0L
-                        File(id, displayName, mimeType, size, lastModifiedMs)
+                        File(id, displayName, lastModifiedMs, ItemCapabilities(), mimeType, size)
                     }
                 items.add(item)
             } while (currentCursor.moveToNext())

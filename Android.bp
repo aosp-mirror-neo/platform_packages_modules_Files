@@ -35,6 +35,7 @@ java_defaults {
         "androidx.navigation_navigation-compose",
         "hilt_android",
         "kotlinx_serialization_json",
+        "kotlin-parcelize-runtime",
     ],
     sdk_version: "system_current",
     min_sdk_version: "31",
@@ -44,6 +45,7 @@ java_defaults {
     // This plugin generates a serializer for @Serializable classes
     kotlin_plugins: [
         "kotlin-serialize-compiler-plugin",
+        "kotlin-parcelize-compiler-plugin",
     ],
 }
 

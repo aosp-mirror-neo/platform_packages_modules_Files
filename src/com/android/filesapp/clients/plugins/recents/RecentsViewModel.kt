@@ -90,7 +90,13 @@ class RecentsViewModel @Inject constructor(private val dataSource: RecentsDataSo
                         else (it as File).mimeType
                     }
                 Column.SIZE -> compareBy<Item> { (it as? File)?.size ?: 0L }
-                Column.MODIFIED -> compareBy<Item> { it.lastModifiedMs }
+                Column.MODIFIED ->
+                    compareBy<Item> {
+                        when (it) {
+                            is File -> it.lastModifiedMs
+                            is Directory -> it.lastModifiedMs
+                        }
+                    }
             }
 
         val finalComparator =

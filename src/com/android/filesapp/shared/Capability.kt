@@ -56,11 +56,11 @@ class Capability<T> private constructor(val extract: (ItemCapabilities) -> T?) {
  *
  * Example:
  * ```
- * class MyFile(override val id: String, override val capabilities: ItemCapabilities) : Item
+ * class MyFile(override val id: ItemId, override val capabilities: ItemCapabilities) : Item
  *
  * // Backends create items with a shared handler
  * val handler = Deletable { items -> /* batch delete logic */ }
- * val file = MyFile("id", ItemCapabilities(deletable = handler))
+ * val file = MyFile(id, ItemCapabilities(deletable = handler))
  * ```
  */
 data class ItemCapabilities(val deletable: Deletable? = null) {

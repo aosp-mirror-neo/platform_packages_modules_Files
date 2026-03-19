@@ -24,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemId
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
 import java.time.Instant
@@ -42,14 +43,14 @@ class FilesListSimpleTest {
     private val testItems =
         listOf(
             File(
-                id = "1",
+                id = ItemId("test", "1", 0),
                 displayName = "doc.pdf",
                 mimeType = "application/pdf",
                 size = 100,
                 lastModifiedMs = 0,
             ),
             File(
-                id = "2",
+                id = ItemId("test", "2", 0),
                 displayName = "image.png",
                 mimeType = "image/png",
                 size = 200,
