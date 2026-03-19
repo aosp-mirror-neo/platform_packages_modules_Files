@@ -40,7 +40,6 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.Period
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
@@ -96,14 +95,15 @@ fun Item.FormattedLastModified(): String {
         }
 
     // Round to day
-    val today = LocalDateTime.now(LocalClock.current).toLocalDate()
+    val clock = LocalClock.current
+    val today = LocalDateTime.now(clock).toLocalDate()
 
     val lastModifiedTimePattern = stringResource(R.string.last_modified_time)
     val lastModifiedDatePattern = stringResource(R.string.last_modified_date)
 
     return remember(lastModifiedMs, today, lastModifiedTimePattern, lastModifiedDatePattern) {
         val targetDateTime =
-            LocalDateTime.ofInstant(Instant.ofEpochMilli(lastModifiedMs), ZoneId.systemDefault())
+            LocalDateTime.ofInstant(Instant.ofEpochMilli(lastModifiedMs), clock.zone)
         val targetDate = targetDateTime.toLocalDate()
 
         if (targetDate.isEqual(today)) {
@@ -129,7 +129,8 @@ fun Item.FormattedTimeSinceLastModified(): String {
         }
 
     // Round to second
-    val nowTruncated = LocalDateTime.now(LocalClock.current).truncatedTo(ChronoUnit.SECONDS)
+    val clock = LocalClock.current
+    val nowTruncated = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS)
 
     val justNow = stringResource(R.string.time_ago_just_now)
     val minsAgo = stringResource(R.string.time_ago_minutes)
@@ -150,8 +151,7 @@ fun Item.FormattedTimeSinceLastModified(): String {
         yesterday,
         daysAgo,
     ) {
-        val time =
-            LocalDateTime.ofInstant(Instant.ofEpochMilli(lastModifiedMs), ZoneId.systemDefault())
+        val time = LocalDateTime.ofInstant(Instant.ofEpochMilli(lastModifiedMs), clock.zone)
 
         val duration = Duration.between(time, nowTruncated)
 
