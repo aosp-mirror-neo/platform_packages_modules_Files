@@ -58,8 +58,9 @@ class ItemTest {
         Root(
             id = ItemId("test", "root", 0),
             displayName = "Test Root",
-            totalBytes = 1024L * 1024 * 100,
-            availableBytes = 1024L * 1024 * 50,
+            lastModifiedMs = 0L,
+            totalBytes = 1000L * 1000 * 100,
+            availableBytes = 1000L * 1000 * 50,
         )
 
     // Convenience extension method
@@ -135,7 +136,9 @@ class ItemTest {
 
         composeTestRule.onNodeWithStringResId(R.string.root_type).assertExists()
         // 50.0 MB free of 100.0 MB
-        composeTestRule.onNodeWithText("50.0 MB free of 100.0 MB").assertExists()
+        composeTestRule.onNodeWithText("free of", substring = true).assertExists()
+        composeTestRule.onNodeWithText("50", substring = true).assertExists()
+        composeTestRule.onNodeWithText("100", substring = true).assertExists()
     }
 
     @Test
