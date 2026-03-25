@@ -16,7 +16,7 @@
 
 package com.android.filesapp.shared.localservice
 
-import androidx.paging.PagingData
+import androidx.paging.PagingSource
 import com.android.filesapp.shared.Item
 import kotlinx.coroutines.flow.Flow
 
@@ -42,27 +42,68 @@ sealed interface LoadResult<T> {
 /**
  * A static snapshot of a query result.
  *
- * This contains a [PagingData] instance from the Paging 3 library which is a reactive container for
- * paginated data. Along with this is the total number of items available at the time of this
- * emission, and whether the count is currently an estimate. This allows for the frontend to provide
- * features like scrubbers as they get an idea of the "total size" without having all the data on
- * hand.
+ * This contains a factory for a [PagingSource] from the Paging 3 library.
  */
 data class PagedQueryResult(
     /**
-     * The reactive container for paginated data. The PagingSource is owned by the local bound
-     * service and when an [Item] is attempted to be bound to, that is not visible, this will cause
-     * a proxy method to be called on the service which triggers the PagingSource to load() more
-     * [Item]s.
+     * A factory that creates a [PagingSource] for paginated data. The [PagingSource] is owned by
+     * the local bound service. When an [Item] is bound that is not visible, the Paging library will
+     * trigger the PagingSource to load() more [Item]s. The service retains the ability to
+     * invalidate the returned PagingSource.
      */
-    val data: PagingData<Item>,
-
-    /** The (possible approximate) total number of items available at the time of this emission. */
-    val totalCount: Int,
-
-    /** Whether the count is currently an estimate. */
-    val isCountApproximate: Boolean,
+    val pagingSourceFactory: () -> PagingSource<Int, Item>,
 )
 
-/** Options for configuring a request to the local service. */
-data class RequestOptions(val limit: Int = 100, val offset: Int = 0)
+/**
+ * Represents a target that can be resolved to an [Item] by the [LocalService].
+ */
+sealed interface ResolveTarget {
+    /**
+     * A target identified by an external [android.net.Uri].
+     *
+     * This is typically used when the app is launched via an external Intent.
+     */
+    data class Uri(val uri: android.net.Uri) : ResolveTarget
+
+    /**
+     * A target identified by its internal [com.android.filesapp.shared.ItemId].
+     *
+     * This is typically used for internal navigation within the app.
+     */
+    data class ItemId(val itemId: com.android.filesapp.shared.ItemId) : ResolveTarget
+}
+
+/**
+ * Represents a parameterized query that can be executed against the backend data sources.
+ *
+ * This provides a unified way to request structured datasets, such as the available roots, global
+ * search results, or recently accessed items.
+ */
+sealed interface Query {
+
+    /**
+     * A query for the top-level storage roots available on the device.
+     *
+     * This ultimately populates features like the sidebar in desktop mode or the initial Browse
+     * view on mobile.
+     */
+    object Roots : Query
+
+    /**
+     * A query that executes a global search across all available data sources.
+     *
+     * This aggregates all search results into a single unified view. For scoped search (at either
+     * the Root or Directory level), use the capability on the Root or Directory instead.
+     *
+     * @property searchTerm The string query to search for.
+     */
+    data class Search(val searchTerm: String) : Query
+
+    /**
+     * A query that retrieves a stream of the most recently accessed [Item]s.
+     *
+     * This provides an aggregated view of recently accessed items from all data sources, combining
+     * local and remote sources.
+     */
+    object Recents : Query
+}

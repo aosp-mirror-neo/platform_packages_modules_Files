@@ -16,16 +16,15 @@
 
 package com.android.filesapp.services.local
 
-import android.net.Uri
+import com.android.filesapp.services.local.data.FileSystemDataSource
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LocalService
 import com.android.filesapp.shared.localservice.PagedQueryResult
-import com.android.filesapp.shared.localservice.RequestOptions
+import com.android.filesapp.shared.localservice.Query
+import com.android.filesapp.shared.localservice.ResolveTarget
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * Concrete implementation of the [LocalService].
@@ -34,25 +33,20 @@ import kotlinx.coroutines.flow.emptyFlow
  * operations.
  */
 @Singleton
-class LocalServiceImpl @Inject constructor() : LocalService {
+class LocalServiceImpl @Inject constructor(private val fileSystemDataSource: FileSystemDataSource) :
+    LocalService {
 
-    override fun roots(opts: RequestOptions): FlowResult<List<Root>> {
-        // TODO: Implement root discovery logic
-        return emptyFlow()
+    override suspend fun query(query: Query): PagedQueryResult {
+        throw UnsupportedOperationException("query not implemented")
     }
 
-    override fun search(query: String, opts: RequestOptions): FlowResult<PagedQueryResult> {
-        // TODO: Implement global search logic
-        return emptyFlow()
-    }
-
-    override fun recents(opts: RequestOptions): FlowResult<PagedQueryResult> {
-        // TODO: Implement recents retrieval logic
-        return emptyFlow()
-    }
-
-    override suspend fun resolveUri(uri: Uri): FlowResult<Item> {
-        // TODO: Implement URI resolution logic
-        return emptyFlow()
+    /**
+     * Resolves a [ResolveTarget] into a stream of [Item] updates.
+     *
+     * Handles both direct [ResolveTarget.ItemId] requests (used for internal navigation) and
+     * [ResolveTarget.Uri] requests (used when handling external intents).
+     */
+    override fun resolve(target: ResolveTarget): FlowResult<Item> {
+        throw UnsupportedOperationException("resolve not implemented")
     }
 }

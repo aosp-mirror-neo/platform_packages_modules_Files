@@ -21,6 +21,7 @@ import android.content.Intent
 import android.os.Binder
 import android.os.IBinder
 import com.android.filesapp.shared.localservice.LocalService
+import com.android.filesapp.shared.localservice.LocalServiceBinder
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -43,9 +44,9 @@ class LocalBoundService : Hilt_LocalBoundService() {
     private val binder = LocalBinder()
 
     /** Binder class that provides access to the [LocalService] instance. */
-    inner class LocalBinder : Binder() {
+    inner class LocalBinder : Binder(), LocalServiceBinder {
         /** Returns the [LocalService] instance associated with this service. */
-        fun getService(): LocalService = localService
+        override fun getService(): LocalService = localService
     }
 
     override fun onBind(intent: Intent): IBinder {

@@ -18,7 +18,7 @@ package com.android.filesapp.shared.localservice
 
 import android.net.Uri
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.ItemId
 
 /**
  * Interface for the local bound service.
@@ -28,40 +28,27 @@ import com.android.filesapp.shared.Root
  */
 interface LocalService {
     /**
-     * Returns a stream representing the state of root discovery.
+     * Executes a unified query against the backend data sources.
      *
-     * Ultimately this will be used to populate something like the sidebar in desktop mode OR the
-     * initial Browse view on mobile. The key thing here is that it returns a Flow of LoadResult.
-     * This (in parallel with the definition of LoadResult below) allows the backend to send
-     * incremental updates to the UI as results are found and the UI will know when something is
-     * stale (i.e. show the old results but with a loading indicator) and when something is fresh
-     * (i.e. the Success state).
+     * This provides a single entry point for requesting specific collections of data, such as
+     * roots, global search results, or recents, based on the provided [Query]. The returned
+     * [PagedQueryResult] allows the frontend to paginate large datasets and handles dynamic updates
+     * efficiently using standard Paging 3 mechanisms.
+     *
+     * @param query The [Query] describing the type and parameters of the requested data.
+     * @return A [PagedQueryResult] that produces [Item]s matching the specified query.
      */
-    fun roots(opts: RequestOptions = RequestOptions()): FlowResult<List<Root>>
+    suspend fun query(query: Query): PagedQueryResult
 
     /**
-     * Executes a global search across all available available data sources.
+     * Resolves a [ResolveTarget] to an [Item].
      *
-     * This aggregates all the search results into a single unified view. If you want scoped search
-     * (at either the Root or Directory level) use the capability on the Root or Directory instead.
-     */
-    fun search(query: String, opts: RequestOptions = RequestOptions()): FlowResult<PagedQueryResult>
-
-    /**
-     * Returns a stream of the most recently accessed [Item]s across all data sources.
+     * This method acts as a unified entry point for locating a specific Item, whether identified by
+     * an external [Uri] or an internal [ItemId]. It handles path validation, permission checks, and
+     * determines the item's type (Root, Directory, or File).
      *
-     * This provides an aggregated view of recently accessed items from all data sources, combining
-     * local and remote sources.
+     * @param target The [ResolveTarget] identifying the item to resolve.
+     * @return A [FlowResult] emitting the resolved [Item] or an error if resolution fails.
      */
-    fun recents(opts: RequestOptions = RequestOptions()): FlowResult<PagedQueryResult>
-
-    /**
-     * Resolves a URI to an [Item].
-     *
-     * This is primarily used when the application is launched via an external Intent. It allows the
-     * backend to validate the path, check permissions, and determine if the target is a [Root], a
-     * [Directory], or a specific [File], then upon returning the frontend can use it to navigate to
-     * the item (either the container type OR highlight the item in the container type).
-     */
-    suspend fun resolveUri(uri: Uri): FlowResult<Item>
+    fun resolve(target: ResolveTarget): FlowResult<Item>
 }

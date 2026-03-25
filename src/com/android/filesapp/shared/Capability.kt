@@ -16,6 +16,9 @@
 
 package com.android.filesapp.shared
 
+import com.android.filesapp.shared.localservice.FlowResult
+import com.android.filesapp.shared.localservice.PagedQueryResult
+
 /**
  * Capabilities define what items in the application can do, like being deleted.
  *
@@ -37,6 +40,15 @@ fun interface Deletable {
 }
 
 /**
+ * The logic for querying the children of an item. This is primarily used by [Container] items like
+ * [Root] and [Directory].
+ */
+interface Queryable {
+    /** Returns a stream of paginated results for the children of this item. */
+    suspend fun children(): PagedQueryResult
+}
+
+/**
  * A key used to request a specific capability from a selection. Use these keys to ensure that an
  * action only runs if every selected item supports it.
  */
@@ -47,6 +59,9 @@ class Capability<T> private constructor(val extract: (ItemCapabilities) -> T?) {
 
         /** Requirement that all items in a selection must be deletable. */
         val DELETABLE = Capability { it.deletable }
+
+        /** Requirement that an item must be queryable (i.e. have children). */
+        val QUERYABLE = Capability { it.queryable }
     }
 }
 
@@ -63,9 +78,13 @@ class Capability<T> private constructor(val extract: (ItemCapabilities) -> T?) {
  * val file = MyFile(id, ItemCapabilities(deletable = handler))
  * ```
  */
-data class ItemCapabilities(val deletable: Deletable? = null) {
+data class ItemCapabilities(val deletable: Deletable? = null, val queryable: Queryable? = null) {
     /** A list of all capabilities supported by this item, derived from the presence of handlers. */
-    val all: List<Capability<*>> = listOfNotNull(deletable?.let { Capability.DELETABLE })
+    val all: List<Capability<*>> =
+        listOfNotNull(
+            deletable?.let { Capability.DELETABLE },
+            queryable?.let { Capability.QUERYABLE },
+        )
 }
 
 /**
