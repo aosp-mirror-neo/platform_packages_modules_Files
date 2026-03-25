@@ -29,6 +29,7 @@ import com.android.filesapp.clients.plugins.recents.RecentsPlugin
 import com.android.filesapp.clients.plugins.roots.RootsPlugin
 import com.android.filesapp.clients.plugins.selectiontitle.SelectionTitlePlugin
 import com.android.filesapp.clients.plugins.suggestedfiles.SuggestedFilesPlugin
+import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -50,6 +51,8 @@ class MainActivity : Hilt_MainActivity() {
     @Inject lateinit var homepagePlugin: Provider<HomepagePlugin>
     @Inject lateinit var suggestedFilesPlugin: Provider<SuggestedFilesPlugin>
 
+    @Inject lateinit var localServiceConnector: LocalServiceConnector
+
     /** The central manager for all UI plugins. */
     private val pluginManager: PluginManager by lazy {
         PluginManager(
@@ -62,6 +65,16 @@ class MainActivity : Hilt_MainActivity() {
                 suggestedFilesPlugin.get(),
             )
         )
+    }
+
+    override fun onStart() {
+        super.onStart()
+        localServiceConnector.bind()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        localServiceConnector.unbind()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
