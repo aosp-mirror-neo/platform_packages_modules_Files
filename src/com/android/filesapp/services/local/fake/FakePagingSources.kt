@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.fake_local
+package com.android.filesapp.services.local.fake
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
@@ -117,7 +117,7 @@ class StaticPagingSource(
 /** Generates exactly [maxSize] items. */
 class SizedPagingSource(
     private val sourceId: String,
-    private val parent: Container?,
+    private val parent: Container,
     private val maxSize: Int,
 ) : PagingSource<Int, Item>() {
 

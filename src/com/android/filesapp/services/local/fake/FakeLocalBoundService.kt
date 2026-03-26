@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.fake_local
+package com.android.filesapp.services.local.fake
 
 import android.app.Service
 import android.content.Intent

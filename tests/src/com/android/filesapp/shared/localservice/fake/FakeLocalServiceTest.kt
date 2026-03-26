@@ -19,6 +19,13 @@ package com.android.filesapp.shared.localservice.fake
 import androidx.paging.PagingSource.LoadParams
 import androidx.paging.PagingSource.LoadResult as PagingLoadResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.services.local.fake.EndlessDirectoryConfig
+import com.android.filesapp.services.local.fake.ErrorDirectoryConfig
+import com.android.filesapp.services.local.fake.FakeLocalService
+import com.android.filesapp.services.local.fake.InMemoryDocumentsProvider
+import com.android.filesapp.services.local.fake.InMemoryFileSystem
+import com.android.filesapp.services.local.fake.SizedDirectoryConfig
+import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.LoadResult
 import com.android.filesapp.shared.localservice.Query
 import com.google.common.truth.Truth.assertThat
@@ -99,9 +106,9 @@ class FakeLocalServiceTest {
         val loadResult = pagingSource.load(
             LoadParams.Refresh(null, 100, false)
         )
-        
+
         assertThat(loadResult).isInstanceOf(PagingLoadResult.Error::class.java)
         val error = loadResult as PagingLoadResult.Error
-        assertThat(error.error.message).isEqualTo("Simulated Error")
+        assertThat(error.throwable.message).isEqualTo("Simulated Error")
     }
 }

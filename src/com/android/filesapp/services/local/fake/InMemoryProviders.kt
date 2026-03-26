@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.fake_local
+package com.android.filesapp.services.local.fake
 
 /** Acts as a mock filesystem backend. */
 class InMemoryFileSystem(private val rootConfigs: List<FakeNodeConfig>) {

@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.fake_local
+package com.android.filesapp.services.local.fake
 
 import android.net.Uri
 import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -59,7 +60,7 @@ class FakeLocalService(
                             override suspend fun load(params: LoadParams<Int>): PagingSource.LoadResult<Int, Item> {
                                 return PagingSource.LoadResult.Page(allRoots, null, null)
                             }
-                            override fun getRefreshKey(state: androidx.paging.PagingState<Int, Item>): Int? = null
+                            override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
                         }
                     },
                 )
@@ -77,55 +78,60 @@ class FakeLocalService(
         }
     }
 
-    override fun resolveUri(uri: Uri): FlowResult<Item> = flow {
+    override fun resolve(target: ResolveTarget): FlowResult<Item> = flow {
         emit(LoadResult.Loading())
         delay(simulatedLatencyMs)
-        // Stub: resolveUri returns an error for now
-        emit(LoadResult.Error(UnsupportedOperationException("resolveUri not implemented in fake")))
-    }
+        when (target) {
+            is ResolveTarget.Uri -> {
+                // Stub: resolveUri returns an error for now
+                emit(LoadResult.Error(UnsupportedOperationException("resolveUri not implemented in fake")))
 
-    override fun item(id: ItemId): FlowResult<Item> = flow {
-        emit(LoadResult.Loading())
-        delay(simulatedLatencyMs)
-
-        val config =
-            when (id.source) {
-                fileSystem.sourceName -> fileSystem.findConfig(id.internalId)
-                docsProvider.sourceName -> docsProvider.findConfig(id.internalId)
-                else -> null
             }
+            is ResolveTarget.ItemId -> {
+                emit(LoadResult.Loading())
+                delay(simulatedLatencyMs)
 
-        if (config == null) {
-            emit(LoadResult.Error(IllegalArgumentException("Item not found: $id")))
-            return@flow
+                val id = target.itemId
+                val config =
+                    when (id.source) {
+                        fileSystem.sourceName -> fileSystem.findConfig(id.internalId)
+                        docsProvider.sourceName -> docsProvider.findConfig(id.internalId)
+                        else -> null
+                    }
+
+                if (config == null) {
+                    emit(LoadResult.Error(IllegalArgumentException("Item not found: $target")))
+                    return@flow
+                }
+
+                val item =
+                    when (config) {
+                        is FakeFileConfig ->
+                            File(
+                                id = id,
+                                displayName = config.name,
+                                parent = placeholderRoot(), // Simplified
+                                lastModifiedMs = System.currentTimeMillis(),
+                                mimeType = config.mimeType,
+                                size = config.bytes,
+                                capabilities = ItemCapabilities(),
+                            )
+                        else ->
+                            Directory(
+                                id = id,
+                                displayName = config.name,
+                                parent = placeholderRoot(), // Simplified
+                                lastModifiedMs = System.currentTimeMillis(),
+                                capabilities =
+                                    ItemCapabilities(
+                                        queryable = createFakeQueryable(config, id.source, id, config.name)
+                                    ),
+                            )
+                    }
+
+                emit(LoadResult.Success(item))
+            }
         }
-
-        val item =
-            when (config) {
-                is FakeFileConfig ->
-                    File(
-                        id = id,
-                        displayName = config.name,
-                        parent = placeholderRoot(), // Simplified
-                        lastModifiedMs = System.currentTimeMillis(),
-                        mimeType = config.mimeType,
-                        size = config.bytes,
-                        capabilities = ItemCapabilities(),
-                    )
-                else ->
-                    Directory(
-                        id = id,
-                        displayName = config.name,
-                        parent = placeholderRoot(), // Simplified
-                        lastModifiedMs = System.currentTimeMillis(),
-                        capabilities =
-                            ItemCapabilities(
-                                queryable = createFakeQueryable(config, id.source, id, config.name)
-                            ),
-                    )
-            }
-
-        emit(LoadResult.Success(item))
     }
 
     private fun mapToRoots(configs: List<FakeNodeConfig>, sourceName: String): List<Root> {
@@ -180,26 +186,6 @@ class FakeLocalService(
                                 )
                             }
                         is ErrorDirectoryConfig -> ErrorPagingSource(config.error)
-                        is FakeFileConfig ->
-                            throw IllegalStateException("Files cannot be queried for children")
-                    }
-                }
-
-                return PagedQueryResult(
-                    pagingSourceFactory = pagingSourceFactory,
-                )
-            }
-        }
-
-    private fun placeholderRoot() =
-        Root(
-            id = ItemId("fake", "placeholder", 0),
-            displayName = "Fake Root",
-            totalBytes = 0,
-            availableBytes = 0,
-        )
-}
-PagingSource(config.error)
                         is FakeFileConfig ->
                             throw IllegalStateException("Files cannot be queried for children")
                     }
