@@ -16,7 +16,6 @@
 
 package com.android.filesapp.shared
 
-import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.PagedQueryResult
 
 /**
