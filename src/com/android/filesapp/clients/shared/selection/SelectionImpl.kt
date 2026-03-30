@@ -39,8 +39,16 @@ class SelectionImpl<T : Item> @Inject constructor() : Selection<T> {
         return _state.map { it.match(capability) }
     }
 
-    override fun toggle(item: T) {
+    override fun toggle(item: T, mode: SelectionMode) {
         _state.update { current ->
+            if (mode == SelectionMode.Passive) {
+                val nextCounts = mutableMapOf<Capability<*>, Int>()
+                for (capability in item.capabilities.all) {
+                    nextCounts[capability] = 1
+                }
+                return@update SelectionState(setOf(item), nextCounts, mode)
+            }
+
             val isRemoving = item in current.items
             val nextItems = if (isRemoving) current.items - item else current.items + item
 
@@ -58,7 +66,7 @@ class SelectionImpl<T : Item> @Inject constructor() : Selection<T> {
                     }
                 }
 
-            SelectionState(nextItems, nextCounts)
+            SelectionState(nextItems, nextCounts, mode)
         }
     }
 

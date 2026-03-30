@@ -23,6 +23,23 @@ import com.android.filesapp.shared.Item
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
+/** The mode in which a selection is being made. */
+enum class SelectionMode {
+    /**
+     * Active selection mode is when the user deliberately enters into a multi-select state. Items
+     * are being added and removed from the selection set.
+     */
+    Active,
+
+    /**
+     * Passive selection mode is when a user has selected an item through a mouse click. UIs can act
+     * on the selection but certain UIs may deliberately NOT show selection information (e.g. the
+     * selection bar on passive mode doesn't show 1 item selected). Touch will never enter into
+     * Passive selection mode, this is a mouse only paradigm.
+     */
+    Passive,
+}
+
 /**
  * Represents the current selection state, including the selected items and a frequency map of their
  * supported capabilities.
@@ -30,10 +47,12 @@ import kotlinx.coroutines.flow.StateFlow
  * @property items The set of currently selected items.
  * @property capabilityCounts A map that tracks how many items in the selection possess each
  *   capability.
+ * @property selectionMode The current selection mode.
  */
 data class SelectionState<T : Item>(
     val items: Set<T> = emptySet(),
     val capabilityCounts: Map<Capability<*>, Int> = emptyMap(),
+    val selectionMode: SelectionMode = SelectionMode.Active,
 )
 
 /**
@@ -82,8 +101,9 @@ interface Selection<T : Item> {
      * If the item is already selected, it will be removed. Otherwise, it will be added.
      *
      * @param item The item to toggle.
+     * @param mode The selection mode to use for this toggle.
      */
-    fun toggle(item: T)
+    fun toggle(item: T, mode: SelectionMode = SelectionMode.Active)
 
     /**
      * Returns true if the [item] is currently selected.

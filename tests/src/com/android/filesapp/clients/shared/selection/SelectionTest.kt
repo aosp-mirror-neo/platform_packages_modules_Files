@@ -67,6 +67,42 @@ class SelectionTest {
     }
 
     @Test
+    fun selection_toggle_active_works() = runTest {
+        val selection = SelectionImpl<Item>()
+        val item1 = testItem("item1")
+        val item2 = testItem("item2")
+
+        selection.toggle(item1, SelectionMode.Active)
+        assertThat(selection.state.value.items).containsExactly(item1)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Active)
+
+        selection.toggle(item2, SelectionMode.Active)
+        assertThat(selection.state.value.items).containsExactly(item1, item2)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Active)
+
+        selection.toggle(item1, SelectionMode.Active)
+        assertThat(selection.state.value.items).containsExactly(item2)
+    }
+
+    @Test
+    fun selection_toggle_passive_works() = runTest {
+        val selection = SelectionImpl<Item>()
+        val item1 = testItem("item1")
+        val item2 = testItem("item2")
+
+        selection.toggle(item1, SelectionMode.Active)
+        selection.toggle(item2, SelectionMode.Passive)
+
+        assertThat(selection.state.value.items).containsExactly(item2)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Passive)
+
+        val item3 = testItem("item3")
+        selection.toggle(item3, SelectionMode.Passive)
+        assertThat(selection.state.value.items).containsExactly(item3)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Passive)
+    }
+
+    @Test
     fun selection_clear_works() = runTest {
         val selection = SelectionImpl<Item>()
         val item1 = testItem("item1")

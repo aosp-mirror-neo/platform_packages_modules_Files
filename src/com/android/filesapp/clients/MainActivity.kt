@@ -31,6 +31,9 @@ import com.android.filesapp.clients.plugins.selectiontitle.SelectionTitlePlugin
 import com.android.filesapp.clients.plugins.suggestedfiles.SuggestedFilesPlugin
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
+import com.android.filesapp.clients.shared.selection.LocalSelection
+import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.shared.Item
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import javax.inject.Provider
@@ -44,6 +47,7 @@ import javax.inject.Provider
 @AndroidEntryPoint(ComponentActivity::class)
 class MainActivity : Hilt_MainActivity() {
 
+    /** Frontend plugins for various UI features. */
     @Inject lateinit var rootsPlugin: Provider<RootsPlugin>
     @Inject lateinit var selectionTitlePlugin: Provider<SelectionTitlePlugin>
     @Inject lateinit var directoryPlugin: Provider<DirectoryPlugin>
@@ -51,7 +55,11 @@ class MainActivity : Hilt_MainActivity() {
     @Inject lateinit var homepagePlugin: Provider<HomepagePlugin>
     @Inject lateinit var suggestedFilesPlugin: Provider<SuggestedFilesPlugin>
 
+    /** For managing the lifetime of the local bound service. */
     @Inject lateinit var localServiceConnector: LocalServiceConnector
+
+    /** Shared selection state provider. */
+    @Inject lateinit var selection: Selection<Item>
 
     /** The central manager for all UI plugins. */
     private val pluginManager: PluginManager by lazy {
@@ -80,7 +88,10 @@ class MainActivity : Hilt_MainActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            CompositionLocalProvider(LocalSlotRenderer provides pluginManager) {
+            CompositionLocalProvider(
+                LocalSlotRenderer provides pluginManager,
+                LocalSelection provides selection,
+            ) {
                 FilesTheme { FilesScreen(pluginManager) }
             }
         }
