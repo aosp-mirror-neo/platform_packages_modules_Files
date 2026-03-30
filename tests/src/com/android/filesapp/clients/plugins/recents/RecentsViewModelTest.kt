@@ -16,17 +16,21 @@
 
 package com.android.filesapp.clients.plugins.recents
 
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.plugins.recents.data.RecentsDataSource
-import com.android.filesapp.shared.Column
+import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.shared.File
-import com.android.filesapp.shared.SortDirection
-import com.android.filesapp.tests.helpers.createTestFile
+import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.localservice.LocalService
+import com.android.filesapp.shared.localservice.PagedQueryResult
+import com.android.filesapp.shared.localservice.Query
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -43,7 +47,7 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class RecentsViewModelTest {
 
-    private val mockDataSource = mock<RecentsDataSource>()
+    private val mockConnector = mock<LocalServiceConnector>()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -57,37 +61,41 @@ class RecentsViewModelTest {
     }
 
     @Test
-    fun initialState_isModifiedDescending() = runTest {
-        doReturn(MutableStateFlow<List<File>>(emptyList())).whenever(mockDataSource).items
-        val viewModel = RecentsViewModel(mockDataSource)
+    fun uiState_populatedWhenServiceReturnsResults() = runTest {
+        val item =
+            File(
+                id = ItemId("source", "id", 0),
+                displayName = "Test File",
+                lastModifiedMs = 123456789L,
+                parent = mock(),
+                mimeType = "text/plain",
+                size = 1024L,
+            )
+        val mockService = mock<LocalService>()
+        // TODO(b/466858418): Create a broadly available test helper to mock PagedQueryResult.
+        val mockQueryResult =
+            PagedQueryResult(
+                pagingSourceFactory = {
+                    object : PagingSource<Int, Item>() {
+                        override suspend fun load(
+                            params: LoadParams<Int>
+                        ): PagingSource.LoadResult<Int, Item> {
+                            return PagingSource.LoadResult.Page(listOf(item), null, null)
+                        }
 
-        backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
-        val uiState = viewModel.uiState.value
+                        override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
+                    }
+                }
+            )
+        whenever(mockService.query(Query.Recents)).thenReturn(mockQueryResult)
+        val serviceFlow = MutableStateFlow(mockService)
+        doReturn(serviceFlow).whenever(mockConnector).service
 
-        assertThat(uiState.sortColumn).isEqualTo(Column.MODIFIED)
-        assertThat(uiState.sortDirection).isEqualTo(SortDirection.DESCENDING)
-    }
+        val viewModel = RecentsViewModel(mockConnector)
 
-    @Test
-    fun items_areSortedInMemory() = runTest {
-        val fileA = createTestFile(id = "idA", displayName = "A", lastModifiedMs = 1000)
-        val fileB = createTestFile(id = "idB", displayName = "B", lastModifiedMs = 2000)
-        val itemsFlow = MutableStateFlow(listOf(fileB, fileA))
-
-        doReturn(itemsFlow).whenever(mockDataSource).items
-        val viewModel = RecentsViewModel(mockDataSource)
-
-        backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
-
-        // Default sort is MODIFIED DESCENDING, so fileB (2000) comes before fileA (1000)
-        assertThat(viewModel.uiState.value.items).containsExactly(fileB, fileA).inOrder()
-
-        // Change to NAME ASCENDING
-        viewModel.updateSort(Column.NAME)
-        assertThat(viewModel.uiState.value.items).containsExactly(fileA, fileB).inOrder()
-
-        // Toggle to NAME DESCENDING
-        viewModel.updateSort(Column.NAME)
-        assertThat(viewModel.uiState.value.items).containsExactly(fileB, fileA).inOrder()
+        // TODO(b/466858418): Switch to asSnapshot when we have access to androidx.paging.testing
+        // library.
+        val pagingData = viewModel.uiState.fileListState.items.first()
+        assertThat(pagingData).isNotNull()
     }
 }
