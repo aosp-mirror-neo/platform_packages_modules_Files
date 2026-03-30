@@ -73,4 +73,5 @@
 
     <string name="expand">Expand</string>
     <string name="collapse">Collapse</string>
+    <string name="file_list_failed_loading_files">Failed to load files</string>
 </resources>

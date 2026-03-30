@@ -30,6 +30,7 @@ java_defaults {
         "androidx.core_core-ktx",
         "androidx.paging_paging-common",
         "androidx.paging_paging-common-ktx",
+        "androidx.paging_paging-compose",
         "androidx.hilt_hilt-navigation-compose",
         "androidx.lifecycle_lifecycle-runtime-compose",
         "androidx.lifecycle_lifecycle-runtime-ktx",

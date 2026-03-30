@@ -1,0 +1,75 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.filesapp.clients.shared.composables.adaptiblefilelist
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
+import com.android.filesapp.R
+import com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact.CompactRow
+import com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact.CompactRowData
+
+/**
+ * AdaptibleFileList renders a list of items based on the provided [FileListState]. It handles
+ * paging and adapts to different row layouts depending on the data provided by the state.
+ */
+@Composable
+fun AdaptibleFileList(state: FileListState, modifier: Modifier = Modifier) {
+    val lazyListState = rememberLazyListState()
+    val pagingItems = state.pagingData.collectAsLazyPagingItems()
+
+    Column(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
+        when {
+            pagingItems.loadState.refresh is LoadState.Loading && pagingItems.itemCount == 0 -> {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            pagingItems.loadState.refresh is LoadState.Error -> {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.file_list_failed_loading_files))
+                }
+            }
+
+            else -> {
+                LazyColumn(state = lazyListState, modifier = Modifier.fillMaxSize()) {
+                    items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.itemId }) {
+                        index ->
+                        when (val rowData = pagingItems[index] ?: return@items) {
+                            is CompactRowData -> {
+                                CompactRow(rowData = rowData)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
