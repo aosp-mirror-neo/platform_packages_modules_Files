@@ -25,6 +25,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,6 +37,8 @@ import androidx.paging.compose.itemKey
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact.CompactRow
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact.CompactRowData
+import com.android.filesapp.clients.shared.selection.LocalSelection
+import com.android.filesapp.clients.shared.selection.SelectionMode
 
 /**
  * AdaptibleFileList renders a list of items based on the provided [FileListState]. It handles
@@ -42,6 +47,8 @@ import com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
 @Composable
 fun AdaptibleFileList(state: FileListState, modifier: Modifier = Modifier) {
     val lazyListState = rememberLazyListState()
+    val selection = LocalSelection.current
+    val selectionData by selection.state.collectAsState()
     val pagingItems = state.pagingData.collectAsLazyPagingItems()
 
     Column(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
@@ -62,9 +69,23 @@ fun AdaptibleFileList(state: FileListState, modifier: Modifier = Modifier) {
                 LazyColumn(state = lazyListState, modifier = Modifier.fillMaxSize()) {
                     items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.itemId }) {
                         index ->
-                        when (val rowData = pagingItems[index] ?: return@items) {
+                        val rowData = pagingItems[index] ?: return@items
+
+                        val itemSelectionState =
+                            remember(rowData.itemId, selectionData) {
+                                if (selectionData.items.any { it.id == rowData.itemId }) {
+                                    when (selectionData.selectionMode) {
+                                        SelectionMode.Active -> RowSelectionState.CheckSelect
+                                        SelectionMode.Passive -> RowSelectionState.Highlighted
+                                    }
+                                } else {
+                                    RowSelectionState.None
+                                }
+                            }
+
+                        when (rowData) {
                             is CompactRowData -> {
-                                CompactRow(rowData = rowData)
+                                CompactRow(rowData = rowData, selectionState = itemSelectionState)
                             }
                         }
                     }

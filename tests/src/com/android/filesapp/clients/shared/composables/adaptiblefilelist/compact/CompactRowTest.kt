@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.composables.adaptiblefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction.RowIntent
 import com.android.filesapp.shared.ItemId
 import com.google.common.truth.Truth.assertThat
@@ -48,14 +49,18 @@ class CompactRowTest {
 
     @Test
     fun displayName_isDisplayed() {
-        composeTestRule.setContent { CompactRow(rowData = testRowData) }
+        composeTestRule.setContent {
+            CompactRow(rowData = testRowData, selectionState = RowSelectionState.None)
+        }
 
         composeTestRule.onNodeWithText("test_file.txt").assertExists()
     }
 
     @Test
     fun subtitle_isDisplayed() {
-        composeTestRule.setContent { CompactRow(rowData = testRowData) }
+        composeTestRule.setContent {
+            CompactRow(rowData = testRowData, selectionState = RowSelectionState.None)
+        }
 
         // subtitleText joins sizeBytes, dateModified, mimeType
         composeTestRule.onNodeWithText("1024, 123456789, text/plain").assertExists()
@@ -66,7 +71,9 @@ class CompactRowTest {
         var receivedIntent: RowIntent? = null
         val rowData = testRowData.copy(onIntent = { receivedIntent = it })
 
-        composeTestRule.setContent { CompactRow(rowData = rowData) }
+        composeTestRule.setContent {
+            CompactRow(rowData = rowData, selectionState = RowSelectionState.None)
+        }
 
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
 
@@ -78,7 +85,9 @@ class CompactRowTest {
         var receivedIntent: RowIntent? = null
         val rowData = testRowData.copy(onIntent = { receivedIntent = it })
 
-        composeTestRule.setContent { CompactRow(rowData = rowData) }
+        composeTestRule.setContent {
+            CompactRow(rowData = rowData, selectionState = RowSelectionState.None)
+        }
 
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
 
@@ -90,7 +99,9 @@ class CompactRowTest {
         var receivedIntent: RowIntent? = null
         val rowData = testRowData.copy(onIntent = { receivedIntent = it })
 
-        composeTestRule.setContent { CompactRow(rowData = rowData) }
+        composeTestRule.setContent {
+            CompactRow(rowData = rowData, selectionState = RowSelectionState.None)
+        }
 
         composeTestRule.onNodeWithText("test_file.txt").performMouseInput { click() }
 
@@ -102,7 +113,9 @@ class CompactRowTest {
         var intents = mutableListOf<RowIntent>()
         val rowData = testRowData.copy(onIntent = { intents.add(it) })
 
-        composeTestRule.setContent { CompactRow(rowData = rowData) }
+        composeTestRule.setContent {
+            CompactRow(rowData = rowData, selectionState = RowSelectionState.None)
+        }
 
         composeTestRule.onNodeWithText("test_file.txt").performMouseInput { doubleClick() }
 

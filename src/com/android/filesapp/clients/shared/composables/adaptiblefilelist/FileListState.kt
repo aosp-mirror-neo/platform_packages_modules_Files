@@ -21,19 +21,16 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout.Layout
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout.RowData
-import com.android.filesapp.shared.Directory
-import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * FileListState translates [Item] (e.g. [File] or [Directory]) to the specific layout requirements
- * needed for rendering. It manages the paging and transformation of items to provide a stable
- * stream of renderable row data.
+ * FileListState translates [Item] to the specific layout requirements needed for rendering. It
+ * manages the paging and transformation of items to provide a stable stream of renderable row data.
  */
 @Stable
-class FileListState(items: Flow<PagingData<Item>>, layout: Layout) {
+class FileListState(items: Flow<PagingData<Item>>, private val layout: Layout) {
     val pagingData: Flow<PagingData<RowData>> =
         items.map { pagingData -> pagingData.map { item -> layout.buildRowData(item) } }
 }

@@ -16,16 +16,20 @@
 
 package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.android.filesapp.clients.shared.composables.adaptiblefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
@@ -36,7 +40,7 @@ import com.android.filesapp.clients.shared.input.pointerGestures
  * to high level [RowIntent] to pass back up the compose tree for action.
  */
 @Composable
-fun CompactRow(rowData: CompactRowData) {
+fun CompactRow(rowData: CompactRowData, selectionState: RowSelectionState) {
     val subtitleText =
         remember(rowData.itemId) {
                 listOfNotNull(rowData.sizeBytes, rowData.dateModified, rowData.mimeType)
@@ -44,9 +48,19 @@ fun CompactRow(rowData: CompactRowData) {
             .joinToString()
             .ifEmpty { null }
 
+    val backgroundColor =
+        when (selectionState) {
+            RowSelectionState.Highlighted,
+            RowSelectionState.CheckSelect -> MaterialTheme.colorScheme.secondaryContainer
+            RowSelectionState.None -> Color.Transparent
+        }
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .background(backgroundColor)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Column(
             modifier =
