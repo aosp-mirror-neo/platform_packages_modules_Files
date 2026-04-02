@@ -18,19 +18,12 @@ package com.android.filesapp.clients.shared.composables.adaptiblefilelist
 
 import androidx.compose.runtime.Stable
 import androidx.paging.PagingData
-import androidx.paging.map
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout.Layout
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout.RowData
 import com.android.filesapp.shared.Item
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
 /**
- * FileListState translates [Item] to the specific layout requirements needed for rendering. It
- * manages the paging and transformation of items to provide a stable stream of renderable row data.
+ * FileListState provides the necessary data and layout configuration for the AdaptibleFileList. It
+ * holds a stream of [Item]s and the layout strategy to transform them into renderable rows.
  */
-@Stable
-class FileListState(items: Flow<PagingData<Item>>, private val layout: Layout) {
-    val pagingData: Flow<PagingData<RowData>> =
-        items.map { pagingData -> pagingData.map { item -> layout.buildRowData(item) } }
-}
+@Stable class FileListState(val items: Flow<PagingData<Item>>, val layout: Layout)

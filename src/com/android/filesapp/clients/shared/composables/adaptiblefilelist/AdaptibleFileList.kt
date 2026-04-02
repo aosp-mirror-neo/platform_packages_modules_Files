@@ -49,7 +49,7 @@ fun AdaptibleFileList(state: FileListState, modifier: Modifier = Modifier) {
     val lazyListState = rememberLazyListState()
     val selection = LocalSelection.current
     val selectionData by selection.state.collectAsState()
-    val pagingItems = state.pagingData.collectAsLazyPagingItems()
+    val pagingItems = remember(state.items) { state.items }.collectAsLazyPagingItems()
 
     Column(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
         when {
@@ -67,13 +67,13 @@ fun AdaptibleFileList(state: FileListState, modifier: Modifier = Modifier) {
 
             else -> {
                 LazyColumn(state = lazyListState, modifier = Modifier.fillMaxSize()) {
-                    items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.itemId }) {
+                    items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id }) {
                         index ->
-                        val rowData = pagingItems[index] ?: return@items
+                        val item = pagingItems[index] ?: return@items
 
                         val itemSelectionState =
-                            remember(rowData.itemId, selectionData) {
-                                if (selectionData.items.any { it.id == rowData.itemId }) {
+                            remember(item.id, selectionData) {
+                                if (selectionData.items.any { it.id == item.id }) {
                                     when (selectionData.selectionMode) {
                                         SelectionMode.Active -> RowSelectionState.CheckSelect
                                         SelectionMode.Passive -> RowSelectionState.Highlighted
@@ -82,6 +82,8 @@ fun AdaptibleFileList(state: FileListState, modifier: Modifier = Modifier) {
                                     RowSelectionState.None
                                 }
                             }
+
+                        val rowData = remember(item) { state.layout.buildRowData(item) }
 
                         when (rowData) {
                             is CompactRowData -> {
