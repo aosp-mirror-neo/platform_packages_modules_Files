@@ -28,6 +28,7 @@ java_defaults {
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",
         "androidx.core_core-ktx",
+        "androidx.exifinterface_exifinterface",
         "androidx.paging_paging-common",
         "androidx.paging_paging-common-ktx",
         "androidx.paging_paging-compose",
@@ -36,6 +37,14 @@ java_defaults {
         "androidx.lifecycle_lifecycle-runtime-ktx",
         "androidx.lifecycle_lifecycle-viewmodel-compose",
         "androidx.navigation_navigation-compose",
+        "androidx.vectordrawable_vectordrawable-animated",
+        "glide-prebuilt",
+        "glide-ktx-prebuilt",
+        "glide-integration-webpdecoder-prebuilt",
+        "glide-gifdecoder-prebuilt",
+        "glide-disklrucache-prebuilt",
+        "glide-compose-prebuilt",
+        "glide-annotation-and-compiler-prebuilt",
         "hilt_android",
         "kotlinx_serialization_json",
         "kotlin-parcelize-runtime",
@@ -50,6 +59,9 @@ java_defaults {
     kotlin_plugins: [
         "kotlin-serialize-compiler-plugin",
         "kotlin-parcelize-compiler-plugin",
+    ],
+    plugins: [
+        "glide-annotation-processor",
     ],
 }
 
