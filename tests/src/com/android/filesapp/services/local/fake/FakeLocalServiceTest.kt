@@ -14,23 +14,14 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.shared.localservice.fake
+package com.android.filesapp.services.local.fake
 
 import androidx.paging.PagingSource.LoadParams
 import androidx.paging.PagingSource.LoadResult as PagingLoadResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.services.local.fake.EndlessDirectoryConfig
-import com.android.filesapp.services.local.fake.ErrorDirectoryConfig
-import com.android.filesapp.services.local.fake.FakeLocalService
-import com.android.filesapp.services.local.fake.InMemoryDocumentsProvider
-import com.android.filesapp.services.local.fake.InMemoryFileSystem
-import com.android.filesapp.services.local.fake.SizedDirectoryConfig
 import com.android.filesapp.shared.Root
-import com.android.filesapp.shared.localservice.LoadResult
 import com.android.filesapp.shared.localservice.Query
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -79,7 +70,7 @@ class FakeLocalServiceTest {
         val rootsPage = rootsSource.load(
             LoadParams.Refresh(null, 100, false)
         ) as PagingLoadResult.Page
-        
+
         val roots = rootsPage.data.filterIsInstance<Root>()
         val photosRoot = roots.first { it.displayName == "Photos" }
         val queryable = photosRoot.capabilities.queryable
@@ -96,7 +87,7 @@ class FakeLocalServiceTest {
         val rootsPage = rootsSource.load(
             LoadParams.Refresh(null, 100, false)
         ) as PagingLoadResult.Page
-        
+
         val roots = rootsPage.data.filterIsInstance<Root>()
         val brokenRoot = roots.first { it.displayName == "Broken Root" }
         val queryable = brokenRoot.capabilities.queryable
