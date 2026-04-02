@@ -39,10 +39,14 @@ import com.android.filesapp.clients.shared.input.pointerGestures
 
 /**
  * CompactRow renders a single file or directory in a dense, compact list. It maps actual gestures
- * to high level [RowIntent] to pass back up the compose tree for action.
+ * to internal [RowIntent] signals which are then translated by the list coordinator.
  */
 @Composable
-fun CompactRow(rowData: CompactRowData, selectionState: RowSelectionState) {
+fun CompactRow(
+    rowData: CompactRowData,
+    selectionState: RowSelectionState,
+    onIntent: (RowIntent) -> Unit,
+) {
     val subtitleText =
         remember(rowData.itemId) {
                 listOfNotNull(rowData.sizeBytes, rowData.dateModified, rowData.mimeType)
@@ -62,26 +66,23 @@ fun CompactRow(rowData: CompactRowData, selectionState: RowSelectionState) {
         modifier =
             Modifier.fillMaxWidth()
                 .background(backgroundColor)
+                .pointerGestures(
+                    touch =
+                        TouchInputHandler(
+                            onTap = { onIntent(RowIntent.ToggleOrActivate) },
+                            onLongPress = { onIntent(RowIntent.RangeToggle) },
+                        ),
+                    mouse =
+                        MouseInputHandler(
+                            onSingleClick = { onIntent(RowIntent.SingleSelect) },
+                            onDoubleClick = { onIntent(RowIntent.Activate) },
+                        ),
+                )
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Thumbnail(mimeType = rowData.mimeType)
         Spacer(modifier = Modifier.width(16.dp))
-        Column(
-            modifier =
-                Modifier.weight(1f)
-                    .pointerGestures(
-                        touch =
-                            TouchInputHandler(
-                                onTap = { rowData.onIntent(RowIntent.Activate) },
-                                onLongPress = { rowData.onIntent(RowIntent.RangeToggle) },
-                            ),
-                        mouse =
-                            MouseInputHandler(
-                                onSingleClick = { rowData.onIntent(RowIntent.SingleSelect) },
-                                onDoubleClick = { rowData.onIntent(RowIntent.Activate) },
-                            ),
-                    )
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(text = rowData.displayName)
             if (subtitleText != null) {
                 Text(text = subtitleText)

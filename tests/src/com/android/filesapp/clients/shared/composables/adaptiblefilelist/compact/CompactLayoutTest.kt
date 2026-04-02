@@ -17,7 +17,6 @@
 package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
 
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction.RowIntent
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -47,7 +46,7 @@ class CompactLayoutTest {
                 size = 5000L,
                 lastModifiedMs = 987654321L,
             )
-        val layout = CompactLayout(onIntent = { _, _ -> })
+        val layout = CompactLayout(onActivate = {})
 
         val rowData = layout.buildRowData(file) as CompactRowData
 
@@ -67,7 +66,7 @@ class CompactLayoutTest {
                 parent = placeholderRoot,
                 lastModifiedMs = 123456789L,
             )
-        val layout = CompactLayout(onIntent = { _, _ -> })
+        val layout = CompactLayout(onActivate = {})
 
         val rowData = layout.buildRowData(dir) as CompactRowData
 
@@ -79,9 +78,8 @@ class CompactLayoutTest {
     }
 
     @Test
-    fun onIntent_passesItemAndIntent() {
-        var capturedItem: Item? = null
-        var capturedIntent: RowIntent? = null
+    fun layout_onActivate_isTriggered() {
+        var activatedItem: Item? = null
         val file =
             File(
                 id = ItemId("source", "1", 0),
@@ -91,18 +89,10 @@ class CompactLayoutTest {
                 size = 5000L,
                 lastModifiedMs = 987654321L,
             )
-        val layout =
-            CompactLayout(
-                onIntent = { item, intent ->
-                    capturedItem = item
-                    capturedIntent = intent
-                }
-            )
-        val rowData = layout.buildRowData(file) as CompactRowData
+        val layout = CompactLayout(onActivate = { activatedItem = it })
 
-        rowData.onIntent(RowIntent.Activate)
+        layout.onActivate(file)
 
-        assertThat(capturedItem).isEqualTo(file)
-        assertThat(capturedIntent).isEqualTo(RowIntent.Activate)
+        assertThat(activatedItem).isEqualTo(file)
     }
 }

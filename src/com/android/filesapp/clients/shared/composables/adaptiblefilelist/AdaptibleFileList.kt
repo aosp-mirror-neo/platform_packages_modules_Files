@@ -37,8 +37,12 @@ import androidx.paging.compose.itemKey
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact.CompactRow
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact.CompactRowData
+import com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.SelectionMode
+import com.android.filesapp.shared.Item
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * AdaptibleFileList renders a list of items based on the provided [FileListState]. It handles
@@ -48,8 +52,36 @@ import com.android.filesapp.clients.shared.selection.SelectionMode
 fun AdaptibleFileList(state: FileListState, modifier: Modifier = Modifier) {
     val lazyListState = rememberLazyListState()
     val selection = LocalSelection.current
-    val selectionData by selection.state.collectAsState()
     val pagingItems = remember(state.items) { state.items }.collectAsLazyPagingItems()
+
+    val handleIntent: (Item, RowIntent) -> Unit =
+        remember(selection, state.layout) {
+            { item, intent ->
+                val currentSelection = selection.state.value
+                val isMultiSelectActive =
+                    currentSelection.selectionMode == SelectionMode.Active &&
+                        currentSelection.items.isNotEmpty()
+
+                when (intent) {
+                    RowIntent.RangeToggle -> {
+                        selection.toggle(item, SelectionMode.Active)
+                    }
+                    RowIntent.ToggleOrActivate -> {
+                        if (isMultiSelectActive) {
+                            selection.toggle(item, SelectionMode.Active)
+                        } else {
+                            state.layout.onActivate(item)
+                        }
+                    }
+                    RowIntent.Activate -> {
+                        state.layout.onActivate(item)
+                    }
+                    RowIntent.SingleSelect -> {
+                        selection.toggle(item, SelectionMode.Passive)
+                    }
+                }
+            }
+        }
 
     Column(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
         when {
@@ -71,23 +103,40 @@ fun AdaptibleFileList(state: FileListState, modifier: Modifier = Modifier) {
                         index ->
                         val item = pagingItems[index] ?: return@items
 
-                        val itemSelectionState =
-                            remember(item.id, selectionData) {
-                                if (selectionData.items.any { it.id == item.id }) {
-                                    when (selectionData.selectionMode) {
-                                        SelectionMode.Active -> RowSelectionState.CheckSelect
-                                        SelectionMode.Passive -> RowSelectionState.Highlighted
-                                    }
-                                } else {
-                                    RowSelectionState.None
+                        // Connect an item to the global selection state while preventing
+                        // unnecessary rerenders. Because unrelated selection updates trigger a
+                        // global state change, derive the specific highlight status for an item and
+                        // block unchanged emissions. This ensures Compose only redraws the row when
+                        // its actual status changes. Cache this pipeline to avoid rebuilding it
+                        // until the actual Item changes.
+                        val itemSelectionState by
+                            remember(item.id, selection) {
+                                    selection.state
+                                        .map { state ->
+                                            if (state.items.any { it.id == item.id }) {
+                                                when (state.selectionMode) {
+                                                    SelectionMode.Active ->
+                                                        RowSelectionState.CheckSelect
+                                                    SelectionMode.Passive ->
+                                                        RowSelectionState.Highlighted
+                                                }
+                                            } else {
+                                                RowSelectionState.None
+                                            }
+                                        }
+                                        .distinctUntilChanged()
                                 }
-                            }
+                                .collectAsState(RowSelectionState.None)
 
                         val rowData = remember(item) { state.layout.buildRowData(item) }
 
                         when (rowData) {
                             is CompactRowData -> {
-                                CompactRow(rowData = rowData, selectionState = itemSelectionState)
+                                CompactRow(
+                                    rowData = rowData,
+                                    selectionState = itemSelectionState,
+                                    onIntent = { intent -> handleIntent(item, intent) },
+                                )
                             }
                         }
                     }

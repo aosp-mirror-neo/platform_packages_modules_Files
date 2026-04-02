@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
 
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout.RowData
 import com.android.filesapp.shared.ItemId
 
@@ -32,5 +31,4 @@ data class CompactRowData(
     val sizeBytes: Long,
     val dateModified: Long,
     val mimeType: String?,
-    val onIntent: (RowIntent) -> Unit,
 ) : RowData()

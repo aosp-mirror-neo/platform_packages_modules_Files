@@ -21,6 +21,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -81,6 +82,7 @@ class ThumbnailTest {
         composeTestRule.onNodeWithTag("thumbnail_fallback").assertIsDisplayed()
     }
 
+    @OptIn(ExperimentalTestApi::class)
     @Test
     fun thumbnail_fileMimeType_loadsIcon() {
         composeTestRule.setContent { Thumbnail(mimeType = "text/plain") }

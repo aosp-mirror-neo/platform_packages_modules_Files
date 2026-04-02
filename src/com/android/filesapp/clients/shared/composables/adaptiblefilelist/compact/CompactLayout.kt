@@ -17,7 +17,6 @@
 package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
 
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout.Layout
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout.RowData
 import com.android.filesapp.shared.Directory
@@ -29,7 +28,7 @@ import com.android.filesapp.shared.Item
  * extraction logic from the UI components, allowing the list to remain agnostic of the underlying
  * data source while ensuring only required properties are processed.
  */
-class CompactLayout(override val onIntent: (Item, RowIntent) -> Unit) : Layout() {
+class CompactLayout(override val onActivate: (Item) -> Unit = {}) : Layout() {
     override fun buildRowData(item: Item): RowData =
         CompactRowData(
             itemId = item.id,
@@ -46,6 +45,5 @@ class CompactLayout(override val onIntent: (Item, RowIntent) -> Unit) : Layout()
                     is Directory -> MIME_TYPE_DIR
                     else -> null
                 },
-            onIntent = { intent -> onIntent(item, intent) },
         )
 }

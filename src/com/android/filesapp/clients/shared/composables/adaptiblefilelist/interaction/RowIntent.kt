@@ -17,18 +17,32 @@
 package com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction
 
 /**
- * Defines domain specific intents that are emitted from rows in the file list. The file list will
- * map raw gesture events to the intent (e.g. a mouse double click will become a RowIntent.Activate)
- * which the wrapper can then simply listen to the RowIntent instead of mapping raw events.
+ * Defines internal intents that are emitted from rows within the [AdaptibleFileList].
+ *
+ * These intents are an internal implementation detail and are NOT to be leaked outside the list
+ * component. They allow rows to emit high-level signals (e.g., [ToggleOrActivate]) which the
+ * [AdaptibleFileList] then translates into either internal selection updates or external layout
+ * action handlers.
  */
 sealed interface RowIntent {
-    // Opens a file or navigates into a directory / root.
+    /**
+     * Primary action for the item (e.g., tap). This is conditionally mapped by the list to either
+     * selection toggle or layout action handlers.
+     */
+    data object ToggleOrActivate : RowIntent
+
+    /**
+     * Explicit activation of the item (e.g., mouse double-click). This always triggers the layout
+     * action handler regardless of the current selection state.
+     */
     data object Activate : RowIntent
 
-    // Add or remove this item from the range (checked) selection.
+    /** Add or remove this item from the range (checked) selection. */
     data object RangeToggle : RowIntent
 
-    // Deselect all others and select only this item (i.e. no checked selection).
-    // This is a mouse only intent.
+    /**
+     * Deselect all others and select only this item (i.e., mouse single-click). This is a
+     * mouse-only intent.
+     */
     data object SingleSelect : RowIntent
 }

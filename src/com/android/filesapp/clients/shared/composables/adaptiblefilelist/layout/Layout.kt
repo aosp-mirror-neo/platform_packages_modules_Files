@@ -16,16 +16,17 @@
 
 package com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout
 
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction.RowIntent
 import com.android.filesapp.shared.Item
 
 /**
  * Layout provides the base for defining how items are transformed into renderable data. Concrete
- * implementations should specify the property mapping and translate user actions into high level
- * [RowIntent] signals.
+ * implementations specialize the property mapping and provide external action handlers.
  */
-abstract class Layout {
-    abstract val onIntent: (Item, RowIntent) -> Unit
-
+abstract class Layout(open val onActivate: (Item) -> Unit = {}) {
+    /**
+     * Builds the [RowData] for a given [Item].
+     *
+     * @param item The item to transform.
+     */
     abstract fun buildRowData(item: Item): RowData
 }

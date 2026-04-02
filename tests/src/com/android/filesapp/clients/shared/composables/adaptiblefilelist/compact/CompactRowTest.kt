@@ -44,13 +44,16 @@ class CompactRowTest {
             sizeBytes = 1024L,
             dateModified = 123456789L,
             mimeType = "text/plain",
-            onIntent = {},
         )
 
     @Test
     fun displayName_isDisplayed() {
         composeTestRule.setContent {
-            CompactRow(rowData = testRowData, selectionState = RowSelectionState.None)
+            CompactRow(
+                rowData = testRowData,
+                selectionState = RowSelectionState.None,
+                onIntent = {},
+            )
         }
 
         composeTestRule.onNodeWithText("test_file.txt").assertExists()
@@ -59,7 +62,11 @@ class CompactRowTest {
     @Test
     fun subtitle_isDisplayed() {
         composeTestRule.setContent {
-            CompactRow(rowData = testRowData, selectionState = RowSelectionState.None)
+            CompactRow(
+                rowData = testRowData,
+                selectionState = RowSelectionState.None,
+                onIntent = {},
+            )
         }
 
         // subtitleText joins sizeBytes, dateModified, mimeType
@@ -67,26 +74,32 @@ class CompactRowTest {
     }
 
     @Test
-    fun touchTap_triggersActivate() {
+    fun touchTapOnRow_triggersToggleOrActivate() {
         var receivedIntent: RowIntent? = null
-        val rowData = testRowData.copy(onIntent = { receivedIntent = it })
 
         composeTestRule.setContent {
-            CompactRow(rowData = rowData, selectionState = RowSelectionState.None)
+            CompactRow(
+                rowData = testRowData,
+                selectionState = RowSelectionState.None,
+                onIntent = { receivedIntent = it },
+            )
         }
 
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
 
-        assertThat(receivedIntent).isEqualTo(RowIntent.Activate)
+        assertThat(receivedIntent).isEqualTo(RowIntent.ToggleOrActivate)
     }
 
     @Test
     fun touchLongPress_triggersRangeToggle() {
         var receivedIntent: RowIntent? = null
-        val rowData = testRowData.copy(onIntent = { receivedIntent = it })
 
         composeTestRule.setContent {
-            CompactRow(rowData = rowData, selectionState = RowSelectionState.None)
+            CompactRow(
+                rowData = testRowData,
+                selectionState = RowSelectionState.None,
+                onIntent = { receivedIntent = it },
+            )
         }
 
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
@@ -95,12 +108,15 @@ class CompactRowTest {
     }
 
     @Test
-    fun mouseClick_triggersSingleSelect() {
+    fun mouseClickOnRow_triggersSingleSelect() {
         var receivedIntent: RowIntent? = null
-        val rowData = testRowData.copy(onIntent = { receivedIntent = it })
 
         composeTestRule.setContent {
-            CompactRow(rowData = rowData, selectionState = RowSelectionState.None)
+            CompactRow(
+                rowData = testRowData,
+                selectionState = RowSelectionState.None,
+                onIntent = { receivedIntent = it },
+            )
         }
 
         composeTestRule.onNodeWithText("test_file.txt").performMouseInput { click() }
@@ -111,15 +127,17 @@ class CompactRowTest {
     @Test
     fun mouseDoubleClick_triggersActivate() {
         var intents = mutableListOf<RowIntent>()
-        val rowData = testRowData.copy(onIntent = { intents.add(it) })
 
         composeTestRule.setContent {
-            CompactRow(rowData = rowData, selectionState = RowSelectionState.None)
+            CompactRow(
+                rowData = testRowData,
+                selectionState = RowSelectionState.None,
+                onIntent = { intents.add(it) },
+            )
         }
 
         composeTestRule.onNodeWithText("test_file.txt").performMouseInput { doubleClick() }
 
-        // Double click often fires single click first in these handlers
         assertThat(intents).contains(RowIntent.Activate)
     }
 }
