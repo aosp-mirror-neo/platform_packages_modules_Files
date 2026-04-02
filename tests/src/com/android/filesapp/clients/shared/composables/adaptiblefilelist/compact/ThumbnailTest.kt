@@ -30,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.composables.adaptiblefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.glide.MimeType
 import com.android.filesapp.tests.HiltTestActivity
 import com.bumptech.glide.Glide
@@ -80,6 +81,15 @@ class ThumbnailTest {
         composeTestRule.setContent { Thumbnail(mimeType = MIME_TYPE_DIR) }
 
         composeTestRule.onNodeWithTag("thumbnail_fallback").assertIsDisplayed()
+    }
+
+    @Test
+    fun thumbnail_checkSelect_showsCheckIcon() {
+        composeTestRule.setContent {
+            Thumbnail(mimeType = "text/plain", selectionState = RowSelectionState.CheckSelect)
+        }
+
+        composeTestRule.onNodeWithTag("thumbnail_check_select").assertIsDisplayed()
     }
 
     @OptIn(ExperimentalTestApi::class)

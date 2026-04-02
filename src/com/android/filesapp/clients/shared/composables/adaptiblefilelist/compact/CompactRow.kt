@@ -80,7 +80,15 @@ fun CompactRow(
                 )
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Thumbnail(mimeType = rowData.mimeType)
+        Thumbnail(
+            mimeType = rowData.mimeType,
+            selectionState = selectionState,
+            modifier =
+                Modifier.pointerGestures(
+                    touch = TouchInputHandler(onTap = { onIntent(RowIntent.RangeToggle) }),
+                    mouse = MouseInputHandler(onSingleClick = { onIntent(RowIntent.RangeToggle) }),
+                ),
+        )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(text = rowData.displayName)

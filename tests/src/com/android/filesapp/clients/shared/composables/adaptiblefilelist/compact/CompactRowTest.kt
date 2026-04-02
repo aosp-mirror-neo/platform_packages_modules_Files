@@ -20,6 +20,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
@@ -74,6 +75,24 @@ class CompactRowTest {
     }
 
     @Test
+    fun touchTapOnThumbnail_triggersRangeToggle() {
+        var receivedIntent: RowIntent? = null
+
+        composeTestRule.setContent {
+            CompactRow(
+                rowData = testRowData,
+                selectionState = RowSelectionState.None,
+                onIntent = { receivedIntent = it },
+            )
+        }
+
+        // Thumbnail is identified by its test tag or its container
+        composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
+
+        assertThat(receivedIntent).isEqualTo(RowIntent.RangeToggle)
+    }
+
+    @Test
     fun touchTapOnRow_triggersToggleOrActivate() {
         var receivedIntent: RowIntent? = null
 
@@ -103,6 +122,23 @@ class CompactRowTest {
         }
 
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
+
+        assertThat(receivedIntent).isEqualTo(RowIntent.RangeToggle)
+    }
+
+    @Test
+    fun mouseClickOnThumbnail_triggersRangeToggle() {
+        var receivedIntent: RowIntent? = null
+
+        composeTestRule.setContent {
+            CompactRow(
+                rowData = testRowData,
+                selectionState = RowSelectionState.None,
+                onIntent = { receivedIntent = it },
+            )
+        }
+
+        composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
 
         assertThat(receivedIntent).isEqualTo(RowIntent.RangeToggle)
     }

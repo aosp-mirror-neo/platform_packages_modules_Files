@@ -18,17 +18,22 @@ package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compac
 
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
+import com.android.filesapp.clients.shared.composables.adaptiblefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.glide.MimeType
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
@@ -41,7 +46,26 @@ import java.util.Locale
  */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-fun Thumbnail(mimeType: String?, modifier: Modifier = Modifier) {
+fun Thumbnail(
+    mimeType: String?,
+    selectionState: RowSelectionState = RowSelectionState.None,
+    modifier: Modifier = Modifier,
+) {
+    if (selectionState == RowSelectionState.CheckSelect) {
+        Box(
+            modifier = modifier.size(40.dp).testTag("thumbnail_check_select"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.CheckCircle,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        return
+    }
+
     val normalizedMimeType = remember(mimeType) { mimeType?.lowercase(Locale.ROOT) }
     val isDirectory = normalizedMimeType == MIME_TYPE_DIR
 
