@@ -39,7 +39,7 @@ android_test {
         "hilt_android_testing",
         "junit",
         "kotlinx_coroutines_test",
-        "mockito-target-minus-junit4",
+        "mockito-target-extended-minus-junit4",
         "mockito-kotlin-nodeps",
         "truth",
     ],
@@ -51,6 +51,15 @@ android_test {
 
     test_suites: ["general-tests"],
     test_config: "AndroidTest.xml",
+
+    jni_libs: [
+        "libdexmakerjvmtiagent",
+        "libstaticjvmtiagent",
+        "libmultiplejvmtiagentsinterferenceagent",
+    ],
+
+    use_embedded_native_libs: false,
+    compile_multilib: "both",
 
     certificate: "platform",
 
