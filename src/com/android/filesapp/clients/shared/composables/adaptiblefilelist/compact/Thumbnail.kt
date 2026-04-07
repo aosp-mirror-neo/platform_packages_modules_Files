@@ -1,0 +1,110 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
+
+import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.android.filesapp.R
+import com.android.filesapp.clients.shared.composables.adaptiblefilelist.RowSelectionState
+import com.android.filesapp.clients.shared.glide.MimeType
+import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
+import com.bumptech.glide.integration.compose.GlideImage
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import java.util.Locale
+
+/**
+ * Thumbnail renders a visual representation of an item, either a MIME type icon or a generic
+ * fallback. It uses Glide for asynchronous loading of icons from the system ContentResolver.
+ */
+@OptIn(ExperimentalGlideComposeApi::class)
+@Composable
+fun Thumbnail(
+    mimeType: String?,
+    selectionState: RowSelectionState = RowSelectionState.None,
+    modifier: Modifier = Modifier,
+) {
+    if (selectionState == RowSelectionState.CheckSelect) {
+        Box(
+            modifier = modifier.size(40.dp).testTag("thumbnail_check_select"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.CheckCircle,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        return
+    }
+
+    val normalizedMimeType = remember(mimeType) { mimeType?.lowercase(Locale.ROOT) }
+    val isDirectory = normalizedMimeType == MIME_TYPE_DIR
+
+    // Directories always show a static icon and don't need Glide resolution.
+    if (normalizedMimeType == null || isDirectory) {
+        // Fallback properties are evaluated only when needed to avoid unnecessary allocations
+        // in cases where Glide will handle the image load.
+        val fallbackIcon =
+            if (isDirectory) R.drawable.ic_folder else R.drawable.ic_fallback_file_icon
+        val iconTint =
+            if (isDirectory) MaterialTheme.colorScheme.primaryFixedDim
+            else MaterialTheme.colorScheme.outline
+
+        FallbackIcon(fallbackIcon, iconTint, modifier)
+        return
+    }
+
+    GlideImage(
+        model = MimeType(normalizedMimeType),
+        contentDescription = null,
+        modifier = modifier.size(40.dp).testTag("thumbnail_image"),
+        requestBuilderTransform = {
+            // MIME icons are resolved from the local system registry. Since they are small and
+            // always available on disk, we disable the cache to avoid redundant write overhead.
+            // We also disable crossfade animations because they can cause flickering artifacts
+            // when list items are recycled rapidly during fast scrolling.
+            it.diskCacheStrategy(DiskCacheStrategy.NONE)
+                .placeholder(R.drawable.ic_fallback_file_icon)
+                .error(R.drawable.ic_fallback_file_icon)
+        },
+    )
+}
+
+@Composable
+private fun FallbackIcon(@DrawableRes iconRes: Int, tint: Color, modifier: Modifier = Modifier) {
+    Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        modifier = modifier.size(40.dp).testTag("thumbnail_fallback"),
+        tint = tint,
+    )
+}

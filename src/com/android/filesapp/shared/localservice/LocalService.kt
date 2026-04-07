@@ -1,0 +1,54 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.filesapp.shared.localservice
+
+import android.net.Uri
+import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemId
+
+/**
+ * Interface for the local bound service.
+ *
+ * This service provides a strongly-typed interface for the frontend to interact with the backend.
+ * Implementation details are hidden from the frontend clients.
+ */
+interface LocalService {
+    /**
+     * Executes a unified query against the backend data sources.
+     *
+     * This provides a single entry point for requesting specific collections of data, such as
+     * roots, global search results, or recents, based on the provided [Query]. The returned
+     * [PagedQueryResult] allows the frontend to paginate large datasets and handles dynamic updates
+     * efficiently using standard Paging 3 mechanisms.
+     *
+     * @param query The [Query] describing the type and parameters of the requested data.
+     * @return A [PagedQueryResult] that produces [Item]s matching the specified query.
+     */
+    suspend fun query(query: Query): PagedQueryResult
+
+    /**
+     * Resolves a [ResolveTarget] to an [Item].
+     *
+     * This method acts as a unified entry point for locating a specific Item, whether identified by
+     * an external [Uri] or an internal [ItemId]. It handles path validation, permission checks, and
+     * determines the item's type (Root, Directory, or File).
+     *
+     * @param target The [ResolveTarget] identifying the item to resolve.
+     * @return A [FlowResult] emitting the resolved [Item] or an error if resolution fails.
+     */
+    fun resolve(target: ResolveTarget): FlowResult<Item>
+}

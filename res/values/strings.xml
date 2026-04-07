@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+  -->
+
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_label">FilesApp</string>
+
+    <string name="show_roots_button" translatable="false">Show roots</string>
+
+    <string name="selection_title">{count, plural,
+        =1 {1 item selected}
+        other {{count} items selected}
+    }</string>
+
+    <string name="folder_type">Folder</string>
+    <string name="root_type">Root</string>
+
+    <string name="root_size_format"><xliff:g id="available">%1$s</xliff:g> free of <xliff:g id="total">%2$s</xliff:g></string>
+
+    <string name="column_name">Name</string>
+    <string name="column_type">Type</string>
+    <string name="column_size">Size</string>
+    <string name="column_modified">Modified</string>
+
+    <string name="sort_by">Sort by <xliff:g id="column_name" example="Name">%1$s</xliff:g></string>
+    <string name="empty_size">—</string>
+
+    <string name="last_modified_time">h:mm a</string>
+    <string name="last_modified_date">MMM dd, yyyy</string>
+
+    <string name="switch_to_grid_view">Switch to Grid View</string>
+    <string name="switch_to_list_view">Switch to List View</string>
+
+    <string name="home_root">Home</string>
+    <string name="recents_root">Recents</string>
+    <string name="suggested_files_title">Suggested Files</string>
+
+    <string name="time_ago_just_now">Just now</string>
+    <string name="time_ago_yesterday">Yesterday</string>
+    <string name="time_ago_minutes">{count, plural,
+        =1 {1m ago}
+        other {{count}m ago}
+    }</string>
+    <string name="time_ago_hours">{count, plural,
+        =1 {1h ago}
+        other {{count}h ago}
+    }</string>
+    <string name="time_ago_days">{count, plural,
+        =1 {1 day ago}
+        other {{count} days ago}
+    }</string>
+    <string name="time_ago_months">{count, plural,
+        =1 {1 month ago}
+        other {{count} months ago}
+    }</string>
+    <string name="time_ago_years">{count, plural,
+        =1 {1 year ago}
+        other {{count} years ago}
+    }</string>
+
+    <string name="expand">Expand</string>
+    <string name="collapse">Collapse</string>
+    <string name="file_list_failed_loading_files">Failed to load files</string>
+</resources>
