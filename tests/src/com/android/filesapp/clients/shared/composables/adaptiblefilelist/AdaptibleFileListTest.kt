@@ -17,13 +17,18 @@
 package com.android.filesapp.clients.shared.composables.adaptiblefilelist
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.paging.PagingData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact.CompactLayout
@@ -38,6 +43,8 @@ import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
 class AdaptibleFileListTest {
@@ -129,9 +136,30 @@ class AdaptibleFileListTest {
     }
 
     @Test
-    fun rowDoubleClick_whenMultiSelectActive_triggersOnActivate() {
-        var activatedItem: Item? = null
-        val layout = CompactLayout(onActivate = { activatedItem = it })
+    fun row_isFocusable() {
+        val state =
+            FileListState(
+                items = flowOf(PagingData.from(listOf(testFile))),
+                layout = CompactLayout(),
+            )
+        val selection = SelectionImpl<Item>()
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalSelection provides selection) {
+                AdaptibleFileList(state = state)
+            }
+        }
+
+        // Find the focusable row that contains the test file name
+        composeTestRule
+            .onNode(isFocusable().and(hasAnyDescendant(hasText("test_file.txt"))))
+            .assertExists()
+    }
+
+    @Test
+    fun rowEnterKey_triggersOnActivate() {
+        val onActivate: (Item) -> Unit = mock()
+        val layout = CompactLayout(onActivate = onActivate)
         val state =
             FileListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
         val selection = SelectionImpl<Item>()
@@ -142,13 +170,11 @@ class AdaptibleFileListTest {
             }
         }
 
-        // 1. Start multi-select via long press
-        composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
-        assertThat(selection.state.value.items).contains(testFile)
+        val node =
+            composeTestRule.onNode(isFocusable().and(hasAnyDescendant(hasText("test_file.txt"))))
+        node.requestFocus()
+        node.performKeyInput { pressKey(Key.Enter) }
 
-        // 2. Double-click row body - should TRIGGER onActivate even if multi-select is active
-        composeTestRule.onNodeWithText("test_file.txt").performMouseInput { doubleClick() }
-
-        assertThat(activatedItem).isEqualTo(testFile)
+        verify(onActivate).invoke(testFile)
     }
 }
