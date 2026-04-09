@@ -103,6 +103,41 @@ class SelectionTest {
     }
 
     @Test
+    fun selection_toggle_transitionPassiveToActive_onSameItem() = runTest {
+        val selection = SelectionImpl<Item>()
+        val item1 = testItem("item1")
+
+        // Enter passive mode via a single click
+        selection.toggle(item1, SelectionMode.Passive)
+        assertThat(selection.state.value.items).containsExactly(item1)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Passive)
+
+        // Mimic a long press on the same item to start active selection (i.e. multi-select). The
+        // item should remain selected and the mode should change to active.
+        selection.toggle(item1, SelectionMode.Active)
+        assertThat(selection.state.value.items).containsExactly(item1)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Active)
+    }
+
+    @Test
+    fun selection_toggle_transitionPassiveToActive_onDifferentItem() = runTest {
+        val selection = SelectionImpl<Item>()
+        val item1 = testItem("item1")
+        val item2 = testItem("item2")
+
+        // Enter passive mode via a single click
+        selection.toggle(item1, SelectionMode.Passive)
+        assertThat(selection.state.value.items).containsExactly(item1)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Passive)
+
+        // Mimic a long press on another item's thumbnail to start active selection (i.e.
+        // multi-select). The passive selection should be replaced by the new active selection.
+        selection.toggle(item2, SelectionMode.Active)
+        assertThat(selection.state.value.items).containsExactly(item2)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Active)
+    }
+
+    @Test
     fun selection_clear_works() = runTest {
         val selection = SelectionImpl<Item>()
         val item1 = testItem("item1")

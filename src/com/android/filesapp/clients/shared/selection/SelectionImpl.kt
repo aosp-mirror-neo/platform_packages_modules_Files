@@ -49,19 +49,41 @@ class SelectionImpl<T : Item> @Inject constructor() : Selection<T> {
                 return@update SelectionState(setOf(item), nextCounts, mode)
             }
 
-            val isRemoving = item in current.items
-            val nextItems = if (isRemoving) current.items - item else current.items + item
+            // When transitioning to Active mode, reset the selection. Since passive items lack a
+            // checkbox indicating they are part of a multi-select set, keeping them during the
+            // transition is confusing as the user hasn't explicitly toggled them into the new
+            // Active group.
+            val isTransitioningFromPassive =
+                current.selectionMode == SelectionMode.Passive && mode == SelectionMode.Active
+            val isRemoving = !isTransitioningFromPassive && item in current.items
+
+            val nextItems =
+                if (isRemoving) {
+                    current.items - item
+                } else if (isTransitioningFromPassive) {
+                    setOf(item)
+                } else {
+                    current.items + item
+                }
 
             val nextCounts =
-                current.capabilityCounts.toMutableMap().apply {
-                    for (capability in item.capabilities.all) {
-                        val currentCount = get(capability) ?: 0
-                        val nextCount = if (isRemoving) currentCount - 1 else currentCount + 1
+                if (isTransitioningFromPassive) {
+                    mutableMapOf<Capability<*>, Int>().apply {
+                        for (capability in item.capabilities.all) {
+                            put(capability, 1)
+                        }
+                    }
+                } else {
+                    current.capabilityCounts.toMutableMap().apply {
+                        for (capability in item.capabilities.all) {
+                            val currentCount = get(capability) ?: 0
+                            val nextCount = if (isRemoving) currentCount - 1 else currentCount + 1
 
-                        if (nextCount > 0) {
-                            put(capability, nextCount)
-                        } else {
-                            remove(capability)
+                            if (nextCount > 0) {
+                                put(capability, nextCount)
+                            } else {
+                                remove(capability)
+                            }
                         }
                     }
                 }
