@@ -28,6 +28,7 @@ import com.android.filesapp.clients.plugins.recents.RecentsPlugin
 import com.android.filesapp.clients.plugins.roots.RootsPlugin
 import com.android.filesapp.clients.plugins.selectiontitle.SelectionTitlePlugin
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
@@ -56,6 +57,9 @@ class MainActivity : Hilt_MainActivity() {
 
     /** Shared selection state provider. */
     @Inject lateinit var selection: Selection<Item>
+
+    /** Shared navigator. */
+    @Inject lateinit var navigator: Navigator
 
     /** The central manager for all UI plugins. */
     private val pluginManager: PluginManager by lazy {
@@ -86,7 +90,7 @@ class MainActivity : Hilt_MainActivity() {
                 LocalSlotRenderer provides pluginManager,
                 LocalSelection provides selection,
             ) {
-                FilesTheme { FilesScreen(pluginManager) }
+                FilesTheme { FilesScreen(pluginManager, navigator) }
             }
         }
     }

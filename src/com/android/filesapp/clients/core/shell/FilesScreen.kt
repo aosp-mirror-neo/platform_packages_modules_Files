@@ -31,8 +31,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -49,34 +47,14 @@ import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.ui.LocalClock
 import java.time.Clock
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-fun FilesScreen(pluginManager: PluginManager) {
+fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
     val navController = rememberNavController()
-    val scope = rememberCoroutineScope()
+    Navigator.bindNavigator(navController, navigator)
     val startDestination = Route.Home
-    val navigator =
-        remember(navController, scope) {
-            object : Navigator {
-                override val currentRoute: StateFlow<Route?> =
-                    navController.currentBackStackEntryFlow
-                        .map { entry -> Route.from(entry) }
-                        .stateIn(
-                            scope = scope,
-                            started = SharingStarted.WhileSubscribed(5000),
-                            initialValue = startDestination,
-                        )
-
-                override fun navigate(route: Route) {
-                    navController.navigate(route) { launchSingleTop = true }
-                }
-            }
-        }
 
     val clock = Clock.systemDefaultZone()
     val currentRoute = navigator.currentRoute.collectAsStateWithLifecycle()

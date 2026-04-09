@@ -1,0 +1,140 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.filesapp.clients.shared.navigation
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class NavigatorTest {
+
+    @get:Rule val composeTestRule = createComposeRule()
+
+    @Test
+    fun navigator_initialState_isNull() = runTest {
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        assertThat(navigator.currentRoute.value).isNull()
+    }
+
+    @Test
+    fun navigator_bindsNavController_andUpdatesCurrentRoute() = runTest {
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        lateinit var navController: NavHostController
+
+        composeTestRule.setContent {
+            navController = rememberNavController()
+
+            Navigator.bindNavigator(navController, navigator)
+
+            NavHost(navController = navController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                composable<Route.Directory> {}
+            }
+        }
+
+        composeTestRule.waitForIdle()
+
+        // Verify initial route is updated in Navigator
+        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+
+        // Navigate using Navigator
+        val dirRoute = Route.Directory("auth", "root", "0")
+        composeTestRule.runOnUiThread { navigator.navigate(dirRoute) }
+        composeTestRule.waitForIdle()
+
+        // Verify route updated in NavController and synced to Navigator
+        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(dirRoute)
+        assertThat(navigator.currentRoute.value).isEqualTo(dirRoute)
+    }
+
+    @Test
+    fun navigator_unbind_stopsUpdatesAndNavigation() = runTest {
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        lateinit var navController: NavHostController
+        var isBound by mutableStateOf(true)
+
+        composeTestRule.setContent {
+            navController = rememberNavController()
+
+            if (isBound) {
+                Navigator.bindNavigator(navController, navigator)
+            }
+
+            NavHost(navController = navController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                composable<Route.Directory> {}
+                composable<Route.Recents> {}
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+
+        // Explicitly unbind by removing the navigator from composition
+        isBound = false
+        composeTestRule.waitForIdle()
+
+        // Try to navigate using Navigator; should not trigger since it is unbound.
+        composeTestRule.runOnUiThread { navigator.navigate(Route.Recents) }
+        composeTestRule.waitForIdle()
+
+        // Verify NavController did NOT navigate.
+        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(Route.Home)
+    }
+
+    @Test
+    fun navigator_navigatesWithBuilder() = runTest {
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        lateinit var navController: NavHostController
+
+        composeTestRule.setContent {
+            navController = rememberNavController()
+
+            Navigator.bindNavigator(navController, navigator)
+
+            NavHost(navController = navController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                composable<Route.Recents> {}
+            }
+        }
+
+        composeTestRule.waitForIdle()
+
+        // Navigate with a builder that sets launchSingleTop = true
+        composeTestRule.runOnUiThread {
+            navigator.navigate(Route.Recents) { launchSingleTop = true }
+        }
+        composeTestRule.waitForIdle()
+
+        // Verify we reached the destination
+        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(Route.Recents)
+    }
+}

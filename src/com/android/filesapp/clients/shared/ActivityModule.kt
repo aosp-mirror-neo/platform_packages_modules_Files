@@ -18,6 +18,7 @@ package com.android.filesapp.clients.shared
 
 import android.content.ContentResolver
 import android.content.Context
+import android.util.Log
 import com.android.filesapp.clients.shared.data.DocumentsProviderClient
 import com.android.filesapp.clients.shared.data.DocumentsProviderClientImpl
 import com.android.filesapp.clients.shared.selection.Selection
@@ -26,6 +27,7 @@ import com.android.filesapp.shared.Item
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.ActivityRetainedLifecycle
 import dagger.hilt.android.components.ActivityRetainedComponent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ActivityRetainedScoped
@@ -34,6 +36,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 /**
  * A qualifier to ensure the Dispatchers.IO is correctly injected where required instead of the
@@ -55,7 +58,11 @@ import kotlinx.coroutines.SupervisorJob
  */
 @Module
 @InstallIn(ActivityRetainedComponent::class)
-object ActivityModule {
+class ActivityModule {
+
+    companion object {
+        val TAG: String = "FilesAppActivityModule"
+    }
 
     @Provides
     @ActivityRetainedScoped
@@ -76,6 +83,16 @@ object ActivityModule {
     @Provides
     @ActivityRetainedScoped
     @ActivityCoroutineScope
-    fun provideActivityRetainedScope(): CoroutineScope =
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    fun provideActivityRetainedScope(
+        activityRetainedLifecycle: ActivityRetainedLifecycle
+    ): CoroutineScope {
+        Log.d(TAG, "Initializing ActivityCoroutineScope")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        activityRetainedLifecycle.addOnClearedListener {
+            Log.d(TAG, "Lifecycle is ending, cancelling ActivityCoroutineScope")
+            scope.cancel()
+        }
+
+        return scope
+    }
 }
