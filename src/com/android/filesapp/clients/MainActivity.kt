@@ -24,11 +24,9 @@ import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.core.shell.FilesScreen
 import com.android.filesapp.clients.core.shell.FilesTheme
 import com.android.filesapp.clients.plugins.directory.DirectoryPlugin
-import com.android.filesapp.clients.plugins.homepage.HomepagePlugin
 import com.android.filesapp.clients.plugins.recents.RecentsPlugin
 import com.android.filesapp.clients.plugins.roots.RootsPlugin
 import com.android.filesapp.clients.plugins.selectiontitle.SelectionTitlePlugin
-import com.android.filesapp.clients.plugins.suggestedfiles.SuggestedFilesPlugin
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
 import com.android.filesapp.clients.shared.selection.LocalSelection
@@ -52,8 +50,6 @@ class MainActivity : Hilt_MainActivity() {
     @Inject lateinit var selectionTitlePlugin: Provider<SelectionTitlePlugin>
     @Inject lateinit var directoryPlugin: Provider<DirectoryPlugin>
     @Inject lateinit var recentsPlugin: Provider<RecentsPlugin>
-    @Inject lateinit var homepagePlugin: Provider<HomepagePlugin>
-    @Inject lateinit var suggestedFilesPlugin: Provider<SuggestedFilesPlugin>
 
     /** For managing the lifetime of the local bound service. */
     @Inject lateinit var localServiceConnector: LocalServiceConnector
@@ -69,8 +65,6 @@ class MainActivity : Hilt_MainActivity() {
                 selectionTitlePlugin.get(),
                 directoryPlugin.get(),
                 recentsPlugin.get(),
-                homepagePlugin.get(),
-                suggestedFilesPlugin.get(),
             )
         )
     }
