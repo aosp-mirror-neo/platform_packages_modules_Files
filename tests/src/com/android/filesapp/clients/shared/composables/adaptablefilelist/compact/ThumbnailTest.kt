@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
+package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
 import android.content.Context
 import android.graphics.Color
@@ -30,7 +30,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.RowSelectionState
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.glide.MimeType
 import com.android.filesapp.tests.HiltTestActivity
 import com.bumptech.glide.Glide

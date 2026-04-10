@@ -14,19 +14,15 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout
+package com.android.filesapp.clients.shared.composables.adaptablefilelist.layout
 
-import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemId
 
 /**
- * Layout provides the base for defining how items are transformed into renderable data. Concrete
- * implementations specialize the property mapping and provide external action handlers.
+ * RowData provides a stable base for holding the minimal representation of an [Item] for UI
+ * composition. Each layout type should have its own specialization of this class that carries only
+ * the specific properties useful to render a list row.
  */
-abstract class Layout(open val onActivate: (Item) -> Unit = {}) {
-    /**
-     * Builds the [RowData] for a given [Item].
-     *
-     * @param item The item to transform.
-     */
-    abstract fun buildRowData(item: Item): RowData
+abstract class RowData {
+    abstract val itemId: ItemId
 }

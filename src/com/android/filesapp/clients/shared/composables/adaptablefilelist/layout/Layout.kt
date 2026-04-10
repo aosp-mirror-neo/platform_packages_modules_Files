@@ -14,16 +14,19 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist
+package com.android.filesapp.clients.shared.composables.adaptablefilelist.layout
 
-import androidx.compose.runtime.Stable
-import androidx.paging.PagingData
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout.Layout
 import com.android.filesapp.shared.Item
-import kotlinx.coroutines.flow.Flow
 
 /**
- * FileListState provides the necessary data and layout configuration for the AdaptibleFileList. It
- * holds a stream of [Item]s and the layout strategy to transform them into renderable rows.
+ * Layout provides the base for defining how items are transformed into renderable data. Concrete
+ * implementations specialize the property mapping and provide external action handlers.
  */
-@Stable class FileListState(val items: Flow<PagingData<Item>>, val layout: Layout)
+abstract class Layout(open val onActivate: (Item) -> Unit = {}) {
+    /**
+     * Builds the [RowData] for a given [Item].
+     *
+     * @param item The item to transform.
+     */
+    abstract fun buildRowData(item: Item): RowData
+}

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
+package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -42,8 +42,8 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.RowSelectionState
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction.RowIntent
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures

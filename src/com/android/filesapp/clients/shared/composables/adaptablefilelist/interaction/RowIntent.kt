@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction
+package com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction
 
 /**
- * Defines internal intents that are emitted from rows within the [AdaptibleFileList].
+ * Defines internal intents that are emitted from rows within the [AdaptableFileList].
  *
  * These intents are an internal implementation detail and are NOT to be leaked outside the list
  * component. They allow rows to emit high-level signals (e.g., [ToggleOrActivate]) which the
- * [AdaptibleFileList] then translates into either internal selection updates or external layout
+ * [AdaptableFileList] then translates into either internal selection updates or external layout
  * action handlers.
  */
 sealed interface RowIntent {

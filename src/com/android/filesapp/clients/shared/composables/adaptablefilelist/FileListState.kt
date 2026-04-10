@@ -14,15 +14,16 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout
+package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
-import com.android.filesapp.shared.ItemId
+import androidx.compose.runtime.Stable
+import androidx.paging.PagingData
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
+import com.android.filesapp.shared.Item
+import kotlinx.coroutines.flow.Flow
 
 /**
- * RowData provides a stable base for holding the minimal representation of an [Item] for UI
- * composition. Each layout type should have its own specialization of this class that carries only
- * the specific properties useful to render a list row.
+ * FileListState provides the necessary data and layout configuration for the AdaptableFileList. It
+ * holds a stream of [Item]s and the layout strategy to transform them into renderable rows.
  */
-abstract class RowData {
-    abstract val itemId: ItemId
-}
+@Stable class FileListState(val items: Flow<PagingData<Item>>, val layout: Layout)
