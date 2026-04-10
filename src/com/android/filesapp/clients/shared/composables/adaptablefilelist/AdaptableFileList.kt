@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,10 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.android.filesapp.R
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnHeader
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnLayout
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnRow
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnRowData
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactRow
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactRowData
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
@@ -48,6 +53,7 @@ import kotlinx.coroutines.flow.map
  * AdaptableFileList renders a list of items based on the provided [FileListState]. It handles
  * paging and adapts to different row layouts depending on the data provided by the state.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AdaptableFileList(state: FileListState, modifier: Modifier = Modifier) {
     val lazyListState = rememberLazyListState()
@@ -99,6 +105,13 @@ fun AdaptableFileList(state: FileListState, modifier: Modifier = Modifier) {
 
             else -> {
                 LazyColumn(state = lazyListState, modifier = Modifier.fillMaxSize()) {
+                    val layout = state.layout
+                    if (layout is ColumnLayout) {
+                        stickyHeader(key = "column_layout_header") {
+                            ColumnHeader(onColumnHeaderClicked = layout.onColumnHeaderClicked)
+                        }
+                    }
+
                     items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id }) {
                         index ->
                         val item = pagingItems[index] ?: return@items
@@ -133,6 +146,13 @@ fun AdaptableFileList(state: FileListState, modifier: Modifier = Modifier) {
                         when (rowData) {
                             is CompactRowData -> {
                                 CompactRow(
+                                    rowData = rowData,
+                                    selectionState = itemSelectionState,
+                                    onIntent = { intent -> handleIntent(item, intent) },
+                                )
+                            }
+                            is ColumnRowData -> {
+                                ColumnRow(
                                     rowData = rowData,
                                     selectionState = itemSelectionState,
                                     onIntent = { intent -> handleIntent(item, intent) },
