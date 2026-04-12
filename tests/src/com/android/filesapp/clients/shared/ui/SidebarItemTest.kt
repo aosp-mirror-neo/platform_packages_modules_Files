@@ -30,7 +30,7 @@ import com.android.filesapp.clients.shared.composables.SidebarItem
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
-import com.android.filesapp.test.extensions.onNodeWithStringResId
+import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Rule

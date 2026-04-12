@@ -19,10 +19,8 @@ package com.android.filesapp.clients.plugins.recents.data
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.data.DocumentsProviderClient
 import com.android.filesapp.clients.shared.data.DocumentsProviderResults
-import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.ItemId
-import com.android.filesapp.shared.Root
+import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -45,29 +43,11 @@ class RecentsDataSourceTest {
     private val testDispatcher = StandardTestDispatcher()
     private val dataSource = RecentsDataSource(mockClient, testDispatcher)
 
-    private val placeholderRoot =
-        Root(
-            id = ItemId("test", "root", 0),
-            displayName = "Test Root",
-            totalBytes = 0,
-            availableBytes = 0,
-        )
-
-    private fun testFile(id: String) =
-        File(
-            id = ItemId("test", id, 0),
-            displayName = "file$id",
-            parent = placeholderRoot,
-            lastModifiedMs = 0,
-            mimeType = "text/plain",
-            size = 100,
-        )
-
     @Test
     fun items_emitsInitialItems() =
         runTest(testDispatcher) {
             val mockResults = mock<DocumentsProviderResults>()
-            val testItems = listOf(testFile("1"))
+            val testItems = listOf(createTestFile("1"))
             whenever(mockResults.createItems()).thenReturn(testItems)
             whenever(mockClient.queryMediaProviderFileRecents()).thenReturn(mockResults)
 
@@ -90,11 +70,11 @@ class RecentsDataSourceTest {
     fun items_reactsToProviderChanges() =
         runTest(testDispatcher) {
             val mockResults1 = mock<DocumentsProviderResults>()
-            val items1 = listOf(testFile("1"))
+            val items1 = listOf(createTestFile("1"))
             whenever(mockResults1.createItems()).thenReturn(items1)
 
             val mockResults2 = mock<DocumentsProviderResults>()
-            val items2 = listOf(testFile("2"))
+            val items2 = listOf(createTestFile("2"))
             whenever(mockResults2.createItems()).thenReturn(items2)
 
             // Return first results, then second results.

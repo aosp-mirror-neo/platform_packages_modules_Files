@@ -23,7 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.ItemId
-import com.android.filesapp.shared.Root
+import com.android.filesapp.tests.helpers.createTestRoot
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,13 +35,7 @@ class DocumentsProviderResultsImplTest {
 
     private val source = "test_source"
     private val userId = 0
-    private val placeholderRoot =
-        Root(
-            id = ItemId(source, "root", userId),
-            displayName = "Test Root",
-            totalBytes = 0,
-            availableBytes = 0,
-        )
+    private val placeholderRoot = createTestRoot(source = source, userId = userId)
 
     @Test
     fun createItems_mapsCorrectly() {

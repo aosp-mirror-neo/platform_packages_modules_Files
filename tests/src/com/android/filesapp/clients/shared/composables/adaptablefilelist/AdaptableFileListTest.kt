@@ -34,10 +34,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactLayout
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.SelectionImpl
-import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.ItemId
-import com.android.filesapp.shared.Root
+import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
@@ -51,19 +49,10 @@ class AdaptableFileListTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
-    private val placeholderRoot =
-        Root(
-            id = ItemId("test", "root", 0),
-            displayName = "Test Root",
-            totalBytes = 0,
-            availableBytes = 0,
-        )
-
     private val testFile =
-        File(
-            id = ItemId("source", "1", 0),
+        createTestFile(
+            id = "1",
             displayName = "test_file.txt",
-            parent = placeholderRoot,
             mimeType = "text/plain",
             size = 1024L,
             lastModifiedMs = 123456789L,

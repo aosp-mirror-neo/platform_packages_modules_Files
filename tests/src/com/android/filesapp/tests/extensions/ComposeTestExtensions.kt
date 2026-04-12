@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.test.extensions
+package com.android.filesapp.tests.extensions
 
 import android.content.Context
 import androidx.annotation.StringRes

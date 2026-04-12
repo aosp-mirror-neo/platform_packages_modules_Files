@@ -27,6 +27,7 @@ import com.android.filesapp.clients.plugins.roots.data.RootsDataSource
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.plugin.MultiSlot
+import com.android.filesapp.tests.helpers.createTestRootItem
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -98,12 +99,12 @@ class RootsPluginTest {
     @Test
     fun produceContent_isStable_whenDataIsIdentical() {
         // Initial load
-        updateRootsAndFlush(listOf(createRoot(title = "Documents")))
+        updateRootsAndFlush(listOf(createTestRootItem(title = "Documents")))
         val initialCount = compositionCount
         assertThat(initialCount).isEqualTo(1)
 
         // Emit new instances with identical data.
-        updateRootsAndFlush(listOf(createRoot(title = "Documents")))
+        updateRootsAndFlush(listOf(createTestRootItem(title = "Documents")))
 
         // The cache should prevent recomposition.
         assertThat(compositionCount).isEqualTo(initialCount)
@@ -111,11 +112,11 @@ class RootsPluginTest {
 
     @Test
     fun produceContent_recomposes_whenTitleIsRenamed() {
-        updateRootsAndFlush(listOf(createRoot(title = "Documents")))
+        updateRootsAndFlush(listOf(createTestRootItem(title = "Documents")))
         assertThat(compositionCount).isEqualTo(1)
 
         // Emit new instance with the same rootId but a different name.
-        updateRootsAndFlush(listOf(createRoot(title = "Updated Documents")))
+        updateRootsAndFlush(listOf(createTestRootItem(title = "Updated Documents")))
 
         // The cache should miss and cause a recomposition.
         assertThat(compositionCount).isEqualTo(2)
@@ -140,16 +141,6 @@ class RootsPluginTest {
         composeTestRule.mainClock.advanceTimeBy(300)
         composeTestRule.waitForIdle()
     }
-
-    private fun createRoot(title: String) =
-        RootItem(
-            authority = "com.android.providers.downloads",
-            rootId = "downloads",
-            title = title,
-            documentId = "downloads",
-            summary = null,
-            iconUri = null,
-        )
 
     private class FakeRootsDataSource(override val roots: MutableStateFlow<List<RootItem>>) :
         RootsDataSource(InstrumentationRegistry.getInstrumentation().targetContext)

@@ -17,31 +17,20 @@
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
-import com.android.filesapp.shared.Directory
-import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.ItemId
-import com.android.filesapp.shared.Root
+import com.android.filesapp.tests.helpers.createTestDirectory
+import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class CompactLayoutTest {
 
-    private val placeholderRoot =
-        Root(
-            id = ItemId("test", "root", 0),
-            displayName = "Test Root",
-            totalBytes = 0,
-            availableBytes = 0,
-        )
-
     @Test
     fun buildRowData_file_mapsCorrectly() {
         val file =
-            File(
-                id = ItemId("source", "1", 0),
+            createTestFile(
+                id = "1",
                 displayName = "file.png",
-                parent = placeholderRoot,
                 mimeType = "image/png",
                 size = 5000L,
                 lastModifiedMs = 987654321L,
@@ -59,13 +48,7 @@ class CompactLayoutTest {
 
     @Test
     fun buildRowData_directory_mapsCorrectly() {
-        val dir =
-            Directory(
-                id = ItemId("source", "2", 0),
-                displayName = "Photos",
-                parent = placeholderRoot,
-                lastModifiedMs = 123456789L,
-            )
+        val dir = createTestDirectory(id = "2", displayName = "Photos", lastModifiedMs = 123456789L)
         val layout = CompactLayout(onActivate = {})
 
         val rowData = layout.buildRowData(dir) as CompactRowData
@@ -81,10 +64,9 @@ class CompactLayoutTest {
     fun layout_onActivate_isTriggered() {
         var activatedItem: Item? = null
         val file =
-            File(
-                id = ItemId("source", "1", 0),
+            createTestFile(
+                id = "1",
                 displayName = "file.png",
-                parent = placeholderRoot,
                 mimeType = "image/png",
                 size = 5000L,
                 lastModifiedMs = 987654321L,

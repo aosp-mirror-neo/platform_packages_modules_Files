@@ -18,10 +18,8 @@ package com.android.filesapp.clients.plugins.selectiontitle
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.selection.SelectionImpl
-import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.ItemId
-import com.android.filesapp.shared.Root
+import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -32,24 +30,6 @@ import org.junit.runner.RunWith
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class SelectionTitleViewModelTest {
-
-    private val placeholderRoot =
-        Root(
-            id = ItemId("test", "root", 0),
-            displayName = "Test Root",
-            totalBytes = 0,
-            availableBytes = 0,
-        )
-
-    private fun testFile(id: String) =
-        File(
-            id = ItemId("test", id, 0),
-            displayName = "File $id",
-            parent = placeholderRoot,
-            mimeType = "text/plain",
-            size = 1024,
-            lastModifiedMs = 0L,
-        )
 
     @Test
     fun selectionCount_reflectsNoSelection() = runTest {
@@ -64,7 +44,7 @@ class SelectionTitleViewModelTest {
         val selection = SelectionImpl<Item>()
         val viewModel = SelectionTitleViewModel(selection)
 
-        selection.toggle(testFile("item1"))
+        selection.toggle(createTestFile("item1"))
 
         // We use first() to ensure the flow has emitted the update
         assertThat(viewModel.selectionCount.first { it == 1 }).isEqualTo(1)
@@ -75,8 +55,8 @@ class SelectionTitleViewModelTest {
         val selection = SelectionImpl<Item>()
         val viewModel = SelectionTitleViewModel(selection)
 
-        selection.toggle(testFile("item1"))
-        selection.toggle(testFile("item2"))
+        selection.toggle(createTestFile("item1"))
+        selection.toggle(createTestFile("item2"))
 
         assertThat(viewModel.selectionCount.first { it == 2 }).isEqualTo(2)
     }

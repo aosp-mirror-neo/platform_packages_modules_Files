@@ -29,12 +29,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.clients.shared.ui.LocalWindowSizeClass
 import com.android.filesapp.shared.Column
-import com.android.filesapp.shared.Directory
-import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.ItemId
-import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortDirection
+import com.android.filesapp.tests.helpers.createTestDirectory
+import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
 import java.time.Instant
@@ -51,26 +49,16 @@ class FilesListLayoutTest {
 
     private val fixedClock = Clock.fixed(Instant.EPOCH, ZoneId.of("UTC"))
 
-    private val placeholderRoot =
-        Root(
-            id = ItemId("test", "root", 0),
-            displayName = "Test Root",
-            totalBytes = 0,
-            availableBytes = 0,
-        )
-
     private val testItems =
         listOf(
-            Directory(
-                id = ItemId("mock_source", "1", 0),
+            createTestDirectory(
+                id = "1",
                 displayName = "Documents",
-                parent = placeholderRoot,
                 lastModifiedMs = System.currentTimeMillis(),
             ),
-            File(
-                id = ItemId("mock_source", "2", 0),
+            createTestFile(
+                id = "2",
                 displayName = "report.pdf",
-                parent = placeholderRoot,
                 mimeType = "application/pdf",
                 size = 1500 * 1024,
                 lastModifiedMs = System.currentTimeMillis() - 1000 * 60 * 60 * 24,

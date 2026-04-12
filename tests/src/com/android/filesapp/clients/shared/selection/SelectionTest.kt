@@ -20,11 +20,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.Capability
 import com.android.filesapp.shared.CapabilityMatch
 import com.android.filesapp.shared.Deletable
-import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
-import com.android.filesapp.shared.ItemId
-import com.android.filesapp.shared.Root
+import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -36,29 +34,10 @@ import org.mockito.kotlin.verify
 @RunWith(AndroidJUnit4::class)
 class SelectionTest {
 
-    private val placeholderRoot =
-        Root(
-            id = ItemId("test", "root", 0),
-            displayName = "Test Root",
-            totalBytes = 0,
-            availableBytes = 0,
-        )
-
-    private fun testItem(id: String, capabilities: ItemCapabilities = ItemCapabilities()) =
-        File(
-            id = ItemId("test", id, 0),
-            displayName = "item$id",
-            capabilities = capabilities,
-            parent = placeholderRoot,
-            lastModifiedMs = 0,
-            mimeType = "text/plain",
-            size = 100,
-        )
-
     @Test
     fun selection_toggle_works() = runTest {
         val selection = SelectionImpl<Item>()
-        val item1 = testItem("item1")
+        val item1 = createTestFile("item1")
         assertThat(selection.isSelected(item1)).isFalse()
         selection.toggle(item1)
         assertThat(selection.isSelected(item1)).isTrue()
@@ -69,8 +48,8 @@ class SelectionTest {
     @Test
     fun selection_toggle_active_works() = runTest {
         val selection = SelectionImpl<Item>()
-        val item1 = testItem("item1")
-        val item2 = testItem("item2")
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
 
         selection.toggle(item1, SelectionMode.Active)
         assertThat(selection.state.value.items).containsExactly(item1)
@@ -87,8 +66,8 @@ class SelectionTest {
     @Test
     fun selection_toggle_passive_works() = runTest {
         val selection = SelectionImpl<Item>()
-        val item1 = testItem("item1")
-        val item2 = testItem("item2")
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
 
         selection.toggle(item1, SelectionMode.Active)
         selection.toggle(item2, SelectionMode.Passive)
@@ -96,7 +75,7 @@ class SelectionTest {
         assertThat(selection.state.value.items).containsExactly(item2)
         assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Passive)
 
-        val item3 = testItem("item3")
+        val item3 = createTestFile("item3")
         selection.toggle(item3, SelectionMode.Passive)
         assertThat(selection.state.value.items).containsExactly(item3)
         assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Passive)
@@ -105,7 +84,7 @@ class SelectionTest {
     @Test
     fun selection_toggle_transitionPassiveToActive_onSameItem() = runTest {
         val selection = SelectionImpl<Item>()
-        val item1 = testItem("item1")
+        val item1 = createTestFile("item1")
 
         // Enter passive mode via a single click
         selection.toggle(item1, SelectionMode.Passive)
@@ -122,8 +101,8 @@ class SelectionTest {
     @Test
     fun selection_toggle_transitionPassiveToActive_onDifferentItem() = runTest {
         val selection = SelectionImpl<Item>()
-        val item1 = testItem("item1")
-        val item2 = testItem("item2")
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
 
         // Enter passive mode via a single click
         selection.toggle(item1, SelectionMode.Passive)
@@ -140,8 +119,8 @@ class SelectionTest {
     @Test
     fun selection_clear_works() = runTest {
         val selection = SelectionImpl<Item>()
-        val item1 = testItem("item1")
-        val item2 = testItem("item2")
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
         selection.toggle(item1)
         selection.toggle(item2)
         assertThat(selection.state.value.items).hasSize(2)
@@ -160,7 +139,7 @@ class SelectionTest {
     @Test
     fun match_reflectsMatch() = runTest {
         val deletable = Deletable {}
-        val item = testItem("1", capabilities = ItemCapabilities(deletable = deletable))
+        val item = createTestFile("1", capabilities = ItemCapabilities(deletable = deletable))
         val selection = SelectionImpl<Item>()
         val matchFlow = selection.match(Capability.DELETABLE)
 
@@ -173,8 +152,8 @@ class SelectionTest {
     @Test
     fun match_reflectsNoMatchWhenOneMissing() = runTest {
         val deletable = Deletable {}
-        val item1 = testItem("1", capabilities = ItemCapabilities(deletable = deletable))
-        val item2 = testItem("2", capabilities = ItemCapabilities(deletable = null))
+        val item1 = createTestFile("1", capabilities = ItemCapabilities(deletable = deletable))
+        val item2 = createTestFile("2", capabilities = ItemCapabilities(deletable = null))
         val selection = SelectionImpl<Item>()
         val matchFlow = selection.match(Capability.DELETABLE)
 
@@ -189,11 +168,11 @@ class SelectionTest {
         val handler1 = mock<Deletable>()
         val handler2 = mock<Deletable>()
 
-        val item1 = testItem("1", capabilities = ItemCapabilities(deletable = handler1))
-        val item2 = testItem("2", capabilities = ItemCapabilities(deletable = handler1))
-        val item3 = testItem("3", capabilities = ItemCapabilities(deletable = handler1))
-        val item4 = testItem("4", capabilities = ItemCapabilities(deletable = handler2))
-        val item5 = testItem("5", capabilities = ItemCapabilities(deletable = handler2))
+        val item1 = createTestFile("1", capabilities = ItemCapabilities(deletable = handler1))
+        val item2 = createTestFile("2", capabilities = ItemCapabilities(deletable = handler1))
+        val item3 = createTestFile("3", capabilities = ItemCapabilities(deletable = handler1))
+        val item4 = createTestFile("4", capabilities = ItemCapabilities(deletable = handler2))
+        val item5 = createTestFile("5", capabilities = ItemCapabilities(deletable = handler2))
 
         val selection = SelectionImpl<Item>()
         val matchFlow = selection.match(Capability.DELETABLE)

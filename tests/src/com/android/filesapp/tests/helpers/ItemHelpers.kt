@@ -1,0 +1,117 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.filesapp.tests.helpers
+
+import com.android.filesapp.clients.plugins.roots.data.RootItem
+import com.android.filesapp.shared.Container
+import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.File
+import com.android.filesapp.shared.ItemCapabilities
+import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
+
+// Shared root instance for testing
+val DEFAULT_TEST_ROOT =
+    Root(
+        id = ItemId("test", "root", 0),
+        displayName = "Test Root",
+        lastModifiedMs = 0L,
+        totalBytes = 1024L * 1024 * 100,
+        availableBytes = 1024L * 1024 * 50,
+    )
+
+// Creates a File with sensible defaults for testing
+fun createTestFile(
+    id: String = "1",
+    displayName: String = "test.txt",
+    lastModifiedMs: Long = 0L,
+    capabilities: ItemCapabilities = ItemCapabilities(),
+    parent: Container = DEFAULT_TEST_ROOT,
+    mimeType: String? = "text/plain",
+    size: Long = 1024L,
+    source: String = "test",
+    userId: Int = 0,
+) =
+    File(
+        id = ItemId(source, id, userId),
+        displayName = displayName,
+        lastModifiedMs = lastModifiedMs,
+        capabilities = capabilities,
+        parent = parent,
+        mimeType = mimeType,
+        size = size,
+    )
+
+// Creates a Directory with sensible defaults for testing
+fun createTestDirectory(
+    id: String = "2",
+    displayName: String = "Test Directory",
+    lastModifiedMs: Long = 0L,
+    capabilities: ItemCapabilities = ItemCapabilities(),
+    parent: Container = DEFAULT_TEST_ROOT,
+    source: String = "test",
+    userId: Int = 0,
+) =
+    Directory(
+        id = ItemId(source, id, userId),
+        displayName = displayName,
+        lastModifiedMs = lastModifiedMs,
+        capabilities = capabilities,
+        parent = parent,
+    )
+
+// Creates a Root with sensible defaults for testing
+fun createTestRoot(
+    id: String = "root",
+    displayName: String = "Test Root",
+    lastModifiedMs: Long = 0L,
+    capabilities: ItemCapabilities = ItemCapabilities(),
+    totalBytes: Long = 1024L * 1024 * 100,
+    availableBytes: Long = 1024L * 1024 * 50,
+    source: String = "test",
+    userId: Int = 0,
+) =
+    Root(
+        id = ItemId(source, id, userId),
+        displayName = displayName,
+        lastModifiedMs = lastModifiedMs,
+        capabilities = capabilities,
+        totalBytes = totalBytes,
+        availableBytes = availableBytes,
+    )
+
+// Creates a RootItem with sensible defaults for testing
+fun createTestRootItem(
+    authority: String = "com.android.providers.downloads",
+    rootId: String = "downloads",
+    title: String = "Test Root",
+    documentId: String = "downloads",
+    summary: String? = null,
+    iconUri: String? = null,
+    availableBytes: Long = -1,
+    flags: Int = 0,
+) =
+    RootItem(
+        authority = authority,
+        rootId = rootId,
+        title = title,
+        documentId = documentId,
+        summary = summary,
+        iconUri = iconUri,
+        availableBytes = availableBytes,
+        flags = flags,
+    )

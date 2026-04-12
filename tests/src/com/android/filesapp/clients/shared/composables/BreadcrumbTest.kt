@@ -22,10 +22,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.ItemId
-import com.android.filesapp.shared.Root
+import com.android.filesapp.tests.helpers.createTestDirectory
+import com.android.filesapp.tests.helpers.createTestRoot
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -36,23 +35,12 @@ class BreadcrumbTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
-    private val placeholderRoot =
-        Root(
-            id = ItemId("mock_source", "root", 0),
-            displayName = "Home",
-            totalBytes = 0,
-            availableBytes = 0,
-        )
+    private val placeholderRoot = createTestRoot(displayName = "Home")
 
     private val testItems =
         listOf(
             placeholderRoot,
-            Directory(
-                id = ItemId("mock_source", "folder1", 0),
-                displayName = "Documents",
-                parent = placeholderRoot,
-                lastModifiedMs = 0,
-            ),
+            createTestDirectory(id = "folder1", displayName = "Documents", parent = placeholderRoot),
         )
 
     @Test
