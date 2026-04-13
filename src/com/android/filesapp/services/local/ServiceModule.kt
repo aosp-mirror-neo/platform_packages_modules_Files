@@ -16,6 +16,8 @@
 
 package com.android.filesapp.services.local
 
+import com.android.filesapp.services.local.data.DataSourceProvider
+import com.android.filesapp.services.local.data.DefaultDataSourceProvider
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -39,6 +41,10 @@ abstract class ServiceModuleBindings {
     @Binds
     @ServiceScoped
     abstract fun bindObserverFactory(impl: DefaultObserverFactory): ObserverFactory
+
+    @Binds
+    @ServiceScoped
+    abstract fun bindDataSourceProvider(impl: DefaultDataSourceProvider): DataSourceProvider
 }
 
 @Module

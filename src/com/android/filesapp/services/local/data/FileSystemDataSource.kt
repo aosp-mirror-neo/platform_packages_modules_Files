@@ -16,14 +16,397 @@
 
 package com.android.filesapp.services.local.data
 
-import javax.inject.Singleton
-import javax.inject.Inject
+import android.content.Context
+import android.os.UserHandle
+import android.os.storage.StorageManager
+import android.provider.Settings
+import android.util.Log
+import android.webkit.MimeTypeMap
+import androidx.paging.InvalidatingPagingSourceFactory
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
+import com.android.filesapp.services.local.ObservationManager
+import com.android.filesapp.shared.Container
+import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.File
+import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemCapabilities
+import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Queryable
+import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.localservice.FlowResult
+import com.android.filesapp.shared.localservice.LoadingResponse
+import com.android.filesapp.shared.localservice.PagedQueryResult
+import java.io.File as JavaFile
+import java.nio.file.Files
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 
-/** FileSystemDataSource provides access to the local filesystem using java.io.File APIs. */
-@Singleton
-class FileSystemDataSource @Inject constructor() {
+/**
+ * FileSystemDataSource provides access to the local filesystem using standard java.io.File APIs.
+ *
+ * It is responsible for:
+ * 1. Discovering and surfacing storage volumes (Internal Storage, SD Cards, USB drives) as [Root]s.
+ * 2. Mapping physical [JavaFile] objects to the app's unified [Item] model.
+ * 3. Monitoring volume mounting changes to keep the root list up-to-date.
+ * 4. Providing paginated access to the contents of local directories.
+ *
+ * @param context The context for the UserHandle that this data source operates on. IMPORTANT: This
+ *   context object must be the correct context for the userHandle that is also passed in this
+ *   constructor, as this class does not internally re-create its context, and instances of this
+ *   class are intended to be bound to a specific userHandle.
+ * @param userHandle The user profile this data source operates under.
+ * @param authority The specific authority of the `DocumentsProvider` (e.g.,
+ *   "com.android.providers.downloads.documents").
+ * @param observationManager Manager for observing URI changes and dispatching updates.
+ * @param serviceScope A coroutine scope tied to the lifecycle of the service, used for long-running
+ *   observation jobs.
+ */
+class FileSystemDataSource(
+    private val context: Context,
+    private val userHandle: UserHandle,
+    private val observationManager: ObservationManager,
+    private val serviceScope: CoroutineScope,
+) : DataSource {
+
+    override val sourceName: String = SOURCE_NAME
+
     companion object {
-        const val SOURCE_NAME = "local"
+        /** The unique source identifier for the local filesystem backend. */
+        const val SOURCE_NAME = "com.android.filesapp.filesystemdatasource"
+        private const val TAG = "FileSystemDataSource"
     }
-    // TODO: Provide Filesystem
+
+    // Maps a directory path to the list of active Paging factories given to the UI
+    private val activeFactories =
+        ConcurrentHashMap<
+            String,
+            CopyOnWriteArrayList<InvalidatingPagingSourceFactory<Int, Item>>,
+        >()
+    // Maps a directory path to its active observation Job
+    private val activeJobs = ConcurrentHashMap<String, Job>()
+
+    // Cache of known roots for this data source's user.
+    @Volatile private var rootCache: List<Root>? = null
+
+    override fun observeRoots(userHandle: UserHandle): Flow<List<Root>> =
+        flow {
+                Log.d(TAG, "Initial load of volume roots.")
+                emit(getRoots())
+
+                observationManager
+                    .observeBroadcast(userHandle, ObservationManager.BroadcastType.VolumeChanges)
+                    .collect {
+                        Log.d(TAG, "Volume change detected, updating roots.")
+                        emit(getRoots())
+                    }
+            }
+            .conflate()
+
+    /**
+     * Queries the [StorageManager] for all currently mounted storage volumes and converts them into
+     * [Root] items.
+     */
+    private fun getRoots(): List<Root> {
+        val roots: List<Root> =
+            runCatching {
+                    val storageManager =
+                        requireNotNull(context.getSystemService(StorageManager::class.java))
+                    val volumes = storageManager.storageVolumes
+                    Log.d(TAG, "getRoots: found ${volumes.size} volumes")
+                    volumes.mapNotNull { volume ->
+                        val dir = volume.directory
+                        if (dir == null) {
+                            Log.w(
+                                TAG,
+                                "getRoots: volume ${volume.getDescription(context)} directory is null",
+                            )
+                            return@mapNotNull null
+                        }
+                        val rootId = ItemId(SOURCE_NAME, dir.absolutePath, userHandle.identifier)
+                        Log.d(
+                            TAG,
+                            "getRoots: Mapping volume ${volume.getDescription(context)} at ${dir.absolutePath}",
+                        )
+
+                        // Override the volume name to be the device name for the primary volume
+                        // only, otherwise use the volume description for this root.
+                        val displayName =
+                            if (volume.isPrimary() && volume.isEmulated()) {
+                                Settings.Global.getString(
+                                    context.contentResolver,
+                                    Settings.Global.DEVICE_NAME,
+                                )
+                            } else {
+                                volume.getDescription(context)
+                            }
+
+                        Root(
+                            id = rootId,
+                            displayName,
+                            lastModifiedMs = dir.lastModified(),
+                            totalBytes = dir.totalSpace,
+                            availableBytes = dir.usableSpace,
+                            capabilities = ItemCapabilities(queryable = FileSystemQueryable(dir)),
+                        )
+                    }
+                }
+                .getOrDefault(emptyList())
+
+        if (roots.isNotEmpty()) {
+            rootCache = roots
+        }
+        return roots
+    }
+
+    override fun resolveItem(userHandle: UserHandle, itemId: ItemId): FlowResult<Item> {
+        return flow {
+            emit(LoadingResponse.Loading(null))
+            val path = itemId.internalId
+            val initialItem = getItem(itemId)
+            if (initialItem != null) {
+                Log.d(TAG, "resolveItem: Initial item found: ${initialItem.displayName}")
+                emit(LoadingResponse.Success(initialItem))
+            } else {
+                Log.e(TAG, "resolveItem: Item not found: $path")
+                emit(LoadingResponse.Error(IllegalArgumentException("Item not found: $path")))
+                return@flow
+            }
+
+            Log.d(TAG, "resolveItem: Starting observation for $path")
+            observationManager.observeLocalFile(userHandle, itemId, path).collect {
+                Log.d(TAG, "resolveItem: Change detected for $path, refetching...")
+                val updatedItem = getItem(itemId)
+                if (updatedItem != null) {
+                    emit(LoadingResponse.Success(updatedItem))
+                } else {
+                    Log.e(TAG, "resolveItem: Updated item not found after change: $path")
+                    emit(
+                        LoadingResponse.Error(IllegalArgumentException("Item deleted or not found"))
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Attempts to resolve a specific [ItemId] into a physical [Item].
+     *
+     * @param itemId The identifier containing the source and the absolute file path.
+     * @return The resolved [Item], or null if the source is incorrect or the file doesn't exist.
+     */
+    internal fun getItem(itemId: ItemId): Item? {
+        if (itemId.source != SOURCE_NAME) return null
+        val javaFile = JavaFile(itemId.internalId)
+        if (!javaFile.exists()) {
+            Log.w(TAG, "getItem: File does not exist: ${itemId.internalId}")
+            return null
+        }
+        return fileToItem(javaFile)
+    }
+
+    /**
+     * Converts a standard [JavaFile] into the domain [Item] model (File, Directory, or Root).
+     *
+     * This method also reconstructs the parent hierarchy to ensure the [Item] has the correct
+     * context for navigation and breadcrumbs.
+     */
+    internal fun fileToItem(javaFile: JavaFile): Item {
+        val itemId = ItemId(SOURCE_NAME, javaFile.absolutePath, userHandle.identifier)
+
+        // Ensure roots are cached for this user
+        val knownRoots = rootCache ?: getRoots()
+
+        // Check if the file itself is a root
+        val currentRoot = knownRoots.find { it.id.internalId == javaFile.absolutePath }
+        if (currentRoot != null) {
+            return currentRoot
+        }
+
+        val parentFile = javaFile.parentFile
+        val parentContainer =
+            if (parentFile != null) {
+                // If the parent is the root directory of a volume, treat it as a Root item.
+                val parentRoot = knownRoots.find { it.id.internalId == parentFile.absolutePath }
+
+                if (parentRoot != null) {
+                    parentRoot
+                } else {
+                    // Recursively resolve the parent container
+                    fileToItem(parentFile) as Container
+                }
+            } else {
+                // Fallback root for the very top of the filesystem.
+                Root(
+                    ItemId(SOURCE_NAME, "/", userHandle.identifier),
+                    "/",
+                    0,
+                    ItemCapabilities(),
+                    0,
+                    0,
+                )
+            }
+
+        return if (javaFile.isDirectory) {
+            Directory(
+                id = itemId,
+                displayName = javaFile.name,
+                lastModifiedMs = javaFile.lastModified(),
+                parent = parentContainer,
+                capabilities = ItemCapabilities(queryable = FileSystemQueryable(javaFile)),
+            )
+        } else {
+            val extension = MimeTypeMap.getFileExtensionFromUrl(javaFile.absolutePath)
+            val mimeType =
+                MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase())
+            File(
+                id = itemId,
+                displayName = javaFile.name,
+                lastModifiedMs = javaFile.lastModified(),
+                parent = parentContainer,
+                mimeType = mimeType ?: "application/octet-stream",
+                size = javaFile.length(),
+                capabilities = ItemCapabilities(),
+            )
+        }
+    }
+
+    /**
+     * Implementation of [Queryable] for local directories.
+     *
+     * Creates a self-invalidating factory for the UI and binds the lifecycle of the directory
+     * observation to the provided UI CoroutineScope.
+     */
+    private inner class FileSystemQueryable(private val dir: JavaFile) : Queryable {
+
+        override suspend fun children(observeScope: CoroutineScope): PagedQueryResult {
+            val path = dir.absolutePath
+            val itemId = ItemId(SOURCE_NAME, path, userHandle.identifier)
+            Log.d(TAG, "FileSystemQueryable: children request for $path")
+
+            // Create the factory
+            val factory = InvalidatingPagingSourceFactory { FileSystemPagingSource(dir) }
+
+            // Register the factory as an active listener for this path
+            val listeners = activeFactories.getOrPut(path) { CopyOnWriteArrayList() }
+            listeners.add(factory)
+
+            // Start the backend observation job if it isn't already running
+            if (activeJobs[path]?.isActive != true) {
+                activeJobs[path] =
+                    serviceScope.launch {
+                        observationManager.observeLocalFile(userHandle, itemId, path).collect {
+                            // Observer has notified of a change. (There's no data here it's just an
+                            // empty [Unit].) All the paging sources that are tied to this path
+                            // need to now be invalidated so that they refetch the current data.
+                            Log.d(
+                                TAG,
+                                "FileSystemDataSource: Change detected for $path, pushing invalidation.",
+                            )
+                            // Push invalidation to all active UI components looking at this
+                            // directory
+                            activeFactories[path]?.forEach { it.invalidate() }
+                        }
+                    }
+            }
+
+            // Attach the lifecycle observer to the UI's scope, to ensure that the underlying
+            // observer
+            // is unsubscribed from when the coroutine is closed.
+            observeScope.coroutineContext.job.invokeOnCompletion {
+                Log.d(TAG, "FileSystemDataSource: UI scope cleared. Cleaning up watcher for $path")
+                listeners.remove(factory)
+
+                // If no UI components are looking at this directory anymore, tear down the watcher
+                // I.e. this is the last watcher currently being torn down.
+                if (listeners.isEmpty()) {
+                    activeFactories.remove(path)
+                    activeJobs.remove(path)?.cancel()
+                    Log.d(
+                        TAG,
+                        "FileSystemDataSource: No more observers for $path. Watcher cancelled.",
+                    )
+                }
+            }
+
+            return PagedQueryResult(pagingSourceFactory = factory)
+        }
+    }
+
+    /**
+     * A Paging 3 [PagingSource] that lists files in a local directory.
+     *
+     * This source uses [Files.newDirectoryStream] to lazily iterate over the directory contents.
+     * This avoids the OutOfMemoryError that would occur with [JavaFile.listFiles] on directories
+     * with a very large amount of items.
+     */
+    private inner class FileSystemPagingSource(private val dir: JavaFile) :
+        PagingSource<Int, Item>() {
+
+        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Item> {
+            val pageNumber = params.key ?: 0
+            val loadSize = params.loadSize
+            val startOffset = pageNumber * loadSize
+            Log.d(
+                TAG,
+                "FileSystemPagingSource: load request for ${dir.absolutePath}, page=$pageNumber, size=$loadSize",
+            )
+
+            val pageFiles = mutableListOf<JavaFile>()
+            var hasMore = false
+
+            // TODO: This is a reasonable attempt at preventing OOM errors by streaming and only
+            // loading in files that are expected to be in the current page. HOWEVER; there's no
+            // ordering stability guarantee for these underlying filesystem, and so while this
+            // approach seems to work it may in fact actually be a bit problematic, and this should
+            // be improved to make it more robust / tolerant of unstable ordering in the filesystem
+            // underneath this class.
+            //
+            // That being said, at least gigantic directories won't cause the application to crash,
+            // though the loads will still be quite slow on large directories as this is O(N) over
+            // the (loadSize * pageNumber), Since we have to advance the iterator to the correct
+            // position linerally before generating results.
+            try {
+                Files.newDirectoryStream(dir.toPath()).use { stream ->
+                    val iterator = stream.iterator()
+
+                    // Skip items up to the current offset
+                    var skipped = 0
+                    while (iterator.hasNext() && skipped < startOffset) {
+                        iterator.next()
+                        skipped++
+                    }
+
+                    // Collect items for the current page
+                    while (iterator.hasNext() && pageFiles.size < loadSize) {
+                        pageFiles.add(iterator.next().toFile())
+                    }
+
+                    // Check if there are more items for the next page
+                    hasMore = iterator.hasNext()
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error listing files in ${dir.absolutePath}", e)
+                return LoadResult.Error(e)
+            }
+
+            Log.d(TAG, "FileSystemPagingSource: returning page with ${pageFiles.size} items")
+            val items = pageFiles.map { fileToItem(it) }
+
+            return LoadResult.Page(
+                data = items,
+                prevKey = if (pageNumber > 0) pageNumber - 1 else null,
+                nextKey = if (hasMore) pageNumber + 1 else null,
+            )
+        }
+
+        override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
+    }
 }
