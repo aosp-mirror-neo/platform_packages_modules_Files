@@ -63,7 +63,7 @@ class RouteTest {
         assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(Route.Home)
 
         // navigate to Directory
-        val dirRoute = Route.Directory("auth", "root", "doc")
+        val dirRoute = Route.Directory("auth", "root", 0)
         composeTestRule.runOnUiThread { navController.navigate(dirRoute) }
         composeTestRule.waitForIdle()
         assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(dirRoute)
@@ -102,16 +102,16 @@ class RouteTest {
 
     @Test
     fun testMatchesSelectedRoute_directory_matchesAuthorityAndRootId() {
-        val route1 = Route.Directory("auth", "root1", "doc1")
-        val route2 = Route.Directory("auth", "root1", "doc2")
+        val route1 = Route.Directory("auth", "root1", 0)
+        val route2 = Route.Directory("auth", "root1", 1)
 
         assertThat(route1.matchesSelectedRoute(route2)).isTrue()
     }
 
     @Test
     fun testMatchesSelectedRoute_directory_differentRootId_doesNotMatch() {
-        val route1 = Route.Directory("auth", "root1", "doc1")
-        val route2 = Route.Directory("auth", "root2", "doc1")
+        val route1 = Route.Directory("auth", "root1", 0)
+        val route2 = Route.Directory("auth", "root2", 0)
 
         assertThat(route1.matchesSelectedRoute(route2)).isFalse()
     }

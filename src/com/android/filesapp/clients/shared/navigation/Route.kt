@@ -20,6 +20,7 @@ import android.util.Log
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
+import com.android.filesapp.shared.ItemId
 import kotlinx.serialization.Serializable
 
 private const val TAG = "Route"
@@ -46,12 +47,15 @@ sealed interface Route {
     @Serializable data object Recents : Route
 
     @Serializable
-    data class Directory(val authority: String, val rootId: String, val documentId: String) :
-        Route {
+    data class Directory(val source: String, val internalId: String, val userId: Int) : Route {
+        /** Reconstructs an [ItemId] from the flattened route fields. */
+        val itemId: ItemId
+            get() = ItemId(source, internalId, userId)
+
         override fun matchesSelectedRoute(selectedRoute: Route?): Boolean {
             if (selectedRoute !is Directory) return false
-            // Match on authority and rootId, ignore documentId
-            return authority == selectedRoute.authority && rootId == selectedRoute.rootId
+            // Match on source and internalId (ignore userId for selection matching)
+            return source == selectedRoute.source && internalId == selectedRoute.internalId
         }
     }
 

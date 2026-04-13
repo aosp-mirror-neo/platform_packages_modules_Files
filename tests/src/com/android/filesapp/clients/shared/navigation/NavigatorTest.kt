@@ -66,7 +66,7 @@ class NavigatorTest {
         assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
 
         // Navigate using Navigator
-        val dirRoute = Route.Directory("auth", "root", "0")
+        val dirRoute = Route.Directory("auth", "root", 0)
         composeTestRule.runOnUiThread { navigator.navigate(dirRoute) }
         composeTestRule.waitForIdle()
 
