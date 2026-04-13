@@ -31,12 +31,18 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.paging.PagingData
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.R
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnLayout
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactLayout
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.SelectionImpl
+import com.android.filesapp.clients.shared.ui.LocalClock
+import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Item
+import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
+import java.time.Clock
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +54,8 @@ import org.mockito.kotlin.verify
 class AdaptableFileListTest {
 
     @get:Rule val composeTestRule = createComposeRule()
+
+    private val fixedClock = Clock.systemDefaultZone()
 
     private val testFile =
         createTestFile(
@@ -165,5 +173,31 @@ class AdaptableFileListTest {
         node.performKeyInput { pressKey(Key.Enter) }
 
         verify(onActivate).invoke(testFile)
+    }
+
+    @Test
+    fun columnLayout_rendersHeaderAndRows() {
+        val onColumnHeaderClicked: (Column) -> Unit = mock()
+        val layout = ColumnLayout(onColumnHeaderClicked = onColumnHeaderClicked)
+        val state =
+            FileListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
+        val selection = SelectionImpl<Item>()
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalSelection provides selection,
+                LocalClock provides fixedClock,
+            ) {
+                AdaptableFileList(state = state)
+            }
+        }
+
+        // Verify header is present
+        composeTestRule.onNodeWithStringResId(R.string.column_name).assertExists()
+        composeTestRule.onNodeWithStringResId(R.string.column_name).performTouchInput { click() }
+        verify(onColumnHeaderClicked).invoke(Column.NAME)
+
+        // Verify row is present
+        composeTestRule.onNodeWithText("test_file.txt").assertExists()
     }
 }
