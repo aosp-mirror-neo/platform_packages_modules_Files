@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
+package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
@@ -25,8 +25,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.RowSelectionState
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction.RowIntent
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.shared.ItemId
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule

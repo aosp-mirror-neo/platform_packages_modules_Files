@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist
+package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.Key
@@ -31,7 +31,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.paging.PagingData
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact.CompactLayout
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactLayout
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.SelectionImpl
 import com.android.filesapp.shared.File
@@ -47,7 +47,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
-class AdaptibleFileListTest {
+class AdaptableFileListTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
@@ -79,7 +79,7 @@ class AdaptibleFileListTest {
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalSelection provides selection) {
-                AdaptibleFileList(state = state)
+                AdaptableFileList(state = state)
             }
         }
 
@@ -99,7 +99,7 @@ class AdaptibleFileListTest {
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalSelection provides selection) {
-                AdaptibleFileList(state = state)
+                AdaptableFileList(state = state)
             }
         }
 
@@ -120,7 +120,7 @@ class AdaptibleFileListTest {
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalSelection provides selection) {
-                AdaptibleFileList(state = state)
+                AdaptableFileList(state = state)
             }
         }
 
@@ -146,7 +146,7 @@ class AdaptibleFileListTest {
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalSelection provides selection) {
-                AdaptibleFileList(state = state)
+                AdaptableFileList(state = state)
             }
         }
 
@@ -166,7 +166,7 @@ class AdaptibleFileListTest {
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalSelection provides selection) {
-                AdaptibleFileList(state = state)
+                AdaptableFileList(state = state)
             }
         }
 

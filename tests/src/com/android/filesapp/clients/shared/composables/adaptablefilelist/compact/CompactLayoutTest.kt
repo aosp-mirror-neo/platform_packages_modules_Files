@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
+package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import com.android.filesapp.shared.Directory

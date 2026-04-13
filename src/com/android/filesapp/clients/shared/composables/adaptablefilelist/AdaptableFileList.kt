@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist
+package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,9 +35,9 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.android.filesapp.R
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact.CompactRow
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact.CompactRowData
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.interaction.RowIntent
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactRow
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactRowData
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.SelectionMode
 import com.android.filesapp.shared.Item
@@ -45,11 +45,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
- * AdaptibleFileList renders a list of items based on the provided [FileListState]. It handles
+ * AdaptableFileList renders a list of items based on the provided [FileListState]. It handles
  * paging and adapts to different row layouts depending on the data provided by the state.
  */
 @Composable
-fun AdaptibleFileList(state: FileListState, modifier: Modifier = Modifier) {
+fun AdaptableFileList(state: FileListState, modifier: Modifier = Modifier) {
     val lazyListState = rememberLazyListState()
     val selection = LocalSelection.current
     val pagingItems = remember(state.items) { state.items }.collectAsLazyPagingItems()

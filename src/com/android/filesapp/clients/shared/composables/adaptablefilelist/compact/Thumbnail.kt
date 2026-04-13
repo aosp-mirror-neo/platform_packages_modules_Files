@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
+package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import androidx.annotation.DrawableRes
@@ -33,7 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.RowSelectionState
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.glide.MimeType
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage

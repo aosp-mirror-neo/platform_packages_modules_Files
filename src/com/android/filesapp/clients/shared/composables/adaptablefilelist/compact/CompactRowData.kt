@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
+package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout.RowData
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.RowData
 import com.android.filesapp.shared.ItemId
 
 /**

@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist.compact
+package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout.Layout
-import com.android.filesapp.clients.shared.composables.adaptiblefilelist.layout.RowData
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.RowData
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptiblefilelist
+package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
 /**
  * Defines the selection rendering state for a single row in the file list.
