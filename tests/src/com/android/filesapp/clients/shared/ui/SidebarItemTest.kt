@@ -36,6 +36,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -86,7 +88,7 @@ class SidebarItemTest {
         composeTestRule.onNodeWithStringResId(testLabelRes).performClick()
         composeTestRule.waitForIdle()
 
-        verify(navigator).navigate(route = testRoute)
+        verify(navigator).navigate(eq(testRoute), any())
     }
 
     @Test
