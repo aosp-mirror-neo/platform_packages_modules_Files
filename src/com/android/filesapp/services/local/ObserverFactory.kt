@@ -16,12 +16,17 @@
 
 package com.android.filesapp.services.local
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.FileObserver
 import android.os.Handler
 import android.os.Looper
+import android.os.UserHandle
+import com.android.filesapp.shared.extensions.runInUserContext
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -62,12 +67,27 @@ interface ObserverFactory {
     /**
      * Creates an [ObserverHandle] that monitors a content URI for changes.
      *
+     * @param userHandle The [UserHandle] identifying the user.
      * @param uri The [Uri] to monitor.
      * @param onEvent A callback invoked whenever the content resolver notifies of a change to the
      *   specified URI or its descendants.
      * @return An [ObserverHandle] that can be used to start and stop the observation.
      */
-    fun createContentObserver(uri: Uri, onEvent: () -> Unit): ObserverHandle
+    fun createContentObserver(userHandle: UserHandle, uri: Uri, onEvent: () -> Unit): ObserverHandle
+
+    /**
+     * Creates an [ObserverHandle] that monitors system broadcasts.
+     *
+     * @param userHandle The [UserHandle] identifying the user.
+     * @param filter The [IntentFilter] specifying which broadcasts to receive.
+     * @param onEvent A callback invoked whenever a matching broadcast is received.
+     * @return An [ObserverHandle] that can be used to start and stop the observation.
+     */
+    fun createBroadcastObserver(
+        userHandle: UserHandle,
+        filter: IntentFilter,
+        onEvent: () -> Unit,
+    ): ObserverHandle
 }
 
 /**
@@ -111,7 +131,11 @@ constructor(@param:ApplicationContext private val context: Context) : ObserverFa
         }
     }
 
-    override fun createContentObserver(uri: Uri, onEvent: () -> Unit): ObserverHandle {
+    override fun createContentObserver(
+        userHandle: UserHandle,
+        uri: Uri,
+        onEvent: () -> Unit,
+    ): ObserverHandle {
         val observer =
             object : ContentObserver(Handler(Looper.getMainLooper())) {
                 override fun onChange(selfChange: Boolean) {
@@ -119,13 +143,54 @@ constructor(@param:ApplicationContext private val context: Context) : ObserverFa
                 }
             }
 
+        // We must unregister using the exact same Context instance that was used for registration.
+        // runInUserContext creates a new Context wrapper on every call, so we cache it here
+        // for the duration of the observation lifecycle.
+        var cachedUserContext: Context? = null
+
         return object : ObserverHandle {
             override fun start() {
-                context.contentResolver.registerContentObserver(uri, true, observer)
+                context.runInUserContext(userHandle) { userCtx ->
+                    cachedUserContext = userCtx
+                    userCtx.contentResolver.registerContentObserver(uri, true, observer)
+                }
             }
 
             override fun stop() {
-                context.contentResolver.unregisterContentObserver(observer)
+                cachedUserContext?.contentResolver?.unregisterContentObserver(observer)
+                cachedUserContext = null
+            }
+        }
+    }
+
+    override fun createBroadcastObserver(
+        userHandle: UserHandle,
+        filter: IntentFilter,
+        onEvent: () -> Unit,
+    ): ObserverHandle {
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    onEvent()
+                }
+            }
+
+        // We must unregister using the exact same Context instance that was used for registration.
+        // runInUserContext creates a new Context wrapper on every call, so we cache it here
+        // for the duration of the observation lifecycle.
+        var cachedUserContext: Context? = null
+
+        return object : ObserverHandle {
+            override fun start() {
+                context.runInUserContext(userHandle) { userCtx ->
+                    cachedUserContext = userCtx
+                    userCtx.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                }
+            }
+
+            override fun stop() {
+                cachedUserContext?.unregisterReceiver(receiver)
+                cachedUserContext = null
             }
         }
     }

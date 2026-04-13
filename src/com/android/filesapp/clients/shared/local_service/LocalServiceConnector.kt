@@ -33,26 +33,27 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * A singleton connector that manages the binding lifecycle of the [LocalService] implementation.
  *
- * This allows ViewModels and other backend-facing components to observe the active
- * [LocalService] instance, which is dynamically resolved via the Android Manifest.
+ * This allows ViewModels and other backend-facing components to observe the active [LocalService]
+ * instance, which is dynamically resolved via the Android Manifest.
  */
 @Singleton
-class LocalServiceConnector @Inject constructor(
-    @param:ApplicationContext private val context: Context
-) {
+class LocalServiceConnector
+@Inject
+constructor(@param:ApplicationContext private val context: Context) {
     private val _service = MutableStateFlow<LocalService?>(null)
     /** Emits the currently active [LocalService] or null if the service is not connected. */
     val service: StateFlow<LocalService?> = _service.asStateFlow()
 
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            _service.value = (binder as? LocalServiceBinder)?.getService()
-        }
+    private val connection =
+        object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                _service.value = (binder as? LocalServiceBinder)?.getService()
+            }
 
-        override fun onServiceDisconnected(name: ComponentName?) {
-            _service.value = null
+            override fun onServiceDisconnected(name: ComponentName?) {
+                _service.value = null
+            }
         }
-    }
 
     /** Binds to the [LocalService] based on the defined Intent action. */
     fun bind() {

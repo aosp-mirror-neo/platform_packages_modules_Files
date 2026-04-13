@@ -16,9 +16,12 @@
 
 package com.android.filesapp.services.local
 
+import android.content.Intent
+import android.content.IntentFilter
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.FileObserver
+import android.os.UserHandle
 import com.android.filesapp.shared.ItemId
 import dagger.hilt.android.scopes.ServiceScoped
 import java.util.concurrent.ConcurrentHashMap
@@ -34,9 +37,9 @@ import kotlinx.coroutines.flow.shareIn
  * Manages low-level Android observers for different data sources, ensuring they are ref-counted and
  * memory-efficient.
  *
- * This manager provides a unified [Flow] interface for monitoring changes to specific [ItemId]s. It
- * uses [callbackFlow] combined with [.shareIn(started = SharingStarted.WhileSubscribed())] to
- * handle:
+ * This manager provides a unified [Flow] interface for monitoring changes to specific items or
+ * system events. It uses [callbackFlow] combined with
+ * [.shareIn(started = SharingStarted.WhileSubscribed())] to handle:
  * 1. **Lazy Creation**: Observers are only created when the first UI client subscribes.
  * 2. **Automatic Teardown**: Observers are stopped and removed when the last client disconnects.
  * 3. **Service Lifecycle**: The [serviceScope] ensures that all active observers are cancelled when
@@ -55,13 +58,42 @@ constructor(
         private val OBSERVER_TIMEOUT = 5000L
     }
 
+    /** Registry of supported system broadcast events. */
+    sealed interface BroadcastType {
+        val key: String
+
+        fun toFilter(): IntentFilter
+
+        object VolumeChanges : BroadcastType {
+            override val key = "VolumeChanges"
+
+            override fun toFilter() =
+                IntentFilter().apply {
+                    addAction(Intent.ACTION_MEDIA_MOUNTED)
+                    addAction(Intent.ACTION_MEDIA_UNMOUNTED)
+                    addAction(Intent.ACTION_MEDIA_EJECT)
+                    addAction(Intent.ACTION_MEDIA_REMOVED)
+                    addAction(Intent.ACTION_MEDIA_BAD_REMOVAL)
+                    addDataScheme("file")
+                }
+        }
+    }
+
+    private sealed interface ObservationKey {
+        data class File(val path: String) : ObservationKey
+
+        data class Content(val uri: Uri) : ObservationKey
+
+        data class Broadcast(val type: BroadcastType) : ObservationKey
+    }
+
     /**
-     * Tracks the active observers keyed by [ItemId]. A single "hot" observation flow exists per
-     * ItemId, and that is shared across all consumers. The flow is torn down and removed after the
-     * last observer stops collection, and a short timeout (see: [OBSERVER_TIMEOUT]) to prevent
-     * thrashing observers on the system if a user is navigating quickly around the application.
+     * Tracks the active observers. A single "hot" observation flow exists per key, and that is
+     * shared across all consumers. The flow is torn down and removed after the last observer stops
+     * collection, and a short timeout (see: [OBSERVER_TIMEOUT]) to prevent thrashing observers on
+     * the system if a user is navigating quickly around the application.
      */
-    private val activeObservers = ConcurrentHashMap<ItemId, Flow<Unit>>()
+    private val activeObservers = ConcurrentHashMap<ObservationKey, Flow<Unit>>()
 
     /**
      * Observes changes to a local file path using the Linux inotify-based [FileObserver].
@@ -70,18 +102,20 @@ constructor(
      * events are low-level, this method maps them to a simple [Unit] signal that clients can use to
      * trigger a re-query of the data source.
      *
+     * @param userHandle The [UserHandle] identifying the user.
      * @param itemId The unique identifier for the item.
      * @param path The absolute path to the file on the local filesystem.
      * @return A [Flow] that emits [Unit] whenever a relevant file system event occurs.
      */
-    fun observeLocalFile(itemId: ItemId, path: String): Flow<Unit> {
-        return activeObservers.getOrPut(itemId) {
+    fun observeLocalFile(userHandle: UserHandle, itemId: ItemId, path: String): Flow<Unit> {
+        val key = ObservationKey.File(path)
+        return activeObservers.getOrPut(key) {
             callbackFlow {
                     val observer = observerFactory.createFileObserver(path) { trySend(Unit) }
                     observer.start()
                     awaitClose {
                         observer.stop()
-                        activeObservers.remove(itemId)
+                        activeObservers.remove(key)
                     }
                 }
                 .shareIn(
@@ -99,22 +133,53 @@ constructor(
      * observer, it provides a simple [Unit] signal whenever the underlying content URI notifies of
      * a change.
      *
-     * Multiple calls with the same [itemId] will return the same shared [Flow] instance. The
+     * Multiple calls with the same [uri] will return the same shared [Flow] instance. The
      * underlying [ContentObserver] is lazily registered upon the first subscription.
      *
-     * @param itemId The unique identifier for the item. Used as the caching key.
+     * @param userHandle The [UserHandle] identifying the user.
      * @param uri The content URI to observe.
      * @return A shared [Flow] that emits [Unit] lazily whenever a content change notification is
      *   received.
      */
-    fun observeContentUri(itemId: ItemId, uri: Uri): Flow<Unit> {
-        return activeObservers.getOrPut(itemId) {
+    fun observeContentUri(userHandle: UserHandle, uri: Uri): Flow<Unit> {
+        val key = ObservationKey.Content(uri)
+        return activeObservers.getOrPut(key) {
             callbackFlow {
-                    val observer = observerFactory.createContentObserver(uri) { trySend(Unit) }
+                    val observer =
+                        observerFactory.createContentObserver(userHandle, uri) { trySend(Unit) }
                     observer.start()
                     awaitClose {
                         observer.stop()
-                        activeObservers.remove(itemId)
+                        activeObservers.remove(key)
+                    }
+                }
+                .shareIn(
+                    scope = serviceScope,
+                    started = SharingStarted.WhileSubscribed(stopTimeoutMillis = OBSERVER_TIMEOUT),
+                    replay = 0,
+                )
+        }
+    }
+
+    /**
+     * Observes system broadcasts using a shared flow.
+     *
+     * @param userHandle The [UserHandle] identifying the user.
+     * @param type The [BroadcastType] identifying the broadcast.
+     * @return A shared [Flow] that emits a [Unit] signal whenever the broadcast is received.
+     */
+    fun observeBroadcast(userHandle: UserHandle, type: BroadcastType): Flow<Unit> {
+        val key = ObservationKey.Broadcast(type)
+        return activeObservers.getOrPut(key) {
+            callbackFlow {
+                    val observer =
+                        observerFactory.createBroadcastObserver(userHandle, type.toFilter()) {
+                            trySend(Unit)
+                        }
+                    observer.start()
+                    awaitClose {
+                        observer.stop()
+                        activeObservers.remove(key)
                     }
                 }
                 .shareIn(
