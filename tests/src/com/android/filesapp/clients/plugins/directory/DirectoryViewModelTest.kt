@@ -17,12 +17,16 @@
 package com.android.filesapp.clients.plugins.directory
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.SortDirection
 import com.android.filesapp.shared.ViewMode
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -32,16 +36,24 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class DirectoryViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val navigator = mock<Navigator>()
+    private val localServiceConnector = mock<LocalServiceConnector>()
+    private val currentRoute = MutableStateFlow<Route?>(null)
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        whenever(navigator.currentRoute).doReturn(currentRoute)
+        whenever(localServiceConnector.service).doReturn(MutableStateFlow(null))
     }
 
     @After
@@ -49,30 +61,11 @@ class DirectoryViewModelTest {
         Dispatchers.resetMain()
     }
 
-    @Test
-    fun items_areLoaded() = runTest {
-        val viewModel = DirectoryViewModel()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.uiState.collect {}
-        }
-
-        val uiState = viewModel.uiState.value
-
-        assertThat(uiState.items).hasSize(6)
-        assertThat(uiState.items.map { it.displayName })
-            .containsExactly(
-                "Documents",
-                "Pictures",
-                "Music",
-                "vacation.jpg",
-                "report.pdf",
-                "song.mp3",
-            )
-    }
+    private fun createViewModel() = DirectoryViewModel(navigator, localServiceConnector)
 
     @Test
     fun updateSort_togglesDirection() = runTest {
-        val viewModel = DirectoryViewModel()
+        val viewModel = createViewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }
@@ -89,7 +82,7 @@ class DirectoryViewModelTest {
 
     @Test
     fun updateSort_changesColumn() = runTest {
-        val viewModel = DirectoryViewModel()
+        val viewModel = createViewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }
@@ -105,7 +98,7 @@ class DirectoryViewModelTest {
 
     @Test
     fun updateViewMode_switchesMode() = runTest {
-        val viewModel = DirectoryViewModel()
+        val viewModel = createViewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }

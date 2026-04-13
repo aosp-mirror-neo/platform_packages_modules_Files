@@ -22,10 +22,18 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.composables.Breadcrumb
+import com.android.filesapp.clients.shared.navigation.LocalNavigator
+import com.android.filesapp.clients.shared.navigation.Route
 
 /** DirectoryBreadcrumb connects the state from [DirectoryViewModel] to [Breadcrumb] composable. */
 @Composable
 fun DirectoryBreadcrumb(viewModel: DirectoryViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    Breadcrumb(items = uiState.breadcrumbItems, onItemClick = { /* Handle click */ })
+    val navigator = LocalNavigator.current
+    Breadcrumb(
+        items = uiState.breadcrumbItems,
+        onItemClick = { item ->
+            navigator.navigate(Route.Directory(item.id.source, item.id.internalId, item.id.userId))
+        },
+    )
 }

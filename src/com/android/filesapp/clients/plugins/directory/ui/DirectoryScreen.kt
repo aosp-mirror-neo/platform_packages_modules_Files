@@ -21,29 +21,14 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
-import com.android.filesapp.clients.shared.composables.FilesGridLayout
-import com.android.filesapp.clients.shared.composables.FilesListLayout
-import com.android.filesapp.shared.ViewMode
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
 
 /**
- * DirectoryScreen renders files and directories. Depending on the [ViewMode], it uses
- * [FilesListLayout] or [FilesGridLayout] to display the files. [DirectoryViewModel] is responsible
- * for loading [Item]s to be displayed and syncing [ViewMode] state between [DirectoryScreen] and
- * [ViewModeAction].
+ * DirectoryScreen renders files and directories using the [AdaptableFileList]. [DirectoryViewModel]
+ * is responsible for loading the items to be displayed.
  */
 @Composable
 fun DirectoryScreen(viewModel: DirectoryViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    if (uiState.viewMode == ViewMode.Grid) {
-        FilesGridLayout(items = uiState.items, onItemClick = { /* Handle click */ })
-    } else {
-        FilesListLayout(
-            items = uiState.items,
-            onItemClick = { /* Handle click */ },
-            sortColumn = uiState.sortColumn,
-            sortDirection = uiState.sortDirection,
-            onHeaderClicked = viewModel::updateSort,
-        )
-    }
+    AdaptableFileList(state = uiState.fileListState)
 }

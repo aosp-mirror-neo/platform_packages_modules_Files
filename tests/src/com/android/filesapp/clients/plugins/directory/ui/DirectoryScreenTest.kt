@@ -24,14 +24,34 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
+import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.navigation.LocalNavigator
+import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.selection.LocalSelection
+import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.clients.shared.selection.SelectionState
 import com.android.filesapp.clients.shared.ui.LocalWindowSizeClass
+import com.android.filesapp.services.local.fake.FakeFileConfig
+import com.android.filesapp.services.local.fake.FakeLocalService
+import com.android.filesapp.services.local.fake.InMemoryDocumentsProvider
+import com.android.filesapp.services.local.fake.InMemoryFileSystem
+import com.android.filesapp.services.local.fake.StaticDirectoryConfig
+import com.android.filesapp.shared.Item
 import com.android.filesapp.tests.HiltTestActivity
+import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
@@ -42,8 +62,41 @@ class DirectoryScreenTest {
     @get:Rule(order = 1)
     val composeTestRule = createAndroidComposeRule(activityClass = HiltTestActivity::class.java)
 
+    private val navigator = mock<Navigator>()
+    private val localServiceConnector = mock<LocalServiceConnector>()
+    private val selection = mock<Selection<Item>>()
+
+    // Bind a real ViewModel since we want to test the integration
+    @BindValue lateinit var viewModel: DirectoryViewModel
+
     @Before
     fun setup() {
+        val fileSystem =
+            InMemoryFileSystem(
+                listOf(
+                    StaticDirectoryConfig(
+                        "Home",
+                        listOf(
+                            StaticDirectoryConfig("Documents", emptyList()),
+                            StaticDirectoryConfig("Pictures", emptyList()),
+                            StaticDirectoryConfig("Music", emptyList()),
+                            FakeFileConfig("vacation.jpg", "image/jpeg", 1024 * 500),
+                            FakeFileConfig("profile.png", "image/png", 1024 * 500),
+                        ),
+                    )
+                )
+            )
+        val docsProvider = InMemoryDocumentsProvider(emptyList())
+        val fakeLocalService = FakeLocalService(fileSystem, docsProvider, simulatedLatencyMs = 0L)
+
+        val mockSelectionState = MutableStateFlow(SelectionState<Item>())
+        whenever(selection.state).thenReturn(mockSelectionState)
+        whenever(navigator.currentRoute)
+            .doReturn(MutableStateFlow<Route?>(Route.Directory("in_memory_fs", "Home", 0)))
+        whenever(localServiceConnector.service).doReturn(MutableStateFlow(fakeLocalService))
+        whenever(selection.isSelected(any())).thenReturn(false)
+
+        viewModel = DirectoryViewModel(navigator, localServiceConnector)
         hiltRule.inject()
     }
 
@@ -53,7 +106,9 @@ class DirectoryScreenTest {
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp))
+                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalNavigator provides navigator,
+                LocalSelection provides selection,
             ) {
                 DirectoryScreen()
             }
@@ -65,7 +120,6 @@ class DirectoryScreenTest {
         composeTestRule.onNodeWithText("Pictures").assertExists()
         composeTestRule.onNodeWithText("Music").assertExists()
         composeTestRule.onNodeWithText("vacation.jpg").assertExists()
-        composeTestRule.onNodeWithText("report.pdf").assertExists()
-        composeTestRule.onNodeWithText("song.mp3").assertExists()
+        composeTestRule.onNodeWithText("profile.png").assertExists()
     }
 }
