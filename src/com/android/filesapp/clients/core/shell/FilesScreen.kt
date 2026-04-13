@@ -54,7 +54,7 @@ import kotlinx.coroutines.flow.map
 fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
     val navController = rememberNavController()
     Navigator.bindNavigator(navController, navigator)
-    val startDestination = Route.Home
+    val startDestination = Route.Recents
 
     val clock = Clock.systemDefaultZone()
     val currentRoute = navigator.currentRoute.collectAsStateWithLifecycle()
