@@ -16,7 +16,6 @@
 
 package com.android.filesapp.tests.helpers
 
-import com.android.filesapp.clients.plugins.roots.data.RootItem
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
@@ -92,26 +91,4 @@ fun createTestRoot(
         capabilities = capabilities,
         totalBytes = totalBytes,
         availableBytes = availableBytes,
-    )
-
-// Creates a RootItem with sensible defaults for testing
-fun createTestRootItem(
-    authority: String = "com.android.providers.downloads",
-    rootId: String = "downloads",
-    title: String = "Test Root",
-    documentId: String = "downloads",
-    summary: String? = null,
-    iconUri: String? = null,
-    availableBytes: Long = -1,
-    flags: Int = 0,
-) =
-    RootItem(
-        authority = authority,
-        rootId = rootId,
-        title = title,
-        documentId = documentId,
-        summary = summary,
-        iconUri = iconUri,
-        availableBytes = availableBytes,
-        flags = flags,
     )
