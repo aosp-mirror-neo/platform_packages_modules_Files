@@ -17,8 +17,10 @@
 package com.android.filesapp.shared.localservice
 
 import android.net.Uri
+import android.os.UserHandle
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
 
 /**
  * Interface for the local bound service.
@@ -28,17 +30,28 @@ import com.android.filesapp.shared.ItemId
  */
 interface LocalService {
     /**
+     * Returns a reactive stream of all discovered storage roots.
+     *
+     * This aggregates roots from all available data sources for the provided [UserHandle].
+     *
+     * @param userHandle The [UserHandle] identifying the user.
+     * @return A [FlowResult] emitting the current list of roots or an error if resolution fails.
+     */
+    fun observeRoots(userHandle: UserHandle): FlowResult<List<Root>>
+
+    /**
      * Executes a unified query against the backend data sources.
      *
      * This provides a single entry point for requesting specific collections of data, such as
-     * roots, global search results, or recents, based on the provided [Query]. The returned
+     * global search results, or recents, based on the provided [Query]. The returned
      * [PagedQueryResult] allows the frontend to paginate large datasets and handles dynamic updates
      * efficiently using standard Paging 3 mechanisms.
      *
+     * @param userHandle The [UserHandle] identifying the user.
      * @param query The [Query] describing the type and parameters of the requested data.
      * @return A [PagedQueryResult] that produces [Item]s matching the specified query.
      */
-    suspend fun query(query: Query): PagedQueryResult
+    suspend fun query(userHandle: UserHandle, query: Query): PagedQueryResult
 
     /**
      * Resolves a [ResolveTarget] to an [Item].
@@ -47,8 +60,9 @@ interface LocalService {
      * an external [Uri] or an internal [ItemId]. It handles path validation, permission checks, and
      * determines the item's type (Root, Directory, or File).
      *
+     * @param userHandle The [UserHandle] identifying the user.
      * @param target The [ResolveTarget] identifying the item to resolve.
      * @return A [FlowResult] emitting the resolved [Item] or an error if resolution fails.
      */
-    fun resolve(target: ResolveTarget): FlowResult<Item>
+    fun resolve(userHandle: UserHandle, target: ResolveTarget): FlowResult<Item>
 }

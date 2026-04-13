@@ -17,6 +17,7 @@
 package com.android.filesapp.shared
 
 import com.android.filesapp.shared.localservice.PagedQueryResult
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * Capabilities define what items in the application can do, like being deleted.
@@ -43,8 +44,14 @@ fun interface Deletable {
  * [Root] and [Directory].
  */
 interface Queryable {
-    /** Returns a stream of paginated results for the children of this item. */
-    suspend fun children(): PagedQueryResult
+    /**
+     * Returns a stream of paginated results for the children of this item.
+     *
+     * @param observeScope A [CoroutineScope] that is used to handle observing changes to this
+     *   queryable.
+     * @return A [PagedQueryResult] of the children of this [Queryable].
+     */
+    suspend fun children(observeScope: CoroutineScope): PagedQueryResult
 }
 
 /**
