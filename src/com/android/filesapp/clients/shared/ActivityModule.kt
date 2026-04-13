@@ -19,8 +19,6 @@ package com.android.filesapp.clients.shared
 import android.content.ContentResolver
 import android.content.Context
 import android.util.Log
-import com.android.filesapp.clients.shared.data.DocumentsProviderClient
-import com.android.filesapp.clients.shared.data.DocumentsProviderClientImpl
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionImpl
 import com.android.filesapp.shared.Item
@@ -67,11 +65,6 @@ class ActivityModule {
     @Provides
     @ActivityRetainedScoped
     fun provideSelection(impl: SelectionImpl<Item>): Selection<Item> = impl
-
-    @Provides
-    @ActivityRetainedScoped
-    fun provideDocumentsProviderClient(impl: DocumentsProviderClientImpl): DocumentsProviderClient =
-        impl
 
     /** TODO(b/466858418): Make the contentResolver user dependent in the future. */
     @Provides
