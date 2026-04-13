@@ -38,17 +38,19 @@ class InMemoryDocumentsProvider(private val rootConfigs: List<FakeNodeConfig>) {
     }
 }
 
-private fun findConfigRecursive(configs: List<FakeNodeConfig>, pathParts: List<String>): FakeNodeConfig? {
+private fun findConfigRecursive(
+    configs: List<FakeNodeConfig>,
+    pathParts: List<String>,
+): FakeNodeConfig? {
     if (pathParts.isEmpty()) return null
     val currentPart = pathParts.first()
     val match = configs.find { it.name == currentPart } ?: return null
 
     if (pathParts.size == 1) return match
 
-    return if (match is StaticDirectoryConfig) {
-        findConfigRecursive(match.children, pathParts.drop(1))
-    } else {
-        // Only StaticDirectoryConfig supports nested children in this fake implementation
-        null
+    return when (match) {
+        is StaticDirectoryConfig -> findConfigRecursive(match.children, pathParts.drop(1))
+        is RootConfig -> findConfigRecursive(match.children, pathParts.drop(1))
+        else -> null
     }
 }

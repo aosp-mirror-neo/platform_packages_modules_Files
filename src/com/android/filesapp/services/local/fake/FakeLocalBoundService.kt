@@ -26,8 +26,8 @@ import com.android.filesapp.shared.localservice.LocalServiceBinder
 /**
  * An Android [Service] that exposes the [FakeLocalService] implementation.
  *
- * This can be swapped in the AndroidManifest.xml for [LocalBoundService] to facilitate
- * local development and testing without a real backend.
+ * This can be swapped in the AndroidManifest.xml for [LocalBoundService] to facilitate local
+ * development and testing without a real backend.
  */
 class FakeLocalBoundService : Service() {
 
@@ -43,11 +43,9 @@ class FakeLocalBoundService : Service() {
                                 FakeFileConfig("profile.png", "image/png", 1024 * 200),
                                 StaticDirectoryConfig(
                                     "2025",
-                                    listOf(
-                                        FakeFileConfig("january.jpg", "image/jpeg", 1024 * 800)
-                                    )
-                                )
-                            )
+                                    listOf(FakeFileConfig("january.jpg", "image/jpeg", 1024 * 800)),
+                                ),
+                            ),
                         ),
                         EndlessDirectoryConfig("Logs"),
                     )
@@ -59,8 +57,12 @@ class FakeLocalBoundService : Service() {
                             "Documents",
                             listOf(
                                 FakeFileConfig("resume.pdf", "application/pdf", 1024 * 100),
-                                FakeFileConfig("budget.xlsx", "application/vnd.ms-excel", 1024 * 300)
-                            )
+                                FakeFileConfig(
+                                    "budget.xlsx",
+                                    "application/vnd.ms-excel",
+                                    1024 * 300,
+                                ),
+                            ),
                         )
                     )
                 ),

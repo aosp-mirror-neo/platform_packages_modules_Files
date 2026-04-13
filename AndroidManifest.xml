@@ -49,7 +49,7 @@
         </service>
 
         <!-- <service -->
-        <!--     android:name=".shared.localservice.fake.FakeLocalBoundService" -->
+        <!--     android:name=".services.local.fake.FakeLocalBoundService" -->
         <!--     android:exported="false"> -->
         <!--     <intent-filter> -->
         <!--         <action android:name="com.android.filesapp.BIND_LOCAL_SERVICE" /> -->

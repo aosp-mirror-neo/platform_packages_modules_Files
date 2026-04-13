@@ -16,6 +16,7 @@
 
 package com.android.filesapp.services.local.fake
 
+import android.os.UserHandle
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.shared.Container
@@ -27,8 +28,11 @@ import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Queryable
 
 /** Generates items infinitely as long as the UI requests them. */
-class EndlessPagingSource(private val sourceId: String, private val parent: Container) :
-    PagingSource<Int, Item>() {
+class EndlessPagingSource(
+    private val userHandle: UserHandle,
+    private val sourceId: String,
+    private val parent: Container,
+) : PagingSource<Int, Item>() {
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Item> {
         val pageNumber = params.key ?: 0
@@ -38,7 +42,12 @@ class EndlessPagingSource(private val sourceId: String, private val parent: Cont
             (0 until loadSize).map { index ->
                 val fileNumber = (pageNumber * loadSize) + index
                 File(
-                    id = ItemId(sourceId, "${parent.id.internalId}/endless_file_$fileNumber", 0),
+                    id =
+                        ItemId(
+                            sourceId,
+                            "${parent.id.internalId}/endless_file_$fileNumber",
+                            userHandle.identifier,
+                        ),
                     displayName = "Endless File $fileNumber.txt",
                     parent = parent,
                     lastModifiedMs = System.currentTimeMillis(),
@@ -60,6 +69,7 @@ class EndlessPagingSource(private val sourceId: String, private val parent: Cont
 
 /** Generates items from a static list of configurations. */
 class StaticPagingSource(
+    private val userHandle: UserHandle,
     private val sourceId: String,
     private val parent: Container,
     private val children: List<FakeNodeConfig>,
@@ -80,7 +90,12 @@ class StaticPagingSource(
 
         val items =
             pagedConfigs.map { config ->
-                val itemId = ItemId(sourceId, "${parent.id.internalId}/${config.name}".trim('/'), 0)
+                val itemId =
+                    ItemId(
+                        sourceId,
+                        "${parent.id.internalId}/${config.name}".trim('/'),
+                        userHandle.identifier,
+                    )
                 when (config) {
                     is FakeFileConfig ->
                         File(
@@ -116,6 +131,7 @@ class StaticPagingSource(
 
 /** Generates exactly [maxSize] items. */
 class SizedPagingSource(
+    private val userHandle: UserHandle,
     private val sourceId: String,
     private val parent: Container,
     private val maxSize: Int,
@@ -136,7 +152,12 @@ class SizedPagingSource(
                 val fileNumber = startOffset + index
                 val parentPath = parent?.id?.internalId ?: "root"
                 File(
-                    id = ItemId(sourceId, "$parentPath/sized_file_$fileNumber", 0),
+                    id =
+                        ItemId(
+                            sourceId,
+                            "$parentPath/sized_file_$fileNumber",
+                            userHandle.identifier,
+                        ),
                     displayName = "Generated File $fileNumber.txt",
                     parent = parent,
                     lastModifiedMs = System.currentTimeMillis(),

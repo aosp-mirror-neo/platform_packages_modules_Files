@@ -19,29 +19,50 @@ package com.android.filesapp.services.local.fake
 /** Blueprints for fake data generation in the [FakeLocalService]. */
 sealed interface FakeNodeConfig {
     val name: String
+    val lastModifiedMs: Long
+        get() = 0L
 }
+
+/** Config for a root directory. */
+data class RootConfig(
+    override val name: String,
+    val children: List<FakeNodeConfig> = emptyList(),
+    val totalBytes: Long = 1024L * 1024L * 1024L,
+    val availableBytes: Long = 512L * 1024L * 1024L,
+    override val lastModifiedMs: Long = 0L,
+) : FakeNodeConfig
 
 /** Config for a simple file. */
 data class FakeFileConfig(
     override val name: String,
     val mimeType: String = "text/plain",
     val bytes: Long = 1024L,
+    override val lastModifiedMs: Long = 0L,
 ) : FakeNodeConfig
 
 /** Config for a directory that generates a fixed number of items. */
-data class SizedDirectoryConfig(override val name: String, val size: Int) : FakeNodeConfig
+data class SizedDirectoryConfig(
+    override val name: String,
+    val size: Int,
+    override val lastModifiedMs: Long = 0L,
+) : FakeNodeConfig
 
 /** Config for a directory that generates items infinitely. */
-data class EndlessDirectoryConfig(override val name: String) : FakeNodeConfig
+data class EndlessDirectoryConfig(
+    override val name: String,
+    override val lastModifiedMs: Long = 0L,
+) : FakeNodeConfig
 
 /** Config for a directory with a static list of children. */
 data class StaticDirectoryConfig(
     override val name: String,
-    val children: List<FakeNodeConfig>
+    val children: List<FakeNodeConfig> = emptyList(),
+    override val lastModifiedMs: Long = 0L,
 ) : FakeNodeConfig
 
 /** Config for a directory that immediately returns an error when queried. */
 data class ErrorDirectoryConfig(
     override val name: String,
     val error: Throwable = Exception("Simulated Error"),
+    override val lastModifiedMs: Long = 0L,
 ) : FakeNodeConfig

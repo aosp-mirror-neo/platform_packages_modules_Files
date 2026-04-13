@@ -16,12 +16,13 @@
 
 package com.android.filesapp.services.local.fake
 
+import android.os.UserHandle
 import androidx.paging.PagingSource.LoadParams
-import androidx.paging.PagingSource.LoadResult as PagingLoadResult
+import androidx.paging.PagingSource.LoadResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.shared.Root
-import com.android.filesapp.shared.localservice.Query
+import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -33,6 +34,7 @@ class FakeLocalServiceTest {
     private lateinit var fileSystem: InMemoryFileSystem
     private lateinit var docsProvider: InMemoryDocumentsProvider
     private lateinit var service: FakeLocalService
+    private val userHandle = UserHandle.of(0)
 
     @Before
     fun setUp() {
@@ -46,18 +48,10 @@ class FakeLocalServiceTest {
 
     @Test
     fun roots_returnsSuccess() = runTest {
-        val pagedResult = service.query(Query.Roots)
-        val pagingSource = pagedResult.pagingSourceFactory()
-        val loadResult = pagingSource.load(
-            LoadParams.Refresh(
-                key = null,
-                loadSize = 100,
-                placeholdersEnabled = false
-            )
-        )
-
-        assertThat(loadResult).isInstanceOf(PagingLoadResult.Page::class.java)
-        val page = loadResult as PagingLoadResult.Page
+        val flowResult = service.observeRoots(userHandle)
+        val loadResult = flowResult.first { it !is LoadingResponse.Loading }
+        assertThat(loadResult).isInstanceOf(LoadingResponse.Success::class.java)
+        val page = loadResult as LoadingResponse.Success
         assertThat(page.data).hasSize(3) // 2 from FS, 1 from Docs
         assertThat(page.data.map { it.displayName })
             .containsExactly("Photos", "Logs", "Broken Root")
@@ -65,41 +59,35 @@ class FakeLocalServiceTest {
 
     @Test
     fun queryable_children_sizedDirectory_returnsCorrectCount() = runTest {
-        val pagedRoots = service.query(Query.Roots)
-        val rootsSource = pagedRoots.pagingSourceFactory()
-        val rootsPage = rootsSource.load(
-            LoadParams.Refresh(null, 100, false)
-        ) as PagingLoadResult.Page
+        val flowResult = service.observeRoots(userHandle)
+        val loadResult =
+            flowResult.first { it !is LoadingResponse.Loading } as LoadingResponse.Success
+        val roots = loadResult.data
 
-        val roots = rootsPage.data.filterIsInstance<Root>()
         val photosRoot = roots.first { it.displayName == "Photos" }
         val queryable = photosRoot.capabilities.queryable
         assertThat(queryable).isNotNull()
 
-        val pagedResult = queryable!!.children()
+        val pagedResult = queryable!!.children(this)
         assertThat(pagedResult).isNotNull()
     }
 
     @Test
     fun queryable_children_errorDirectory_emitsError() = runTest {
-        val pagedRoots = service.query(Query.Roots)
-        val rootsSource = pagedRoots.pagingSourceFactory()
-        val rootsPage = rootsSource.load(
-            LoadParams.Refresh(null, 100, false)
-        ) as PagingLoadResult.Page
+        val flowResult = service.observeRoots(userHandle)
+        val loadResult =
+            flowResult.first { it !is LoadingResponse.Loading } as LoadingResponse.Success
+        val roots = loadResult.data
 
-        val roots = rootsPage.data.filterIsInstance<Root>()
         val brokenRoot = roots.first { it.displayName == "Broken Root" }
         val queryable = brokenRoot.capabilities.queryable
 
-        val pagedResult = queryable!!.children()
+        val pagedResult = queryable!!.children(this)
         val pagingSource = pagedResult.pagingSourceFactory()
-        val loadResult = pagingSource.load(
-            LoadParams.Refresh(null, 100, false)
-        )
+        val pagedLoadResult = pagingSource.load(LoadParams.Refresh(null, 100, false))
 
-        assertThat(loadResult).isInstanceOf(PagingLoadResult.Error::class.java)
-        val error = loadResult as PagingLoadResult.Error
+        assertThat(pagedLoadResult).isInstanceOf(LoadResult.Error::class.java)
+        val error = pagedLoadResult as LoadResult.Error
         assertThat(error.throwable.message).isEqualTo("Simulated Error")
     }
 }
