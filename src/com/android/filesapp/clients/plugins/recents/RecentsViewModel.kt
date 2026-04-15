@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.plugins.recents
 
+import android.os.UserHandle
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -52,7 +53,7 @@ constructor(private val localServiceConnector: LocalServiceConnector) : ViewMode
         localServiceConnector.service
             .filterNotNull()
             .flatMapLatest { service ->
-                val queryResult = service.query(Query.Recents)
+                val queryResult = service.query(UserHandle.of(UserHandle.myUserId()), Query.Recents)
                 Pager(PagingConfig(pageSize = 500)) { queryResult.pagingSourceFactory() }.flow
             }
             .cachedIn(viewModelScope)

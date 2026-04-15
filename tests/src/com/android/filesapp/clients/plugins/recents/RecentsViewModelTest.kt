@@ -39,7 +39,9 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -87,7 +89,7 @@ class RecentsViewModelTest {
                     }
                 }
             )
-        whenever(mockService.query(Query.Recents)).thenReturn(mockQueryResult)
+        whenever(mockService.query(any(), eq(Query.Recents))).thenReturn(mockQueryResult)
         val serviceFlow = MutableStateFlow(mockService)
         doReturn(serviceFlow).whenever(mockConnector).service
 
