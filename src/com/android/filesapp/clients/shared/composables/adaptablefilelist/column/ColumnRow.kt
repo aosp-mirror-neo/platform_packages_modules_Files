@@ -39,8 +39,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.Thumbnail
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.displayMimeType
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.displaySizeBytes
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.rowInteraction
 import com.android.filesapp.clients.shared.input.MouseInputHandler
@@ -52,20 +55,22 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * ColumnRow renders a single item as a multi-column row. It supports metadata display with
- * interaction parity to the compact layout.
+ * ColumnRow renders a single item as a multi-column row.
+ *
+ * It uses the [ListItemScope] to access the item data and emit interaction intents.
  */
 @Composable
-fun ColumnRow(
-    rowData: ColumnRowData,
-    selectionState: RowSelectionState,
-    onIntent: (RowIntent) -> Unit,
-) {
+fun ListItemScope.ColumnRow() {
     val focusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
 
+    val currentItem = item
+    val mimeType = currentItem.displayMimeType
+
+    val sizeBytes = currentItem.displaySizeBytes
+
     val backgroundColor =
-        when (selectionState) {
+        when (selectionState.value) {
             RowSelectionState.Highlighted,
             RowSelectionState.CheckSelect -> MaterialTheme.colorScheme.secondaryContainer
             RowSelectionState.None -> Color.Transparent
@@ -80,8 +85,8 @@ fun ColumnRow(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Thumbnail(
-            mimeType = rowData.mimeType,
-            selectionState = selectionState,
+            mimeType = mimeType,
+            selectionState = selectionState.value,
             modifier =
                 Modifier.pointerGestures(
                     touch = TouchInputHandler(onTap = { onIntent(RowIntent.RangeToggle) }),
@@ -97,27 +102,27 @@ fun ColumnRow(
         Spacer(modifier = Modifier.width(16.dp))
 
         Text(
-            text = rowData.displayName,
+            text = item.displayName,
             modifier = Modifier.weight(2f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = formatType(rowData.mimeType),
+            text = formatType(mimeType),
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-            text = formatSize(rowData.sizeBytes),
+            text = formatSize(sizeBytes),
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-            text = formatDate(rowData.dateModified),
+            text = formatDate(item.lastModifiedMs),
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -150,16 +155,20 @@ private fun formatDate(dateModified: Long): String {
     val lastModifiedTimePattern = stringResource(R.string.last_modified_time)
     val lastModifiedDatePattern = stringResource(R.string.last_modified_date)
 
-    // Avoid redundant date formatting on recomposition as formatting is relatively expensive
-    return remember(dateModified, lastModifiedTimePattern, lastModifiedDatePattern) {
+    val timeFormatter =
+        remember(lastModifiedTimePattern) { DateTimeFormatter.ofPattern(lastModifiedTimePattern) }
+    val dateFormatter =
+        remember(lastModifiedDatePattern) { DateTimeFormatter.ofPattern(lastModifiedDatePattern) }
+
+    return remember(dateModified, clock, timeFormatter, dateFormatter) {
         val today = LocalDateTime.now(clock).toLocalDate()
         val targetDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(dateModified), clock.zone)
         val targetDate = targetDateTime.toLocalDate()
 
         if (targetDate.isEqual(today)) {
-            targetDateTime.format(DateTimeFormatter.ofPattern(lastModifiedTimePattern))
+            targetDateTime.format(timeFormatter)
         } else {
-            targetDateTime.format(DateTimeFormatter.ofPattern(lastModifiedDatePattern))
+            targetDateTime.format(dateFormatter)
         }
     }
 }

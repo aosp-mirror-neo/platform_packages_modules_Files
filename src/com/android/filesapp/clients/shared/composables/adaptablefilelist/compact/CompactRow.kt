@@ -33,7 +33,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.displayMimeType
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.displaySizeBytes
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.rowInteraction
 import com.android.filesapp.clients.shared.input.MouseInputHandler
@@ -41,26 +44,29 @@ import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
 
 /**
- * CompactRow renders a single file or directory in a dense, compact list. It maps actual gestures
- * to internal [RowIntent] signals which are then translated by the list coordinator.
+ * CompactRow renders a single item in a dense, compact list.
+ *
+ * It uses the [ListItemScope] to access the item data and emit interaction intents.
  */
 @Composable
-fun CompactRow(
-    rowData: CompactRowData,
-    selectionState: RowSelectionState,
-    onIntent: (RowIntent) -> Unit,
-) {
+fun ListItemScope.CompactRow() {
     val focusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
+
+    val currentItem = item
+    val mimeType = currentItem.displayMimeType
+
     val subtitleText =
-        remember(rowData.itemId) {
-                listOfNotNull(rowData.sizeBytes, rowData.dateModified, rowData.mimeType)
+        remember(currentItem) {
+            // TODO(b/500909776): Convert this into a human readable format using locale
+            val size = currentItem.displaySizeBytes?.toString()
+            listOfNotNull(size, currentItem.lastModifiedMs, mimeType).joinToString().ifEmpty {
+                null
             }
-            .joinToString()
-            .ifEmpty { null }
+        }
 
     val backgroundColor =
-        when (selectionState) {
+        when (selectionState.value) {
             RowSelectionState.Highlighted,
             RowSelectionState.CheckSelect -> MaterialTheme.colorScheme.secondaryContainer
             RowSelectionState.None -> Color.Transparent
@@ -75,8 +81,8 @@ fun CompactRow(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Thumbnail(
-            mimeType = rowData.mimeType,
-            selectionState = selectionState,
+            mimeType = mimeType,
+            selectionState = selectionState.value,
             modifier =
                 Modifier.pointerGestures(
                     touch = TouchInputHandler(onTap = { onIntent(RowIntent.RangeToggle) }),
@@ -91,9 +97,9 @@ fun CompactRow(
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = rowData.displayName)
+            Text(text = item.displayName)
             if (subtitleText != null) {
-                Text(text = subtitleText)
+                Text(text = subtitleText, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

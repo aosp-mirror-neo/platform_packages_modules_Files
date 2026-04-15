@@ -23,7 +23,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.FileListState
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListState
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactLayout
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
@@ -59,7 +59,7 @@ data class DirectoryUiState(
     val sortDirection: SortDirection,
     val viewMode: ViewMode,
     val breadcrumbItems: List<Item>,
-    val fileListState: FileListState,
+    val listState: ListState,
 )
 
 /**
@@ -172,7 +172,7 @@ constructor(
                     sortDirection = sortDirection,
                     viewMode = viewMode,
                     breadcrumbItems = breadcrumbs,
-                    fileListState = FileListState(pagedItems, layout),
+                    listState = ListState(pagedItems, layout),
                 )
             }
             .stateIn(
@@ -184,7 +184,7 @@ constructor(
                         sortDirection = _sortDirection.value,
                         viewMode = _viewMode.value,
                         breadcrumbItems = emptyList(),
-                        fileListState = FileListState(pagedItems, layout),
+                        listState = ListState(pagedItems, layout),
                     ),
             )
 

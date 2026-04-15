@@ -30,5 +30,5 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.Adaptab
 @Composable
 fun DirectoryScreen(viewModel: DirectoryViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    AdaptableFileList(state = uiState.fileListState)
+    AdaptableFileList(state = uiState.listState)
 }

@@ -24,5 +24,5 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.Adaptab
 /** RecentsScreen renders the list of recently accessed files. */
 @Composable
 fun RecentsScreen(viewModel: RecentsViewModel = hiltViewModel()) {
-    AdaptableFileList(state = viewModel.uiState.fileListState)
+    AdaptableFileList(state = viewModel.uiState.listState)
 }
