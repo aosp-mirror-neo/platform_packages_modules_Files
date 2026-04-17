@@ -143,22 +143,23 @@ constructor(@param:ApplicationContext private val context: Context) : ObserverFa
                 }
             }
 
-        // We must unregister using the exact same Context instance that was used for registration.
-        // runInUserContext creates a new Context wrapper on every call, so we cache it here
-        // for the duration of the observation lifecycle.
-        var cachedUserContext: Context? = null
-
         return object : ObserverHandle {
+
+            // We must unregister using the exact same Context instance that was used for
+            // registration. runInUserContext creates a new Context wrapper on every call, so we
+            // cache it here for the duration of the observation lifecycle.
+            @Volatile private var cachedContext: Context? = null
+
             override fun start() {
                 context.runInUserContext(userHandle) { userCtx ->
-                    cachedUserContext = userCtx
+                    cachedContext = userCtx
                     userCtx.contentResolver.registerContentObserver(uri, true, observer)
                 }
             }
 
             override fun stop() {
-                cachedUserContext?.contentResolver?.unregisterContentObserver(observer)
-                cachedUserContext = null
+                cachedContext?.contentResolver?.unregisterContentObserver(observer)
+                cachedContext = null
             }
         }
     }
@@ -177,22 +178,23 @@ constructor(@param:ApplicationContext private val context: Context) : ObserverFa
                 }
             }
 
-        // We must unregister using the exact same Context instance that was used for registration.
-        // runInUserContext creates a new Context wrapper on every call, so we cache it here
-        // for the duration of the observation lifecycle.
-        var cachedUserContext: Context? = null
-
         return object : ObserverHandle {
+
+            // We must unregister using the exact same Context instance that was used for
+            // registration. runInUserContext creates a new Context wrapper on every call, so we
+            // cache it here for the duration of the observation lifecycle.
+            @Volatile private var cachedContext: Context? = null
+
             override fun start() {
                 context.runInUserContext(userHandle) { userCtx ->
-                    cachedUserContext = userCtx
+                    cachedContext = userCtx
                     userCtx.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
                 }
             }
 
             override fun stop() {
-                cachedUserContext?.unregisterReceiver(receiver)
-                cachedUserContext = null
+                cachedContext?.unregisterReceiver(receiver)
+                cachedContext = null
             }
         }
     }

@@ -22,7 +22,6 @@ import android.database.ContentObserver
 import android.net.Uri
 import android.os.FileObserver
 import android.os.UserHandle
-import com.android.filesapp.shared.ItemId
 import dagger.hilt.android.scopes.ServiceScoped
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -56,6 +55,15 @@ constructor(
     companion object {
         val TAG: String = "FilesAppObservationManager"
         private val OBSERVER_TIMEOUT = 5000L
+    }
+
+    /** Represents the type of event emitted by an observer. */
+    sealed interface ObservationEvent {
+        /** A generic signal indicating that an unspecified change has occurred. */
+        object Signal : ObservationEvent
+
+        /** An event containing a specific [Intent], typically from a broadcast. */
+        data class ReceivedIntent(val intent: Intent) : ObservationEvent
     }
 
     /** Registry of supported system broadcast events. */
@@ -92,21 +100,27 @@ constructor(
         }
     }
 
-    /*
-     * For all observer types: a single "hot" observation flow exists per key, and that is shared
-     * across all consumers. The flow is torn down and removed after the last observer stops
+    /**
+     * Composite key type for different Observer implementations. This is the key used for tracking
+     * if something is already being observed, or if a new observer is required. It should
+     * encapsulate / consider userId since ObservationManager is a singleton in the LocalService and
+     * not instantiated per-user.
+     */
+    private sealed interface ObservationKey {
+        data class File(val userId: Int, val path: String) : ObservationKey
+
+        data class Content(val userId: Int, val uri: Uri) : ObservationKey
+
+        data class Broadcast(val userId: Int, val type: BroadcastType) : ObservationKey
+    }
+
+    /**
+     * Tracks the active observers. A single "hot" observation flow exists per key, and that is
+     * shared across all consumers. The flow is torn down and removed after the last observer stops
      * collection, and a short timeout (see: [OBSERVER_TIMEOUT]) to prevent thrashing observers on
      * the system if a user is navigating quickly around the application.
      */
-
-    /** Tracks the active file path observers. */
-    private val activeFileObservers = ConcurrentHashMap<String, Flow<Unit>>()
-
-    /** Tracks the active content URI observers. */
-    private val activeContentObservers = ConcurrentHashMap<Uri, Flow<Unit>>()
-
-    /** Tracks the active broadcast observers. */
-    private val activeBroadcastObservers = ConcurrentHashMap<BroadcastType, Flow<Intent>>()
+    private val activeObservers = ConcurrentHashMap<ObservationKey, Flow<ObservationEvent>>()
 
     /**
      * Observes changes to a local file path using the Linux inotify-based [FileObserver].
@@ -116,18 +130,21 @@ constructor(
      * trigger a re-query of the data source.
      *
      * @param userHandle The [UserHandle] identifying the user.
-     * @param itemId The unique identifier for the item.
      * @param path The absolute path to the file on the local filesystem.
      * @return A [Flow] that emits [Unit] whenever a relevant file system event occurs.
      */
-    fun observeLocalFile(userHandle: UserHandle, itemId: ItemId, path: String): Flow<Unit> {
-        return activeFileObservers.getOrPut(path) {
+    fun observeLocalFile(userHandle: UserHandle, path: String): Flow<ObservationEvent> {
+        val key = ObservationKey.File(userHandle.identifier, path)
+        return activeObservers.computeIfAbsent(key) {
             callbackFlow {
-                    val observer = observerFactory.createFileObserver(path) { trySend(Unit) }
+                    val observer =
+                        observerFactory.createFileObserver(path) {
+                            trySend(ObservationEvent.Signal)
+                        }
                     observer.start()
                     awaitClose {
                         observer.stop()
-                        activeFileObservers.remove(path)
+                        activeObservers.remove(key)
                     }
                 }
                 .shareIn(
@@ -153,15 +170,18 @@ constructor(
      * @return A shared [Flow] that emits [Unit] lazily whenever a content change notification is
      *   received.
      */
-    fun observeContentUri(userHandle: UserHandle, uri: Uri): Flow<Unit> {
-        return activeContentObservers.getOrPut(uri) {
+    fun observeContentUri(userHandle: UserHandle, uri: Uri): Flow<ObservationEvent> {
+        val key = ObservationKey.Content(userHandle.identifier, uri)
+        return activeObservers.computeIfAbsent(key) {
             callbackFlow {
                     val observer =
-                        observerFactory.createContentObserver(userHandle, uri) { trySend(Unit) }
+                        observerFactory.createContentObserver(userHandle, uri) {
+                            trySend(ObservationEvent.Signal)
+                        }
                     observer.start()
                     awaitClose {
                         observer.stop()
-                        activeContentObservers.remove(uri)
+                        activeObservers.remove(key)
                     }
                 }
                 .shareIn(
@@ -179,18 +199,19 @@ constructor(
      * @param type The [BroadcastType] identifying the broadcast.
      * @return A shared [Flow] that emits an [Intent] whenever the broadcast is received.
      */
-    fun observeBroadcast(userHandle: UserHandle, type: BroadcastType): Flow<Intent> {
-        return activeBroadcastObservers.getOrPut(type) {
+    fun observeBroadcast(userHandle: UserHandle, type: BroadcastType): Flow<ObservationEvent> {
+        val key = ObservationKey.Broadcast(userHandle.identifier, type)
+        return activeObservers.computeIfAbsent(key) {
             callbackFlow {
                     val observer =
                         observerFactory.createBroadcastObserver(userHandle, type.toFilter()) {
                             intent ->
-                            trySend(intent)
+                            trySend(ObservationEvent.ReceivedIntent(intent))
                         }
                     observer.start()
                     awaitClose {
                         observer.stop()
-                        activeBroadcastObservers.remove(type)
+                        activeObservers.remove(key)
                     }
                 }
                 .shareIn(

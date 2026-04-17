@@ -21,7 +21,6 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.shared.ItemId
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -62,13 +61,12 @@ class ObservationManagerTest {
     fun observeLocalFile_emitsOnEvent() =
         runTest(testDispatcher) {
             val path = "/test/path.txt"
-            val itemId = ItemId("test_source", "test_id", 0)
 
-            var emittedCount = 0
+            val emittedEvents = mutableListOf<ObservationManager.ObservationEvent>()
             val job =
                 backgroundScope.launch(testDispatcher) {
-                    observationManager.observeLocalFile(userHandle, itemId, path).collect {
-                        emittedCount++
+                    observationManager.observeLocalFile(userHandle, path).collect { event ->
+                        emittedEvents.add(event)
                     }
                 }
 
@@ -81,7 +79,7 @@ class ObservationManagerTest {
             // Wait for emission
             advanceTimeBy(100)
 
-            assertThat(emittedCount).isEqualTo(1)
+            assertThat(emittedEvents).containsExactly(ObservationManager.ObservationEvent.Signal)
 
             // Ensure handle start was called
             val handle = fakeObserverFactory.getFileHandle(path)
@@ -96,10 +94,12 @@ class ObservationManagerTest {
         runTest(testDispatcher) {
             val uri = Uri.parse("content://com.example.provider/items/1")
 
-            var emittedCount = 0
+            val emittedEvents = mutableListOf<ObservationManager.ObservationEvent>()
             val job =
                 backgroundScope.launch(testDispatcher) {
-                    observationManager.observeContentUri(userHandle, uri).collect { emittedCount++ }
+                    observationManager.observeContentUri(userHandle, uri).collect { event ->
+                        emittedEvents.add(event)
+                    }
                 }
 
             advanceTimeBy(100) // Let the observer register
@@ -109,7 +109,7 @@ class ObservationManagerTest {
 
             advanceTimeBy(100)
 
-            assertThat(emittedCount).isEqualTo(1)
+            assertThat(emittedEvents).containsExactly(ObservationManager.ObservationEvent.Signal)
 
             val handle = fakeObserverFactory.getUriHandle(uri)
             assertThat(handle).isNotNull()
@@ -136,8 +136,10 @@ class ObservationManagerTest {
             val receivedIntentActions = mutableListOf<String?>()
             val job =
                 backgroundScope.launch(testDispatcher) {
-                    observationManager.observeBroadcast(userHandle, type).collect { intent ->
-                        receivedIntentActions.add(intent.action)
+                    observationManager.observeBroadcast(userHandle, type).collect { event ->
+                        val intent =
+                            (event as? ObservationManager.ObservationEvent.ReceivedIntent)?.intent
+                        receivedIntentActions.add(intent?.action)
                     }
                 }
 
@@ -162,6 +164,36 @@ class ObservationManagerTest {
         }
 
     @Test
+    fun observeBroadcast_packageChanges_emitsOnEvent() =
+        runTest(testDispatcher) {
+            val type = ObservationManager.BroadcastType.PackageChanges
+
+            val receivedIntentActions = mutableListOf<String?>()
+            val job =
+                backgroundScope.launch(testDispatcher) {
+                    observationManager.observeBroadcast(userHandle, type).collect { event ->
+                        val intent =
+                            (event as? ObservationManager.ObservationEvent.ReceivedIntent)?.intent
+                        receivedIntentActions.add(intent?.action)
+                    }
+                }
+
+            advanceTimeBy(100)
+
+            fakeObserverFactory.triggerBroadcastEvent(type.key, Intent(Intent.ACTION_PACKAGE_ADDED))
+
+            advanceTimeBy(100)
+
+            assertThat(receivedIntentActions).isEqualTo(listOf(Intent.ACTION_PACKAGE_ADDED))
+
+            val handle = fakeObserverFactory.getBroadcastHandle(type.key)
+            assertThat(handle).isNotNull()
+            assertThat(handle?.isStarted).isTrue()
+
+            job.cancelAndJoin()
+        }
+
+    @Test
     fun multipleBroadcastSubscribers_shareSameFlow() {
         val type = ObservationManager.BroadcastType.VolumeChanges
 
@@ -173,25 +205,56 @@ class ObservationManagerTest {
 
     @Test
     fun multipleSubscribers_shareSameFlow() {
-        val itemId = ItemId("test_source", "shared_id", 0)
         val path = "/fake/path"
 
-        val flow1 = observationManager.observeLocalFile(userHandle, itemId, path)
-        val flow2 = observationManager.observeLocalFile(userHandle, itemId, path)
+        val flow1 = observationManager.observeLocalFile(userHandle, path)
+        val flow2 = observationManager.observeLocalFile(userHandle, path)
 
         // They should be the exact same flow instance since it was cached
         assertThat(flow1).isSameInstanceAs(flow2)
     }
 
     @Test
+    fun observeLocalFile_differentUsers_differentFlows() {
+        val path = "/test/path.txt"
+        val otherUser = UserHandle.of(10)
+
+        val flow1 = observationManager.observeLocalFile(userHandle, path)
+        val flow2 = observationManager.observeLocalFile(otherUser, path)
+
+        assertThat(flow1).isNotSameInstanceAs(flow2)
+    }
+
+    @Test
+    fun observeContentUri_differentUsers_differentFlows() {
+        val uri = Uri.parse("content://com.example.provider/items/1")
+        val otherUser = UserHandle.of(10)
+
+        val flow1 = observationManager.observeContentUri(userHandle, uri)
+        val flow2 = observationManager.observeContentUri(otherUser, uri)
+
+        assertThat(flow1).isNotSameInstanceAs(flow2)
+    }
+
+    @Test
+    fun observeBroadcast_differentUsers_differentFlows() {
+        val type = ObservationManager.BroadcastType.VolumeChanges
+        val otherUser = UserHandle.of(10)
+
+        val flow1 = observationManager.observeBroadcast(userHandle, type)
+        val flow2 = observationManager.observeBroadcast(otherUser, type)
+
+        assertThat(flow1).isNotSameInstanceAs(flow2)
+    }
+
+    @Test
     fun observerCleanedUp_afterTimeout() =
         runTest(testDispatcher) {
             val path = "/test/cleanup.txt"
-            val itemId = ItemId("test_source", "cleanup_id", 0)
 
             val job =
                 launch(testDispatcher) {
-                    observationManager.observeLocalFile(userHandle, itemId, path).collect {}
+                    observationManager.observeLocalFile(userHandle, path).collect {}
                 }
 
             advanceTimeBy(100)
@@ -255,12 +318,21 @@ class ObservationManagerTest {
             val action =
                 filter.actionsIterator()?.let { if (it.hasNext()) it.next() else "unknown" }
                     ?: "unknown"
-            // Use key from VolumeChanges if it matches
-            val volumeFilter = ObservationManager.BroadcastType.VolumeChanges.toFilter()
-            val volumeAction = volumeFilter.actionsIterator()?.next()
+
+            val volumeAction =
+                ObservationManager.BroadcastType.VolumeChanges.toFilter().actionsIterator()?.next()
+            val packageAction =
+                ObservationManager.BroadcastType.PackageChanges.toFilter().actionsIterator()?.next()
+
             val key =
-                if (action == volumeAction) ObservationManager.BroadcastType.VolumeChanges.key
-                else throw IllegalArgumentException("unsupported in FakeObserverFactory: $action")
+                when (action) {
+                    volumeAction -> ObservationManager.BroadcastType.VolumeChanges.key
+                    packageAction -> ObservationManager.BroadcastType.PackageChanges.key
+                    else ->
+                        throw IllegalArgumentException(
+                            "unsupported in FakeObserverFactory: $action"
+                        )
+                }
 
             broadcastCallbacks[key] = onEvent
             val handle = FakeObserverHandle()
