@@ -18,7 +18,6 @@ package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
 import androidx.compose.runtime.Stable
 import androidx.paging.PagingData
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
 import com.android.filesapp.shared.Item
 import kotlinx.coroutines.flow.Flow
 
@@ -26,4 +25,4 @@ import kotlinx.coroutines.flow.Flow
  * ListState provides the necessary data and layout configuration for the AdaptableFileList. It
  * holds a stream of [Item]s and the layout strategy to transform them into renderable rows.
  */
-@Stable class ListState(val items: Flow<PagingData<Item>>, val layout: Layout)
+@Stable data class ListState(val items: Flow<PagingData<Item>>)

@@ -25,7 +25,6 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListState
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactLayout
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.localservice.Query
@@ -58,11 +57,9 @@ constructor(private val localServiceConnector: LocalServiceConnector) : ViewMode
             }
             .cachedIn(viewModelScope)
 
-    private val listState = ListState(pagingData, CompactLayout(onActivate = ::onActivate))
+    val uiState = RecentsUiState(ListState(pagingData))
 
-    val uiState = RecentsUiState(listState)
-
-    private fun onActivate(item: Item) {
+    fun onActivate(item: Item) {
         // TODO(b/466858418): Implement item activation.
         Log.d(TAG, "onActivate: ${item.id}")
     }

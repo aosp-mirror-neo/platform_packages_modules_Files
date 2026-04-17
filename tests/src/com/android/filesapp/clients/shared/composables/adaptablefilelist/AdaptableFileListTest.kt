@@ -34,6 +34,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnLayout
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactLayout
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.SelectionImpl
 import com.android.filesapp.clients.shared.ui.LocalClock
@@ -56,8 +57,6 @@ class AdaptableFileListTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
-    private val fixedClock = Clock.systemDefaultZone()
-
     private val testFile =
         createTestFile(
             id = "1",
@@ -67,130 +66,112 @@ class AdaptableFileListTest {
             lastModifiedMs = 123456789L,
         )
 
+    private val systemClock = Clock.systemDefaultZone()
+
+    private fun withAdaptableFileList(
+        layout: Layout,
+        selection: SelectionImpl<Item> = SelectionImpl(),
+        block: (SelectionImpl<Item>) -> Unit,
+    ) {
+        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))))
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalSelection provides selection,
+                LocalClock provides systemClock,
+            ) {
+                AdaptableFileList(state = state, layout = layout)
+            }
+        }
+        block(selection)
+    }
+
     @Test
     fun rowTap_whenNoSelection_triggersOnActivate() {
         val onActivate: (Item) -> Unit = mock()
         val layout = CompactLayout(onActivate = onActivate)
-        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
-        val selection = SelectionImpl<Item>()
 
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalSelection provides selection) {
-                AdaptableFileList(state = state)
-            }
+        withAdaptableFileList(layout = layout) { selection ->
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
+
+            verify(onActivate).invoke(testFile)
+            assertThat(selection.state.value.items).isEmpty()
         }
-
-        composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
-
-        verify(onActivate).invoke(testFile)
-        assertThat(selection.state.value.items).isEmpty()
     }
 
     @Test
     fun rowLongPress_startsMultiSelect() {
         val onActivate: (Item) -> Unit = mock()
         val layout = CompactLayout(onActivate = onActivate)
-        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
-        val selection = SelectionImpl<Item>()
 
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalSelection provides selection) {
-                AdaptableFileList(state = state)
-            }
+        withAdaptableFileList(layout = layout) { selection ->
+            // Long press on row body to start selection
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
+
+            verifyNoInteractions(onActivate)
+            assertThat(selection.state.value.items).contains(testFile)
         }
-
-        // Long press on row body to start selection
-        composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
-
-        verifyNoInteractions(onActivate)
-        assertThat(selection.state.value.items).contains(testFile)
     }
 
     @Test
     fun rowTap_whenMultiSelectActive_togglesSelection_insteadOfActivate() {
         val onActivate: (Item) -> Unit = mock()
         val layout = CompactLayout(onActivate = onActivate)
-        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
-        val selection = SelectionImpl<Item>()
 
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalSelection provides selection) {
-                AdaptableFileList(state = state)
-            }
+        withAdaptableFileList(layout = layout) { selection ->
+            // 1. Start multi-select via long press
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
+            assertThat(selection.state.value.items).contains(testFile)
+
+            // 2. Tap row body - should TOGGLE (remove) since multi-select is active
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
+
+            verifyNoInteractions(onActivate)
+            assertThat(selection.state.value.items).isEmpty()
         }
-
-        // 1. Start multi-select via long press
-        composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
-        assertThat(selection.state.value.items).contains(testFile)
-
-        // 2. Tap row body - should TOGGLE (remove) since multi-select is active
-        composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
-
-        verifyNoInteractions(onActivate)
-        assertThat(selection.state.value.items).isEmpty()
     }
 
     @Test
     fun row_isFocusable() {
-        val state =
-            ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = CompactLayout())
-        val selection = SelectionImpl<Item>()
-
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalSelection provides selection) {
-                AdaptableFileList(state = state)
-            }
+        withAdaptableFileList(layout = CompactLayout()) {
+            // Find the focusable row that contains the test file name
+            composeTestRule
+                .onNode(isFocusable().and(hasAnyDescendant(hasText("test_file.txt"))))
+                .assertExists()
         }
-
-        // Find the focusable row that contains the test file name
-        composeTestRule
-            .onNode(isFocusable().and(hasAnyDescendant(hasText("test_file.txt"))))
-            .assertExists()
     }
 
     @Test
     fun rowEnterKey_triggersOnActivate() {
         val onActivate: (Item) -> Unit = mock()
         val layout = CompactLayout(onActivate = onActivate)
-        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
-        val selection = SelectionImpl<Item>()
 
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalSelection provides selection) {
-                AdaptableFileList(state = state)
-            }
+        withAdaptableFileList(layout = layout) {
+            val node =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file.txt")))
+                )
+            node.requestFocus()
+            node.performKeyInput { pressKey(Key.Enter) }
+
+            verify(onActivate).invoke(testFile)
         }
-
-        val node =
-            composeTestRule.onNode(isFocusable().and(hasAnyDescendant(hasText("test_file.txt"))))
-        node.requestFocus()
-        node.performKeyInput { pressKey(Key.Enter) }
-
-        verify(onActivate).invoke(testFile)
     }
 
     @Test
     fun columnLayout_rendersHeaderAndRows() {
         val onColumnHeaderClicked: (Column) -> Unit = mock()
         val layout = ColumnLayout(onColumnHeaderClicked = onColumnHeaderClicked)
-        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
-        val selection = SelectionImpl<Item>()
 
-        composeTestRule.setContent {
-            CompositionLocalProvider(
-                LocalSelection provides selection,
-                LocalClock provides fixedClock,
-            ) {
-                AdaptableFileList(state = state)
+        withAdaptableFileList(layout = layout) {
+            // Verify header is present
+            composeTestRule.onNodeWithStringResId(R.string.column_name).assertExists()
+            composeTestRule.onNodeWithStringResId(R.string.column_name).performTouchInput {
+                click()
             }
+            verify(onColumnHeaderClicked).invoke(Column.NAME)
+
+            // Verify row is present
+            composeTestRule.onNodeWithText("test_file.txt").assertExists()
         }
-
-        // Verify header is present
-        composeTestRule.onNodeWithStringResId(R.string.column_name).assertExists()
-        composeTestRule.onNodeWithStringResId(R.string.column_name).performTouchInput { click() }
-        verify(onColumnHeaderClicked).invoke(Column.NAME)
-
-        // Verify row is present
-        composeTestRule.onNodeWithText("test_file.txt").assertExists()
     }
 }

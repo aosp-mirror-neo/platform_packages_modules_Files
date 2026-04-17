@@ -19,10 +19,12 @@ package com.android.filesapp.clients.plugins.recents.ui
 import androidx.compose.runtime.Composable
 import com.android.filesapp.clients.plugins.recents.RecentsViewModel
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.rememberResponsiveFileListLayout
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /** RecentsScreen renders the list of recently accessed files. */
 @Composable
 fun RecentsScreen(viewModel: RecentsViewModel = obtainViewModel()) {
-    AdaptableFileList(state = viewModel.uiState.listState)
+    val layout = rememberResponsiveFileListLayout(onActivate = viewModel::onActivate)
+    AdaptableFileList(state = viewModel.uiState.listState, layout = layout)
 }

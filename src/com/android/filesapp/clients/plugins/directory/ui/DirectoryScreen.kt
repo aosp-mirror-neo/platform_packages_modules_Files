@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.rememberResponsiveFileListLayout
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /**
@@ -30,5 +31,10 @@ import com.android.filesapp.clients.shared.ui.obtainViewModel
 @Composable
 fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    AdaptableFileList(state = uiState.listState)
+    val layout =
+        rememberResponsiveFileListLayout(
+            onActivate = viewModel::onActivate,
+            onColumnHeaderClicked = viewModel::updateSort,
+        )
+    AdaptableFileList(state = uiState.listState, layout = layout)
 }
