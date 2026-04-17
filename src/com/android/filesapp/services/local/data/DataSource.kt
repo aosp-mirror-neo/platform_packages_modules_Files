@@ -23,24 +23,24 @@ import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.FlowResult
 import kotlinx.coroutines.flow.Flow
 
-/** Represents a backend capable of resolving unique [ItemId]s into reactive data streams. */
+/**
+ * Represents a user-specific backend capable of resolving unique [ItemId]s into reactive data
+ * streams.
+ */
 interface DataSource {
+    /** The user this source is owned by. */
+    val userHandle: UserHandle
     /** The unique identifier for this data source (e.g., "com.android.filesapp.local"). */
     val sourceName: String
 
-    /**
-     * Emits the current set of roots for this source, responding to system changes.
-     *
-     * @param userHandle The [UserHandle] identifying the user.
-     */
-    fun observeRoots(userHandle: UserHandle): Flow<List<Root>>
+    /** Emits the current set of roots for this source, responding to system changes. */
+    fun observeRoots(): Flow<List<Root>>
 
     /**
      * Resolves an [ItemId] into a stream of updates.
      *
-     * @param userHandle The [UserHandle] identifying the user.
      * @param itemId The identifier containing the source and internal path/id.
      * @return A [FlowResult] emitting the item and its updates.
      */
-    fun resolveItem(userHandle: UserHandle, itemId: ItemId): FlowResult<Item>
+    fun resolveItem(itemId: ItemId): FlowResult<Item>
 }
