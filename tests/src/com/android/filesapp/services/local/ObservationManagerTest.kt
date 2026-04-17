@@ -260,7 +260,7 @@ class ObservationManagerTest {
             val volumeAction = volumeFilter.actionsIterator()?.next()
             val key =
                 if (action == volumeAction) ObservationManager.BroadcastType.VolumeChanges.key
-                else action
+                else throw IllegalArgumentException("unsupported in FakeObserverFactory: $action")
 
             broadcastCallbacks[key] = onEvent
             val handle = FakeObserverHandle()

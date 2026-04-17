@@ -77,6 +77,19 @@ constructor(
                     addDataScheme("file")
                 }
         }
+
+        object PackageChanges : BroadcastType {
+            override val key = "PackageChanges"
+
+            override fun toFilter() =
+                IntentFilter().apply {
+                    addAction(Intent.ACTION_PACKAGE_ADDED)
+                    addAction(Intent.ACTION_PACKAGE_REMOVED)
+                    addAction(Intent.ACTION_PACKAGE_CHANGED)
+                    addAction(Intent.ACTION_PACKAGE_DATA_CLEARED)
+                    addDataScheme("package")
+                }
+        }
     }
 
     /*
