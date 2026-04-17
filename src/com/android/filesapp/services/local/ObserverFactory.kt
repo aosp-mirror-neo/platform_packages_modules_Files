@@ -86,7 +86,7 @@ interface ObserverFactory {
     fun createBroadcastObserver(
         userHandle: UserHandle,
         filter: IntentFilter,
-        onEvent: () -> Unit,
+        onEvent: (Intent) -> Unit,
     ): ObserverHandle
 }
 
@@ -166,12 +166,14 @@ constructor(@param:ApplicationContext private val context: Context) : ObserverFa
     override fun createBroadcastObserver(
         userHandle: UserHandle,
         filter: IntentFilter,
-        onEvent: () -> Unit,
+        onEvent: (Intent) -> Unit,
     ): ObserverHandle {
         val receiver =
             object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
-                    onEvent()
+                    if (intent != null) {
+                        onEvent(intent)
+                    }
                 }
             }
 

@@ -16,6 +16,7 @@
 
 package com.android.filesapp.services.local
 
+import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.UserHandle
@@ -132,19 +133,26 @@ class ObservationManagerTest {
         runTest(testDispatcher) {
             val type = ObservationManager.BroadcastType.VolumeChanges
 
-            var emittedCount = 0
+            val receivedIntentActions = mutableListOf<String?>()
             val job =
                 backgroundScope.launch(testDispatcher) {
-                    observationManager.observeBroadcast(userHandle, type).collect { emittedCount++ }
+                    observationManager.observeBroadcast(userHandle, type).collect { intent ->
+                        receivedIntentActions.add(intent.action)
+                    }
                 }
 
             advanceTimeBy(100)
 
-            fakeObserverFactory.triggerBroadcastEvent(type.key)
+            fakeObserverFactory.triggerBroadcastEvent(type.key, Intent(Intent.ACTION_MEDIA_MOUNTED))
+            fakeObserverFactory.triggerBroadcastEvent(
+                type.key,
+                Intent(Intent.ACTION_MEDIA_UNMOUNTED),
+            )
 
             advanceTimeBy(100)
 
-            assertThat(emittedCount).isEqualTo(1)
+            assertThat(receivedIntentActions)
+                .isEqualTo(listOf(Intent.ACTION_MEDIA_MOUNTED, Intent.ACTION_MEDIA_UNMOUNTED))
 
             val handle = fakeObserverFactory.getBroadcastHandle(type.key)
             assertThat(handle).isNotNull()
@@ -215,7 +223,7 @@ class ObservationManagerTest {
     class FakeObserverFactory : ObserverFactory {
         private val fileCallbacks = mutableMapOf<String, () -> Unit>()
         private val uriCallbacks = mutableMapOf<Uri, () -> Unit>()
-        private val broadcastCallbacks = mutableMapOf<String, () -> Unit>()
+        private val broadcastCallbacks = mutableMapOf<String, (Intent) -> Unit>()
 
         private val fileHandles = mutableMapOf<String, FakeObserverHandle>()
         private val uriHandles = mutableMapOf<Uri, FakeObserverHandle>()
@@ -242,7 +250,7 @@ class ObservationManagerTest {
         override fun createBroadcastObserver(
             userHandle: UserHandle,
             filter: IntentFilter,
-            onEvent: () -> Unit,
+            onEvent: (Intent) -> Unit,
         ): ObserverHandle {
             val action =
                 filter.actionsIterator()?.let { if (it.hasNext()) it.next() else "unknown" }
@@ -268,8 +276,8 @@ class ObservationManagerTest {
             uriCallbacks[uri]?.invoke()
         }
 
-        fun triggerBroadcastEvent(key: String) {
-            broadcastCallbacks[key]?.invoke()
+        fun triggerBroadcastEvent(key: String, intent: Intent) {
+            broadcastCallbacks[key]?.invoke(intent)
         }
 
         fun getFileHandle(path: String): FakeObserverHandle? = fileHandles[path]
