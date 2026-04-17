@@ -71,7 +71,7 @@ import kotlinx.coroutines.launch
  */
 class FileSystemDataSource(
     private val context: Context,
-    private val userHandle: UserHandle,
+    override val userHandle: UserHandle,
     private val observationManager: ObservationManager,
     private val serviceScope: CoroutineScope,
 ) : DataSource {
@@ -96,7 +96,7 @@ class FileSystemDataSource(
     // Cache of known roots for this data source's user.
     @Volatile private var rootCache: List<Root>? = null
 
-    override fun observeRoots(userHandle: UserHandle): Flow<List<Root>> =
+    override fun observeRoots(): Flow<List<Root>> =
         flow {
                 Log.d(TAG, "Initial load of volume roots.")
                 emit(getRoots())
@@ -166,7 +166,7 @@ class FileSystemDataSource(
         return roots
     }
 
-    override fun resolveItem(userHandle: UserHandle, itemId: ItemId): FlowResult<Item> {
+    override fun resolveItem(itemId: ItemId): FlowResult<Item> {
         return flow {
             emit(LoadingResponse.Loading(null))
             val path = itemId.internalId

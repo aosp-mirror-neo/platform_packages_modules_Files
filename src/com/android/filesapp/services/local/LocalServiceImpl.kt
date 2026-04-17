@@ -75,7 +75,7 @@ class LocalServiceImpl @Inject constructor(private val dataSourceProvider: DataS
 
     override fun observeRoots(userHandle: UserHandle): FlowResult<List<Root>> {
         val dataSources = getDataSourcesForUser(userHandle)
-        val rootFlows = dataSources.values.map { it.observeRoots(userHandle) }
+        val rootFlows = dataSources.values.map { it.observeRoots() }
         if (rootFlows.isEmpty()) {
             return flowOf(LoadingResponse.Success(emptyList()))
         }
@@ -128,7 +128,7 @@ class LocalServiceImpl @Inject constructor(private val dataSourceProvider: DataS
                 val dataSources = getDataSourcesForUser(userHandle)
                 val dataSource = dataSources[target.itemId.source]
                 if (dataSource != null) {
-                    return dataSource.resolveItem(userHandle, target.itemId)
+                    return dataSource.resolveItem(target.itemId)
                 }
 
                 flow {
