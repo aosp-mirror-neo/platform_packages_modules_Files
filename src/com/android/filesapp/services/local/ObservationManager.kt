@@ -77,23 +77,36 @@ constructor(
                     addDataScheme("file")
                 }
         }
+
+        object PackageChanges : BroadcastType {
+            override val key = "PackageChanges"
+
+            override fun toFilter() =
+                IntentFilter().apply {
+                    addAction(Intent.ACTION_PACKAGE_ADDED)
+                    addAction(Intent.ACTION_PACKAGE_REMOVED)
+                    addAction(Intent.ACTION_PACKAGE_CHANGED)
+                    addAction(Intent.ACTION_PACKAGE_DATA_CLEARED)
+                    addDataScheme("package")
+                }
+        }
     }
 
-    private sealed interface ObservationKey {
-        data class File(val path: String) : ObservationKey
-
-        data class Content(val uri: Uri) : ObservationKey
-
-        data class Broadcast(val type: BroadcastType) : ObservationKey
-    }
-
-    /**
-     * Tracks the active observers. A single "hot" observation flow exists per key, and that is
-     * shared across all consumers. The flow is torn down and removed after the last observer stops
+    /*
+     * For all observer types: a single "hot" observation flow exists per key, and that is shared
+     * across all consumers. The flow is torn down and removed after the last observer stops
      * collection, and a short timeout (see: [OBSERVER_TIMEOUT]) to prevent thrashing observers on
      * the system if a user is navigating quickly around the application.
      */
-    private val activeObservers = ConcurrentHashMap<ObservationKey, Flow<Unit>>()
+
+    /** Tracks the active file path observers. */
+    private val activeFileObservers = ConcurrentHashMap<String, Flow<Unit>>()
+
+    /** Tracks the active content URI observers. */
+    private val activeContentObservers = ConcurrentHashMap<Uri, Flow<Unit>>()
+
+    /** Tracks the active broadcast observers. */
+    private val activeBroadcastObservers = ConcurrentHashMap<BroadcastType, Flow<Intent>>()
 
     /**
      * Observes changes to a local file path using the Linux inotify-based [FileObserver].
@@ -108,14 +121,13 @@ constructor(
      * @return A [Flow] that emits [Unit] whenever a relevant file system event occurs.
      */
     fun observeLocalFile(userHandle: UserHandle, itemId: ItemId, path: String): Flow<Unit> {
-        val key = ObservationKey.File(path)
-        return activeObservers.getOrPut(key) {
+        return activeFileObservers.getOrPut(path) {
             callbackFlow {
                     val observer = observerFactory.createFileObserver(path) { trySend(Unit) }
                     observer.start()
                     awaitClose {
                         observer.stop()
-                        activeObservers.remove(key)
+                        activeFileObservers.remove(path)
                     }
                 }
                 .shareIn(
@@ -142,15 +154,14 @@ constructor(
      *   received.
      */
     fun observeContentUri(userHandle: UserHandle, uri: Uri): Flow<Unit> {
-        val key = ObservationKey.Content(uri)
-        return activeObservers.getOrPut(key) {
+        return activeContentObservers.getOrPut(uri) {
             callbackFlow {
                     val observer =
                         observerFactory.createContentObserver(userHandle, uri) { trySend(Unit) }
                     observer.start()
                     awaitClose {
                         observer.stop()
-                        activeObservers.remove(key)
+                        activeContentObservers.remove(uri)
                     }
                 }
                 .shareIn(
@@ -166,20 +177,20 @@ constructor(
      *
      * @param userHandle The [UserHandle] identifying the user.
      * @param type The [BroadcastType] identifying the broadcast.
-     * @return A shared [Flow] that emits a [Unit] signal whenever the broadcast is received.
+     * @return A shared [Flow] that emits an [Intent] whenever the broadcast is received.
      */
-    fun observeBroadcast(userHandle: UserHandle, type: BroadcastType): Flow<Unit> {
-        val key = ObservationKey.Broadcast(type)
-        return activeObservers.getOrPut(key) {
+    fun observeBroadcast(userHandle: UserHandle, type: BroadcastType): Flow<Intent> {
+        return activeBroadcastObservers.getOrPut(type) {
             callbackFlow {
                     val observer =
                         observerFactory.createBroadcastObserver(userHandle, type.toFilter()) {
-                            trySend(Unit)
+                            intent ->
+                            trySend(intent)
                         }
                     observer.start()
                     awaitClose {
                         observer.stop()
-                        activeObservers.remove(key)
+                        activeBroadcastObservers.remove(type)
                     }
                 }
                 .shareIn(
