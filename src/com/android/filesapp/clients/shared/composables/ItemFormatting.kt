@@ -76,12 +76,29 @@ fun Item.FormattedSize(): String =
     when (this) {
         is File -> Formatter.formatShortFileSize(LocalContext.current, size)
         is Directory -> stringResource(R.string.empty_size)
-        is Root ->
-            stringResource(
-                R.string.root_size_format,
-                Formatter.formatShortFileSize(LocalContext.current, availableBytes),
-                Formatter.formatShortFileSize(LocalContext.current, totalBytes),
-            )
+        is Root -> {
+            val available = availableBytes
+            val total = totalBytes
+            when {
+                available != null && total != null ->
+                    stringResource(
+                        R.string.root_size_format,
+                        Formatter.formatShortFileSize(LocalContext.current, available),
+                        Formatter.formatShortFileSize(LocalContext.current, total),
+                    )
+                available != null ->
+                    stringResource(
+                        R.string.root_size_format_available_only,
+                        Formatter.formatShortFileSize(LocalContext.current, available),
+                    )
+                total != null ->
+                    stringResource(
+                        R.string.root_size_format_total_only,
+                        Formatter.formatShortFileSize(LocalContext.current, total),
+                    )
+                else -> stringResource(R.string.empty_size)
+            }
+        }
     }
 
 /** Returns a formatted lastModified time. */

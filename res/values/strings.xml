@@ -29,6 +29,8 @@
     <string name="root_type">Root</string>
 
     <string name="root_size_format"><xliff:g id="available">%1$s</xliff:g> free of <xliff:g id="total">%2$s</xliff:g></string>
+    <string name="root_size_format_available_only"><xliff:g id="available">%1$s</xliff:g> free</string>
+    <string name="root_size_format_total_only"><xliff:g id="total">%2$s</xliff:g></string>
 
     <string name="column_name">Name</string>
     <string name="column_type">Type</string>

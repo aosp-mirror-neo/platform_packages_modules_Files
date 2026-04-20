@@ -32,10 +32,10 @@ data class Root(
     override val capabilities: ItemCapabilities = ItemCapabilities(),
 
     /** The total number of bytes available in this root. */
-    val totalBytes: Long,
+    val totalBytes: Long?,
 
     /** The number of bytes available in this root. */
-    val availableBytes: Long,
+    val availableBytes: Long?,
 ) : Container
 
 /**
