@@ -64,7 +64,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
             rootsList = { onRootClicked ->
                 val sidebarItems =
                     pluginManager.generateContentForSlot(
-                        MultiSlot.SIDEBAR_ITEMS,
+                        MultiSlot.SidebarItems,
                         maxItems = Int.MAX_VALUE,
                         currentRoute = currentRoute.value,
                     )
@@ -83,7 +83,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                 TopAppBar(
                     title = {
                         pluginManager.contentForSlot(
-                            SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            SingleSlot.PrimaryTopBarSlot,
                             maxItems = 1,
                             currentRoute = currentRoute.value,
                         )
@@ -102,7 +102,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                     actions = {
                         val actions =
                             pluginManager.generateContentForSlot(
-                                MultiSlot.TOP_BAR_ACTION_ITEMS_SLOT,
+                                MultiSlot.TopBarActionItemsSlot,
                                 maxItems = 3,
                                 currentRoute = currentRoute.value,
                             )
@@ -112,7 +112,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
             },
             content = {
                 pluginManager.contentForSlot(
-                    SingleSlot.MAIN_CONTENT,
+                    SingleSlot.MainContent,
                     maxItems = 1,
                     currentRoute = currentRoute.value,
                 )
@@ -130,7 +130,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
             },
             bottomBar = {
                 pluginManager.contentForSlot(
-                    SingleSlot.BOTTOM_BAR,
+                    SingleSlot.BottomBar,
                     maxItems = 1,
                     currentRoute = currentRoute.value,
                 )

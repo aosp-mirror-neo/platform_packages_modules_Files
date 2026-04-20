@@ -47,7 +47,7 @@ class RecentsPlugin @Inject constructor() : Plugin {
     override val slotRegistrations =
         listOf(
             SlotRegistration(
-                type = SingleSlot.MAIN_CONTENT,
+                type = SingleSlot.MainContent,
                 supportedRoutes = setOf(Route.Recents::class),
                 content = {
                     PluginContent(
@@ -63,7 +63,7 @@ class RecentsPlugin @Inject constructor() : Plugin {
     override val multiSlotRegistrations =
         listOf(
             MultiSlotRegistration(
-                type = MultiSlot.SIDEBAR_ITEMS,
+                type = MultiSlot.SidebarItems,
                 produceContent = {
                     flowOf(
                         listOf(

@@ -44,7 +44,7 @@ class RootsPlugin @Inject constructor() : Plugin {
     override val slotRegistrations =
         listOf(
             SlotRegistration(
-                type = SingleSlot.MAIN_CONTENT,
+                type = SingleSlot.MainContent,
                 supportedRoutes = setOf(Route.Home::class),
                 content = { PluginContent(id = "home", priority = Order.FIRST, content = {}) },
             )
@@ -52,7 +52,7 @@ class RootsPlugin @Inject constructor() : Plugin {
     override val multiSlotRegistrations =
         listOf(
             MultiSlotRegistration(
-                type = MultiSlot.SIDEBAR_ITEMS,
+                type = MultiSlot.SidebarItems,
                 produceContent = ::produceSidebarContent,
             )
         )
