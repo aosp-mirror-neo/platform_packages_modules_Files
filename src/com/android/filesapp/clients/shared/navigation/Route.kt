@@ -95,6 +95,8 @@ sealed interface Route {
  */
 @Serializable sealed interface DialogRoute : Route
 
+@Serializable data object Delete : DialogRoute
+
 /**
  * A [DialogRoute] used for testing navigation logic. Defined here to satisfy the sealed interface
  * constraint whilst keeping the navigation graph isolated.

@@ -76,4 +76,8 @@
     <string name="expand">Expand</string>
     <string name="collapse">Collapse</string>
     <string name="file_list_failed_loading_files">Failed to load files</string>
+
+    <string name="delete_button">Delete</string>
+    <string name="dialog_cancel_button">Cancel</string>
+    <string name="delete_confirmation_message">Are you sure you want to delete?</string>
 </resources>

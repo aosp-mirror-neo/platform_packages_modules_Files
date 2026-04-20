@@ -23,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.core.shell.FilesScreen
 import com.android.filesapp.clients.core.shell.FilesTheme
+import com.android.filesapp.clients.plugins.delete.DeletePlugin
 import com.android.filesapp.clients.plugins.directory.DirectoryPlugin
 import com.android.filesapp.clients.plugins.recents.RecentsPlugin
 import com.android.filesapp.clients.plugins.roots.RootsPlugin
@@ -51,6 +52,7 @@ class MainActivity : Hilt_MainActivity() {
     @Inject lateinit var selectionTitlePlugin: Provider<SelectionTitlePlugin>
     @Inject lateinit var directoryPlugin: Provider<DirectoryPlugin>
     @Inject lateinit var recentsPlugin: Provider<RecentsPlugin>
+    @Inject lateinit var deletePlugin: Provider<DeletePlugin>
 
     /** For managing the lifetime of the local bound service. */
     @Inject lateinit var localServiceConnector: LocalServiceConnector
@@ -69,6 +71,7 @@ class MainActivity : Hilt_MainActivity() {
                 selectionTitlePlugin.get(),
                 directoryPlugin.get(),
                 recentsPlugin.get(),
+                deletePlugin.get(),
             )
         )
     }
