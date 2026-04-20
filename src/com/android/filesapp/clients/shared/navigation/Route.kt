@@ -17,10 +17,12 @@
 package com.android.filesapp.clients.shared.navigation
 
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
 import com.android.filesapp.shared.ItemId
+import kotlin.reflect.KClass
 import kotlinx.serialization.Serializable
 
 private const val TAG = "Route"
@@ -72,22 +74,29 @@ sealed interface Route {
          * use [NavBackStackEntry] to find the current route, we need to match [NavDestination] and
          * then use [NavBackStackEntry.toRoute<T>] with the correct [T].
          */
-        fun from(entry: NavBackStackEntry?): Route? {
+        fun from(entry: NavBackStackEntry?, routes: Set<KClass<out Route>>): Route? {
             try {
                 val dest = entry?.destination ?: return null
-                return when {
-                    dest.hasRoute<Home>() -> entry?.toRoute<Home>()
-                    dest.hasRoute<Directory>() -> entry?.toRoute<Directory>()
-                    dest.hasRoute<Recents>() -> entry?.toRoute<Recents>()
-                    else -> {
-                        Log.wtf(TAG, "Could not match ${dest.route} to any known routes.")
-                        null
-                    }
-                }
+                val kClass = routes.find { dest.hasRoute(it) } ?: return null
+                return entry.toRoute(kClass)
             } catch (e: Exception) {
-                Log.wtf(TAG, "Could not parse the route from $entry")
+                Log.wtf(TAG, "Could not parse the route from $entry", e)
                 return null
             }
         }
     }
 }
+
+/**
+ * A specialized [Route] that should be rendered as a dialog in the navigation graph.
+ *
+ * When a [DialogRoute] is registered by a plugin, the [FilesScreen] will register it using the
+ * `dialog` DSL in the [NavHost], and render content from the [SingleSlot.DialogContent] slot.
+ */
+@Serializable sealed interface DialogRoute : Route
+
+/**
+ * A [DialogRoute] used for testing navigation logic. Defined here to satisfy the sealed interface
+ * constraint whilst keeping the navigation graph isolated.
+ */
+@VisibleForTesting @Serializable data object TestDialogRoute : DialogRoute

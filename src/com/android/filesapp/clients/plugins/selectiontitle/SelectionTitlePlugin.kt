@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.plugin.Order
@@ -29,6 +28,7 @@ import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
+import com.android.filesapp.clients.shared.ui.obtainViewModel
 import javax.inject.Inject
 
 /**
@@ -62,7 +62,7 @@ class SelectionTitlePlugin @Inject constructor() : Plugin {
  * active.
  */
 @Composable
-private fun SelectionTitle(viewModel: SelectionTitleViewModel = hiltViewModel()) {
+private fun SelectionTitle(viewModel: SelectionTitleViewModel = obtainViewModel()) {
     val count by viewModel.selectionCount.collectAsStateWithLifecycle()
     SelectionTitleContent(count)
 }

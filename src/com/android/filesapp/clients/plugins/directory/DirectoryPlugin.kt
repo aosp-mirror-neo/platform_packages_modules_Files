@@ -1,4 +1,3 @@
-
 /*
  * Copyright 2026 The Android Open Source Project
  *
@@ -26,7 +25,6 @@ import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
-
 import javax.inject.Inject
 
 /**

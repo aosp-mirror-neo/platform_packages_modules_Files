@@ -25,6 +25,7 @@ import androidx.navigation.NavOptionsBuilder
 import com.android.filesapp.clients.shared.ActivityCoroutineScope
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
+import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,13 +70,30 @@ constructor(@param:ActivityCoroutineScope private val scope: CoroutineScope) {
      * Binds the [NavController] to the Navigator. This should be called by the UI layer (e.g.,
      * inside a DisposableEffect).
      */
-    internal fun bind(navController: NavController, coroutineScope: CoroutineScope) {
+    internal fun bind(
+        navController: NavController,
+        coroutineScope: CoroutineScope,
+        routes: Set<KClass<out Route>>,
+    ) {
         this.navController = navController
         syncJob?.cancel()
         syncJob =
             coroutineScope.launch {
                 navController.currentBackStackEntryFlow.collect { entry ->
-                    _currentRoute.value = Route.from(entry)
+                    val nextRoute = Route.from(entry, routes)
+                    // Dialogs are typically scrim overlays on top of the current route. If we were
+                    // to update the currentRoute state when a dialog is shown, it would cause the
+                    // background content (which is route-aware) to change or disappear.
+                    //
+                    // By filtering out dialog routes, we ensure the background slots remain on the
+                    // previous route while the dialog is visible. This allows the backstack to stay
+                    // intact (e.g., back swipe works) while the underlying UI stays consistent.
+                    //
+                    // TODO(b/505227488): Expose a flow that includes all routes including dialogs;
+                    // currentRoute currently excludes them to keep background slots stable.
+                    if (nextRoute !is DialogRoute) {
+                        _currentRoute.value = nextRoute
+                    }
                 }
             }
     }
@@ -98,6 +116,12 @@ constructor(@param:ActivityCoroutineScope private val scope: CoroutineScope) {
         scope.launch { navController?.navigate(route, builder) }
     }
 
+    /** Navigates back in the navigation stack. */
+    fun navigateUp() {
+        // Use the injected activity scope to ensure navigation happens on the main thread.
+        scope.launch { navController?.navigateUp() }
+    }
+
     companion object {
         /**
          * Binds the provided [NavController] to the given [Navigator] for the lifetime of this
@@ -106,12 +130,17 @@ constructor(@param:ActivityCoroutineScope private val scope: CoroutineScope) {
          *
          * @param navController The Jetpack Navigation controller.
          * @param navigator The application's navigation coordinator.
+         * @param routes The set of all routes supported by the application.
          */
         @Composable
-        fun bindNavigator(navController: NavController, navigator: Navigator) {
+        fun bindNavigator(
+            navController: NavController,
+            navigator: Navigator,
+            routes: Set<KClass<out Route>>,
+        ) {
             val scope = rememberCoroutineScope()
-            DisposableEffect(navController, navigator) {
-                navigator.bind(navController, scope)
+            DisposableEffect(navController, navigator, routes) {
+                navigator.bind(navController, scope, routes)
                 onDispose { navigator.unbind() }
             }
         }

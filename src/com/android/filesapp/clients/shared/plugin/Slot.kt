@@ -30,6 +30,9 @@ sealed class SingleSlot : Slot {
 
     /** Item that appears in the bottom bar. */
     data object BottomBar : SingleSlot()
+
+    /** Item that appears as a dialog. */
+    data object DialogContent : SingleSlot()
 }
 
 sealed class MultiSlot : Slot {

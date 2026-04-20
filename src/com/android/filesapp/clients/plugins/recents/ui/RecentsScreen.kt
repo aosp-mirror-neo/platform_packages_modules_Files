@@ -17,12 +17,12 @@
 package com.android.filesapp.clients.plugins.recents.ui
 
 import androidx.compose.runtime.Composable
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.android.filesapp.clients.plugins.recents.RecentsViewModel
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
+import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /** RecentsScreen renders the list of recently accessed files. */
 @Composable
-fun RecentsScreen(viewModel: RecentsViewModel = hiltViewModel()) {
+fun RecentsScreen(viewModel: RecentsViewModel = obtainViewModel()) {
     AdaptableFileList(state = viewModel.uiState.listState)
 }

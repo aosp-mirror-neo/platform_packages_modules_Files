@@ -37,9 +37,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.android.filesapp.R
 import com.android.filesapp.clients.core.PluginManager
+import com.android.filesapp.clients.shared.navigation.DialogRoute
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
@@ -47,13 +50,12 @@ import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.ui.LocalClock
 import java.time.Clock
-import kotlinx.coroutines.flow.map
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
     val navController = rememberNavController()
-    Navigator.bindNavigator(navController, navigator)
+    Navigator.bindNavigator(navController, navigator, pluginManager.routes)
     val startDestination = Route.Recents
 
     val clock = Clock.systemDefaultZone()
@@ -111,21 +113,33 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                 )
             },
             content = {
-                pluginManager.contentForSlot(
-                    SingleSlot.MainContent,
-                    maxItems = 1,
-                    currentRoute = currentRoute.value,
-                )
-
-                // This uses a distributed slot-based navigation pattern. Instead of the NavHost
-                // switching between full screens, it coordinates which plugins show up in which UI
-                // slots based on the current route.
+                // This uses a distributed slot-based navigation pattern where most UI slots
+                // remain route-aware. However, the main content and dialogs are now explicitly
+                // parented within the NavHost.
                 //
-                // Individual plugins are route-aware and decide their own visibility. Because the
-                // UI stays in place while the route changes, the system can reuse existing elements
-                // and avoid unnecessary redraws if the plugin content remains the same.
+                // Individual plugins decide their own visibility based on the current route.
+                // Because much of the UI stays in place while the route changes, the system can
+                // reuse existing elements and avoid unnecessary redraws.
                 NavHost(navController = navController, startDestination = startDestination) {
-                    pluginManager.routes.map { routeClass -> composable(routeClass) {} }
+                    pluginManager.routes.forEach { routeClass ->
+                        if (DialogRoute::class.java.isAssignableFrom(routeClass.java)) {
+                            dialog(routeClass) {
+                                pluginManager.contentForSlot(
+                                    SingleSlot.DialogContent,
+                                    maxItems = 1,
+                                    currentRoute = it.toRoute(routeClass),
+                                )
+                            }
+                        } else {
+                            composable(routeClass) {
+                                pluginManager.contentForSlot(
+                                    SingleSlot.MainContent,
+                                    maxItems = 1,
+                                    currentRoute = it.toRoute(routeClass),
+                                )
+                            }
+                        }
+                    }
                 }
             },
             bottomBar = {

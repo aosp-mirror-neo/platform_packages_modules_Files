@@ -48,6 +48,7 @@ class RouteTest {
 
     @Test
     fun routeFromEntry_resolvesCorrectRouteAfterNavigation() {
+        val allRoutes = setOf(Route.Home::class, Route.Directory::class, Route.Recents::class)
         lateinit var navController: NavHostController
         composeTestRule.setContent {
             navController = rememberNavController()
@@ -60,24 +61,26 @@ class RouteTest {
 
         // initially start with Home
         composeTestRule.waitForIdle()
-        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(Route.Home)
+        assertThat(Route.from(navController.currentBackStackEntry, allRoutes)).isEqualTo(Route.Home)
 
         // navigate to Directory
         val dirRoute = Route.Directory("auth", "root", 0)
         composeTestRule.runOnUiThread { navController.navigate(dirRoute) }
         composeTestRule.waitForIdle()
-        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(dirRoute)
+        assertThat(Route.from(navController.currentBackStackEntry, allRoutes)).isEqualTo(dirRoute)
 
         // navigate to Recents
         composeTestRule.runOnUiThread { navController.navigate(Route.Recents) }
         composeTestRule.waitForIdle()
-        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(Route.Recents)
+        assertThat(Route.from(navController.currentBackStackEntry, allRoutes))
+            .isEqualTo(Route.Recents)
     }
 
     @Serializable data object UnknownRoute
 
     @Test
     fun routeFromEntry_handlesUnknownRoute() {
+        val allRoutes = setOf(Route.Home::class)
         lateinit var navController: NavHostController
         composeTestRule.setContent {
             navController = rememberNavController()
@@ -90,14 +93,14 @@ class RouteTest {
         // navigating to Home works
         composeTestRule.runOnUiThread { navController.navigate(Route.Home) }
         composeTestRule.waitForIdle()
-        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(Route.Home)
+        assertThat(Route.from(navController.currentBackStackEntry, allRoutes)).isEqualTo(Route.Home)
 
         // navigate to UnknownRoute
         composeTestRule.runOnUiThread { navController.navigate(UnknownRoute) }
         composeTestRule.waitForIdle()
 
         // Route.from should handle a previously unknown route and return null
-        assertThat(Route.from(navController.currentBackStackEntry)).isNull()
+        assertThat(Route.from(navController.currentBackStackEntry, allRoutes)).isNull()
     }
 
     @Test

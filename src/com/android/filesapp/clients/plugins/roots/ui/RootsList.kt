@@ -24,10 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.android.filesapp.clients.plugins.roots.RootsViewModel
 import com.android.filesapp.clients.shared.composables.SidebarItem
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.ui.obtainViewModel
 import com.android.filesapp.shared.localservice.LoadingResponse
 
 /**
@@ -37,7 +37,7 @@ import com.android.filesapp.shared.localservice.LoadingResponse
  * the items. It is intended to be used within the application's sidebar.
  */
 @Composable
-fun RootsList(viewModel: RootsViewModel = hiltViewModel()) {
+fun RootsList(viewModel: RootsViewModel = obtainViewModel()) {
     val rootsResult by viewModel.roots.collectAsState()
 
     if (rootsResult is LoadingResponse.Success) {

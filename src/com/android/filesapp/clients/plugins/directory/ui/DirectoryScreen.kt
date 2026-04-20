@@ -18,17 +18,17 @@ package com.android.filesapp.clients.plugins.directory.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
+import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /**
  * DirectoryScreen renders files and directories using the [AdaptableFileList]. [DirectoryViewModel]
  * is responsible for loading the items to be displayed.
  */
 @Composable
-fun DirectoryScreen(viewModel: DirectoryViewModel = hiltViewModel()) {
+fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     AdaptableFileList(state = uiState.listState)
 }

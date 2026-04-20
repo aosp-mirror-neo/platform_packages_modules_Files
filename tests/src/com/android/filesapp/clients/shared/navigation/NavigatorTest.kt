@@ -46,13 +46,14 @@ class NavigatorTest {
 
     @Test
     fun navigator_bindsNavController_andUpdatesCurrentRoute() = runTest {
+        val testRoutes = setOf(Route.Home::class, Route.Directory::class)
         val navigator = Navigator(CoroutineScope(Dispatchers.Main))
         lateinit var navController: NavHostController
 
         composeTestRule.setContent {
             navController = rememberNavController()
 
-            Navigator.bindNavigator(navController, navigator)
+            Navigator.bindNavigator(navController, navigator, testRoutes)
 
             NavHost(navController = navController, startDestination = Route.Home) {
                 composable<Route.Home> {}
@@ -71,12 +72,13 @@ class NavigatorTest {
         composeTestRule.waitForIdle()
 
         // Verify route updated in NavController and synced to Navigator
-        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(dirRoute)
+        assertThat(Route.from(navController.currentBackStackEntry, testRoutes)).isEqualTo(dirRoute)
         assertThat(navigator.currentRoute.value).isEqualTo(dirRoute)
     }
 
     @Test
     fun navigator_unbind_stopsUpdatesAndNavigation() = runTest {
+        val testRoutes = setOf(Route.Home::class, Route.Directory::class, Route.Recents::class)
         val navigator = Navigator(CoroutineScope(Dispatchers.Main))
         lateinit var navController: NavHostController
         var isBound by mutableStateOf(true)
@@ -85,7 +87,7 @@ class NavigatorTest {
             navController = rememberNavController()
 
             if (isBound) {
-                Navigator.bindNavigator(navController, navigator)
+                Navigator.bindNavigator(navController, navigator, testRoutes)
             }
 
             NavHost(navController = navController, startDestination = Route.Home) {
@@ -107,18 +109,20 @@ class NavigatorTest {
         composeTestRule.waitForIdle()
 
         // Verify NavController did NOT navigate.
-        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(Route.Home)
+        assertThat(Route.from(navController.currentBackStackEntry, testRoutes))
+            .isEqualTo(Route.Home)
     }
 
     @Test
     fun navigator_navigatesWithBuilder() = runTest {
+        val testRoutes = setOf(Route.Home::class, Route.Recents::class)
         val navigator = Navigator(CoroutineScope(Dispatchers.Main))
         lateinit var navController: NavHostController
 
         composeTestRule.setContent {
             navController = rememberNavController()
 
-            Navigator.bindNavigator(navController, navigator)
+            Navigator.bindNavigator(navController, navigator, testRoutes)
 
             NavHost(navController = navController, startDestination = Route.Home) {
                 composable<Route.Home> {}
@@ -135,6 +139,46 @@ class NavigatorTest {
         composeTestRule.waitForIdle()
 
         // Verify we reached the destination
-        assertThat(Route.from(navController.currentBackStackEntry)).isEqualTo(Route.Recents)
+        assertThat(Route.from(navController.currentBackStackEntry, testRoutes))
+            .isEqualTo(Route.Recents)
+    }
+
+    @Test
+    fun navigator_filtersDialogRoutes() = runTest {
+        val testRoutes = setOf(Route.Home::class, TestDialogRoute::class)
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        lateinit var navController: NavHostController
+
+        composeTestRule.setContent {
+            navController = rememberNavController()
+
+            Navigator.bindNavigator(navController, navigator, testRoutes)
+
+            NavHost(navController = navController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                composable<TestDialogRoute> {}
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+
+        // Navigate to a DialogRoute
+        composeTestRule.runOnUiThread { navigator.navigate(TestDialogRoute) }
+        composeTestRule.waitForIdle()
+
+        // Verify NavController is at TestDialogRoute route
+        assertThat(Route.from(navController.currentBackStackEntry, testRoutes))
+            .isEqualTo(TestDialogRoute)
+
+        // Verify Navigator currentRoute RETAINS Home (DialogRoute was filtered)
+        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+
+        // Pop the dialog
+        composeTestRule.runOnUiThread { navigator.navigateUp() }
+        composeTestRule.waitForIdle()
+
+        // Verify we are back at Home
+        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
     }
 }
