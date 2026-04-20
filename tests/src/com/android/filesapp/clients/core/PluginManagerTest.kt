@@ -69,7 +69,7 @@ class PluginManagerTest {
                 override val slotRegistrations =
                     listOf(
                         SlotRegistration(
-                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            type = SingleSlot.PrimaryTopBarSlot,
                             content = {
                                 PluginContent(
                                     id = "test_content",
@@ -84,7 +84,7 @@ class PluginManagerTest {
         val pluginManager = PluginManager(setOf(testPlugin))
 
         composeTestRule.setContent {
-            pluginManager.contentForSlot(SingleSlot.PRIMARY_TOP_BAR_SLOT, maxItems = Int.MAX_VALUE)
+            pluginManager.contentForSlot(SingleSlot.PrimaryTopBarSlot, maxItems = Int.MAX_VALUE)
         }
 
         composeTestRule.onNodeWithText("Hello Plugin!").assertExists()
@@ -98,7 +98,7 @@ class PluginManagerTest {
                 override val slotRegistrations =
                     listOf(
                         SlotRegistration(
-                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            type = SingleSlot.PrimaryTopBarSlot,
                             content = {
                                 PluginContent(
                                     id = "content_first",
@@ -115,7 +115,7 @@ class PluginManagerTest {
                 override val slotRegistrations =
                     listOf(
                         SlotRegistration(
-                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            type = SingleSlot.PrimaryTopBarSlot,
                             content = {
                                 PluginContent(
                                     id = "content_second",
@@ -130,7 +130,7 @@ class PluginManagerTest {
         val pluginManager = PluginManager(setOf(pluginFirst, pluginSecond))
 
         composeTestRule.setContent {
-            pluginManager.contentForSlot(SingleSlot.PRIMARY_TOP_BAR_SLOT, maxItems = 1)
+            pluginManager.contentForSlot(SingleSlot.PrimaryTopBarSlot, maxItems = 1)
         }
 
         composeTestRule.onNodeWithText("First Priority").assertExists()
@@ -145,7 +145,7 @@ class PluginManagerTest {
                 override val slotRegistrations =
                     listOf(
                         SlotRegistration(
-                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            type = SingleSlot.PrimaryTopBarSlot,
                             supportedRoutes = setOf(Route.Home::class),
                             content = { null },
                         )
@@ -157,7 +157,7 @@ class PluginManagerTest {
                 override val multiSlotRegistrations =
                     listOf(
                         MultiSlotRegistration(
-                            type = MultiSlot.SIDEBAR_ITEMS,
+                            type = MultiSlot.SidebarItems,
                             supportedRoutes = setOf(Route.Directory::class),
                             produceContent = { flowOf(emptyList()) },
                         )
@@ -177,7 +177,7 @@ class PluginManagerTest {
                 override val slotRegistrations =
                     listOf(
                         SlotRegistration(
-                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            type = SingleSlot.PrimaryTopBarSlot,
                             supportedRoutes = setOf(Route.Home::class),
                             content = {
                                 PluginContent(
@@ -195,7 +195,7 @@ class PluginManagerTest {
                 override val slotRegistrations =
                     listOf(
                         SlotRegistration(
-                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            type = SingleSlot.PrimaryTopBarSlot,
                             supportedRoutes = setOf(Route.Home::class, Route.Directory::class),
                             content = {
                                 PluginContent(
@@ -214,7 +214,7 @@ class PluginManagerTest {
 
         composeTestRule.setContent {
             pluginManager.contentForSlot(
-                SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                SingleSlot.PrimaryTopBarSlot,
                 maxItems = 1,
                 currentRoute = currentRoute,
             )
@@ -241,7 +241,7 @@ class PluginManagerTest {
                 override val multiSlotRegistrations =
                     listOf(
                         MultiSlotRegistration(
-                            type = MultiSlot.SIDEBAR_ITEMS,
+                            type = MultiSlot.SidebarItems,
                             supportedRoutes = setOf(Route.Home::class),
                             produceContent = {
                                 flowOf(
@@ -267,7 +267,7 @@ class PluginManagerTest {
         composeTestRule.setContent {
             items =
                 pluginManager.generateContentForSlot(
-                    MultiSlot.SIDEBAR_ITEMS,
+                    MultiSlot.SidebarItems,
                     maxItems = Int.MAX_VALUE,
                     currentRoute = currentRoute,
                 )
@@ -300,7 +300,7 @@ class PluginManagerTest {
                 override val slotRegistrations =
                     listOf(
                         SlotRegistration(
-                            type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                            type = SingleSlot.PrimaryTopBarSlot,
                             supportedRoutes = setOf(Route.Home::class, Route.Recents::class),
                             content = { stableContent },
                         )
@@ -311,7 +311,7 @@ class PluginManagerTest {
         var currentRoute: Route? by mutableStateOf(Route.Home)
 
         composeTestRule.setContent {
-            pluginManager.contentForSlot(SingleSlot.PRIMARY_TOP_BAR_SLOT, 1, currentRoute)
+            pluginManager.contentForSlot(SingleSlot.PrimaryTopBarSlot, 1, currentRoute)
         }
 
         // Initial composition.

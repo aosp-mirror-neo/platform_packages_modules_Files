@@ -43,18 +43,18 @@ class DirectoryPlugin @Inject constructor() : Plugin {
     override val slotRegistrations =
         listOf(
             SlotRegistration(
-                type = SingleSlot.MAIN_CONTENT,
+                type = SingleSlot.MainContent,
                 supportedRoutes = setOf(Route.Directory::class),
                 content = {
                     PluginContent(
-                        id = "directory_content",
+                        id = "directory_screen",
                         priority = Order.FIRST,
                         content = { DirectoryScreen() },
                     )
                 },
             ),
             SlotRegistration(
-                type = SingleSlot.BOTTOM_BAR,
+                type = SingleSlot.BottomBar,
                 supportedRoutes = setOf(Route.Directory::class),
                 content = {
                     PluginContent(

@@ -44,7 +44,7 @@ class SelectionTitlePlugin @Inject constructor() : Plugin {
     override val slotRegistrations =
         listOf(
             SlotRegistration(
-                type = SingleSlot.PRIMARY_TOP_BAR_SLOT,
+                type = SingleSlot.PrimaryTopBarSlot,
                 content = {
                     PluginContent(
                         id = "selection_title",
