@@ -19,8 +19,21 @@ package com.android.filesapp.shared.extensions
 import android.content.Context
 import android.os.UserHandle
 import android.util.Log
+import androidx.core.content.getSystemService
 
 @PublishedApi internal const val TAG = "ContextExtensions"
+
+/**
+ * Extension that removes nullability of getSystemService by wrapping it in a [Result].
+ *
+ * @param T The Type of the SystemService
+ * @return A [Result] containing the System service or an [IllegalStateException] if null.
+ */
+inline fun <reified T : Any> Context.requireSystemService(): Result<T> {
+    return runCatching {
+        checkNotNull(this.getSystemService<T>()) { "A required System Service was null" }
+    }
+}
 
 /**
  * Executes the given [block] within the specified [userHandle].
