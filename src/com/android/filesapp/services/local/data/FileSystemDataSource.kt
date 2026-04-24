@@ -181,7 +181,7 @@ class FileSystemDataSource(
             }
 
             Log.d(TAG, "resolveItem: Starting observation for $path")
-            observationManager.observeLocalFile(userHandle, itemId, path).collect {
+            observationManager.observeLocalFile(userHandle, path).collect {
                 Log.d(TAG, "resolveItem: Change detected for $path, refetching...")
                 val updatedItem = getItem(itemId)
                 if (updatedItem != null) {
@@ -302,7 +302,7 @@ class FileSystemDataSource(
             if (activeJobs[path]?.isActive != true) {
                 activeJobs[path] =
                     serviceScope.launch {
-                        observationManager.observeLocalFile(userHandle, itemId, path).collect {
+                        observationManager.observeLocalFile(userHandle, path).collect {
                             // Observer has notified of a change. (There's no data here it's just an
                             // empty [Unit].) All the paging sources that are tied to this path
                             // need to now be invalidated so that they refetch the current data.
