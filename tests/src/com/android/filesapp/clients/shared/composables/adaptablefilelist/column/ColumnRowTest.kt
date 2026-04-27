@@ -16,7 +16,9 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.column
 
+import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -25,12 +27,21 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.R
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.ui.LocalClock
+import com.android.filesapp.shared.File
+import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import java.time.Clock
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,30 +53,46 @@ class ColumnRowTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
-    private val fixedClock = Clock.systemDefaultZone()
+    private val zoneId = ZoneId.of("UTC")
+    private val fixedClock = Clock.fixed(Instant.parse("2026-04-17T10:00:00Z"), zoneId)
 
-    private val testRowData =
-        ColumnRowData(
-            itemId = ItemId("source", "1", 0),
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private val testItem =
+        File(
+            id = ItemId("source", "1", 0),
             displayName = TEST_DISPLAY_NAME,
-            sizeBytes = 1024L,
-            dateModified = 123456789L,
+            size = 1024L,
+            lastModifiedMs = fixedClock.millis(),
             mimeType = "text/plain",
+            parent = mock(),
         )
 
+    private fun createTestScope(
+        item: Item = testItem,
+        selectionState: RowSelectionState = RowSelectionState.None,
+        onIntentHandler: (RowIntent) -> Unit = {},
+    ): ListItemScope =
+        object : ListItemScope {
+            override val item: Item = item
+            override val selectionState = mutableStateOf(selectionState)
+            override val onIntent = onIntentHandler
+        }
+
     private fun withColumnRow(
+        item: Item = testItem,
         selectionState: RowSelectionState = RowSelectionState.None,
         onIntent: (RowIntent) -> Unit = mock(),
         block: ((RowIntent) -> Unit) -> Unit,
     ) {
+        val scope =
+            createTestScope(
+                item = item,
+                selectionState = selectionState,
+                onIntentHandler = onIntent,
+            )
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) {
-                ColumnRow(
-                    rowData = testRowData,
-                    selectionState = selectionState,
-                    onIntent = onIntent,
-                )
-            }
+            CompositionLocalProvider(LocalClock provides fixedClock) { with(scope) { ColumnRow() } }
         }
         block(onIntent)
     }
@@ -73,6 +100,31 @@ class ColumnRowTest {
     @Test
     fun displayName_isDisplayed() {
         withColumnRow { composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).assertExists() }
+    }
+
+    @Test
+    fun date_isToday_showsTime() {
+        // TODO(b/505228163): Switch to a locale specific pattern instead of strings.
+        val timePattern = context.getString(R.string.last_modified_time)
+        val todayTime = LocalDateTime.now(fixedClock)
+        val expectedTime = todayTime.format(DateTimeFormatter.ofPattern(timePattern))
+
+        withColumnRow(item = testItem.copy(lastModifiedMs = fixedClock.millis())) {
+            composeTestRule.onNodeWithText(expectedTime).assertExists()
+        }
+    }
+
+    @Test
+    fun date_isNotToday_showsDate() {
+        // TODO(b/505228163): Switch to a locale specific pattern instead of strings.
+        val datePattern = context.getString(R.string.last_modified_date)
+        val lastYear = LocalDateTime.now(fixedClock).minusYears(1)
+        val lastYearMs = lastYear.atZone(zoneId).toInstant().toEpochMilli()
+        val expectedDate = lastYear.format(DateTimeFormatter.ofPattern(datePattern))
+
+        withColumnRow(item = testItem.copy(lastModifiedMs = lastYearMs)) {
+            composeTestRule.onNodeWithText(expectedDate).assertExists()
+        }
     }
 
     @Test

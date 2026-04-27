@@ -16,17 +16,27 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.layout
 
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.shared.Item
 
 /**
- * Layout provides the base for defining how items are transformed into renderable data. Concrete
- * implementations specialize the property mapping and provide external action handlers.
+ * Layout defines the visual structure and interaction behavior for the [AdaptableFileList].
+ *
+ * Implementations of this interface provide slots for rendering the list header and individual item
+ * content, as well as handling item activation.
  */
-abstract class Layout(open val onActivate: (Item) -> Unit = {}) {
+interface Layout {
     /**
-     * Builds the [RowData] for a given [Item].
-     *
-     * @param item The item to transform.
+     * Renders the header for the list. This is called once and is typically used for column headers
+     * or other static top-of-list content.
      */
-    abstract fun buildRowData(item: Item): RowData
+    fun LazyListScope.Header() {}
+
+    /** Renders the content for a single item. This is called for each item in the list. */
+    @Composable fun ListItemScope.ItemContent()
+
+    /** Called when an item is activated (e.g., via tap or double-click). */
+    val onActivate: (Item) -> Unit
 }

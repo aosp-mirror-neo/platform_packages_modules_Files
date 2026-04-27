@@ -16,41 +16,33 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.column
 
-import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.RowData
 import com.android.filesapp.shared.Column
-import com.android.filesapp.shared.Directory
-import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.Root
 
 /**
- * ColumnLayout transforms backend items into metadata suitable for multi-column display. It
- * provides a sorting-aware interface through the [onColumnHeaderClicked] callback.
+ * ColumnLayout renders backend items as multi-column rows with a sticky header. It provides a
+ * sorting-aware interface and encapsulates all column-specific rendering logic.
  */
 @Stable
 class ColumnLayout(
     override val onActivate: (Item) -> Unit = {},
-    val onColumnHeaderClicked: (Column) -> Unit = {},
-) : Layout() {
-    override fun buildRowData(item: Item): RowData =
-        ColumnRowData(
-            itemId = item.id,
-            displayName = item.displayName,
-            sizeBytes =
-                when (item) {
-                    is File -> item.size
-                    is Directory -> null
-                    is Root -> null
-                },
-            dateModified = item.lastModifiedMs,
-            mimeType =
-                when (item) {
-                    is File -> item.mimeType
-                    is Directory -> MIME_TYPE_DIR
-                    is Root -> null
-                },
-        )
+    private val onColumnHeaderClicked: (Column) -> Unit = {},
+) : Layout {
+    @OptIn(ExperimentalFoundationApi::class)
+    override fun LazyListScope.Header() {
+        stickyHeader(key = "column_layout_header") {
+            ColumnHeader(onColumnHeaderClicked = onColumnHeaderClicked)
+        }
+    }
+
+    @Composable
+    override fun ListItemScope.ItemContent() {
+        ColumnRow()
+    }
 }

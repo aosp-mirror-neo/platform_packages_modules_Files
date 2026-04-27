@@ -49,6 +49,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 
 @RunWith(AndroidJUnit4::class)
 class AdaptableFileListTest {
@@ -68,10 +69,9 @@ class AdaptableFileListTest {
 
     @Test
     fun rowTap_whenNoSelection_triggersOnActivate() {
-        var activatedItem: Item? = null
-        val layout = CompactLayout(onActivate = { activatedItem = it })
-        val state =
-            FileListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
+        val onActivate: (Item) -> Unit = mock()
+        val layout = CompactLayout(onActivate = onActivate)
+        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
         val selection = SelectionImpl<Item>()
 
         composeTestRule.setContent {
@@ -82,16 +82,15 @@ class AdaptableFileListTest {
 
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
 
-        assertThat(activatedItem).isEqualTo(testFile)
+        verify(onActivate).invoke(testFile)
         assertThat(selection.state.value.items).isEmpty()
     }
 
     @Test
     fun rowLongPress_startsMultiSelect() {
-        var activatedItem: Item? = null
-        val layout = CompactLayout(onActivate = { activatedItem = it })
-        val state =
-            FileListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
+        val onActivate: (Item) -> Unit = mock()
+        val layout = CompactLayout(onActivate = onActivate)
+        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
         val selection = SelectionImpl<Item>()
 
         composeTestRule.setContent {
@@ -103,16 +102,15 @@ class AdaptableFileListTest {
         // Long press on row body to start selection
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
 
-        assertThat(activatedItem).isNull()
+        verifyNoInteractions(onActivate)
         assertThat(selection.state.value.items).contains(testFile)
     }
 
     @Test
     fun rowTap_whenMultiSelectActive_togglesSelection_insteadOfActivate() {
-        var activatedItem: Item? = null
-        val layout = CompactLayout(onActivate = { activatedItem = it })
-        val state =
-            FileListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
+        val onActivate: (Item) -> Unit = mock()
+        val layout = CompactLayout(onActivate = onActivate)
+        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
         val selection = SelectionImpl<Item>()
 
         composeTestRule.setContent {
@@ -128,17 +126,14 @@ class AdaptableFileListTest {
         // 2. Tap row body - should TOGGLE (remove) since multi-select is active
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
 
-        assertThat(activatedItem).isNull()
+        verifyNoInteractions(onActivate)
         assertThat(selection.state.value.items).isEmpty()
     }
 
     @Test
     fun row_isFocusable() {
         val state =
-            FileListState(
-                items = flowOf(PagingData.from(listOf(testFile))),
-                layout = CompactLayout(),
-            )
+            ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = CompactLayout())
         val selection = SelectionImpl<Item>()
 
         composeTestRule.setContent {
@@ -157,8 +152,7 @@ class AdaptableFileListTest {
     fun rowEnterKey_triggersOnActivate() {
         val onActivate: (Item) -> Unit = mock()
         val layout = CompactLayout(onActivate = onActivate)
-        val state =
-            FileListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
+        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
         val selection = SelectionImpl<Item>()
 
         composeTestRule.setContent {
@@ -179,8 +173,7 @@ class AdaptableFileListTest {
     fun columnLayout_rendersHeaderAndRows() {
         val onColumnHeaderClicked: (Column) -> Unit = mock()
         val layout = ColumnLayout(onColumnHeaderClicked = onColumnHeaderClicked)
-        val state =
-            FileListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
+        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))), layout = layout)
         val selection = SelectionImpl<Item>()
 
         composeTestRule.setContent {

@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,12 +37,6 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.android.filesapp.R
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnHeader
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnLayout
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnRow
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnRowData
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactRow
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactRowData
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.SelectionMode
@@ -50,15 +45,18 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
- * AdaptableFileList renders a list of items based on the provided [FileListState]. It handles
- * paging and adapts to different row layouts depending on the data provided by the state.
+ * AdaptableFileList renders a list of items based on the provided [ListState]. It handles paging
+ * and adapts to different row layouts depending on the active layout strategy.
+ *
+ * This component acts as a central coordinator for selection, interaction, and data fetching,
+ * delegating the actual UI rendering of headers and items to the [Layout] slot-based system.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AdaptableFileList(state: FileListState, modifier: Modifier = Modifier) {
+fun AdaptableFileList(state: ListState, modifier: Modifier = Modifier) {
     val lazyListState = rememberLazyListState()
     val selection = LocalSelection.current
-    val pagingItems = remember(state.items) { state.items }.collectAsLazyPagingItems()
+    val pagingItems = state.items.collectAsLazyPagingItems()
 
     val handleIntent: (Item, RowIntent) -> Unit =
         remember(selection, state.layout) {
@@ -105,12 +103,7 @@ fun AdaptableFileList(state: FileListState, modifier: Modifier = Modifier) {
 
             else -> {
                 LazyColumn(state = lazyListState, modifier = Modifier.fillMaxSize()) {
-                    val layout = state.layout
-                    if (layout is ColumnLayout) {
-                        stickyHeader(key = "column_layout_header") {
-                            ColumnHeader(onColumnHeaderClicked = layout.onColumnHeaderClicked)
-                        }
-                    }
+                    with(state.layout) { Header() }
 
                     items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id }) {
                         index ->
@@ -122,7 +115,7 @@ fun AdaptableFileList(state: FileListState, modifier: Modifier = Modifier) {
                         // block unchanged emissions. This ensures Compose only redraws the row when
                         // its actual status changes. Cache this pipeline to avoid rebuilding it
                         // until the actual Item changes.
-                        val itemSelectionState by
+                        val itemSelectionState =
                             remember(item.id, selection) {
                                     selection.state
                                         .map { state ->
@@ -141,27 +134,24 @@ fun AdaptableFileList(state: FileListState, modifier: Modifier = Modifier) {
                                 }
                                 .collectAsState(RowSelectionState.None)
 
-                        val rowData = remember(item) { state.layout.buildRowData(item) }
+                        val scope =
+                            ListItemScopeImpl(
+                                item = item,
+                                selectionState = itemSelectionState,
+                                onIntent = { intent -> handleIntent(item, intent) },
+                            )
 
-                        when (rowData) {
-                            is CompactRowData -> {
-                                CompactRow(
-                                    rowData = rowData,
-                                    selectionState = itemSelectionState,
-                                    onIntent = { intent -> handleIntent(item, intent) },
-                                )
-                            }
-                            is ColumnRowData -> {
-                                ColumnRow(
-                                    rowData = rowData,
-                                    selectionState = itemSelectionState,
-                                    onIntent = { intent -> handleIntent(item, intent) },
-                                )
-                            }
-                        }
+                        with(state.layout) { scope.ItemContent() }
                     }
                 }
             }
         }
     }
 }
+
+/** Encapsulates list item dependencies for composables defined by the active layout. */
+private data class ListItemScopeImpl(
+    override val item: Item,
+    override val selectionState: State<RowSelectionState>,
+    override val onIntent: (RowIntent) -> Unit,
+) : ListItemScope

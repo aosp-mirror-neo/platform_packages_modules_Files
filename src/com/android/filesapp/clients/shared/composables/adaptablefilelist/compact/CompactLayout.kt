@@ -16,34 +16,20 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
-import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.RowData
-import com.android.filesapp.shared.Directory
-import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 
 /**
- * CompactLayout defines how to transform backend items into compact row data. It isolates the
- * extraction logic from the UI components, allowing the list to remain agnostic of the underlying
- * data source while ensuring only required properties are processed.
+ * CompactLayout defines how to transform backend items into a dense, compact list. It leverages the
+ * slot-based system to render rows while remaining agnostic of the underlying data source.
  */
-class CompactLayout(override val onActivate: (Item) -> Unit = {}) : Layout() {
-    override fun buildRowData(item: Item): RowData =
-        CompactRowData(
-            itemId = item.id,
-            displayName = item.displayName,
-            sizeBytes =
-                when (item) {
-                    is File -> item.size
-                    else -> -1L
-                },
-            dateModified = item.lastModifiedMs,
-            mimeType =
-                when (item) {
-                    is File -> item.mimeType
-                    is Directory -> MIME_TYPE_DIR
-                    else -> null
-                },
-        )
+@Stable
+class CompactLayout(override val onActivate: (Item) -> Unit = {}) : Layout {
+    @Composable
+    override fun ListItemScope.ItemContent() {
+        CompactRow()
+    }
 }

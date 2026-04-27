@@ -17,13 +17,25 @@
 package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
 import androidx.compose.runtime.Stable
-import androidx.paging.PagingData
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
+import androidx.compose.runtime.State
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.shared.Item
-import kotlinx.coroutines.flow.Flow
 
 /**
- * FileListState provides the necessary data and layout configuration for the AdaptableFileList. It
- * holds a stream of [Item]s and the layout strategy to transform them into renderable rows.
+ * ListItemScope provides the necessary context and actions for rendering a single item within the
+ * [AdaptableFileList].
+ *
+ * This scope abstracts away the complex selection and interaction logic, providing the item itself,
+ * its current selection state, and a way to emit high-level [RowIntent] signals.
  */
-@Stable class FileListState(val items: Flow<PagingData<Item>>, val layout: Layout)
+@Stable
+interface ListItemScope {
+    /** The item being rendered. */
+    val item: Item
+
+    /** The current selection visual state for this item. */
+    val selectionState: State<RowSelectionState>
+
+    /** Emits a [RowIntent] signal from this item. */
+    val onIntent: (RowIntent) -> Unit
+}

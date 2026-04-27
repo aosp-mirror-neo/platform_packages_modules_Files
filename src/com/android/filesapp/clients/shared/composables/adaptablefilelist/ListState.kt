@@ -14,21 +14,16 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptablefilelist.column
+package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
 import androidx.compose.runtime.Stable
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.RowData
-import com.android.filesapp.shared.ItemId
+import androidx.paging.PagingData
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
+import com.android.filesapp.shared.Item
+import kotlinx.coroutines.flow.Flow
 
 /**
- * ColumnRowData represents the metadata for a single item in the column layout. It carries the
- * specific properties needed to render the multi-column view.
+ * ListState provides the necessary data and layout configuration for the AdaptableFileList. It
+ * holds a stream of [Item]s and the layout strategy to transform them into renderable rows.
  */
-@Stable
-data class ColumnRowData(
-    override val itemId: ItemId,
-    val displayName: String,
-    val sizeBytes: Long?,
-    val dateModified: Long,
-    val mimeType: String?,
-) : RowData()
+@Stable class ListState(val items: Flow<PagingData<Item>>, val layout: Layout)

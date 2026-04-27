@@ -97,7 +97,7 @@ class RecentsViewModelTest {
 
         // TODO(b/466858418): Switch to asSnapshot when we have access to androidx.paging.testing
         // library.
-        val pagingData = viewModel.uiState.fileListState.items.first()
+        val pagingData = viewModel.uiState.listState.items.first()
         assertThat(pagingData).isNotNull()
     }
 }
