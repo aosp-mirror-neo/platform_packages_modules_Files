@@ -26,6 +26,7 @@ import dagger.hilt.android.scopes.ServiceScoped
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -135,23 +136,8 @@ constructor(
      */
     fun observeLocalFile(userHandle: UserHandle, path: String): Flow<ObservationEvent> {
         val key = ObservationKey.File(userHandle.identifier, path)
-        return activeObservers.computeIfAbsent(key) {
-            callbackFlow {
-                    val observer =
-                        observerFactory.createFileObserver(path) {
-                            trySend(ObservationEvent.Signal)
-                        }
-                    observer.start()
-                    awaitClose {
-                        observer.stop()
-                        activeObservers.remove(key)
-                    }
-                }
-                .shareIn(
-                    scope = serviceScope,
-                    started = SharingStarted.WhileSubscribed(stopTimeoutMillis = OBSERVER_TIMEOUT),
-                    replay = 0,
-                )
+        return observe(key) {
+            observerFactory.createFileObserver(path) { trySend(ObservationEvent.Signal) }
         }
     }
 
@@ -172,23 +158,10 @@ constructor(
      */
     fun observeContentUri(userHandle: UserHandle, uri: Uri): Flow<ObservationEvent> {
         val key = ObservationKey.Content(userHandle.identifier, uri)
-        return activeObservers.computeIfAbsent(key) {
-            callbackFlow {
-                    val observer =
-                        observerFactory.createContentObserver(userHandle, uri) {
-                            trySend(ObservationEvent.Signal)
-                        }
-                    observer.start()
-                    awaitClose {
-                        observer.stop()
-                        activeObservers.remove(key)
-                    }
-                }
-                .shareIn(
-                    scope = serviceScope,
-                    started = SharingStarted.WhileSubscribed(stopTimeoutMillis = OBSERVER_TIMEOUT),
-                    replay = 0,
-                )
+        return observe(key) {
+            observerFactory.createContentObserver(userHandle, uri) {
+                trySend(ObservationEvent.Signal)
+            }
         }
     }
 
@@ -201,13 +174,20 @@ constructor(
      */
     fun observeBroadcast(userHandle: UserHandle, type: BroadcastType): Flow<ObservationEvent> {
         val key = ObservationKey.Broadcast(userHandle.identifier, type)
+        return observe(key) {
+            observerFactory.createBroadcastObserver(userHandle, type.toFilter()) { intent ->
+                trySend(ObservationEvent.ReceivedIntent(intent))
+            }
+        }
+    }
+
+    private fun observe(
+        key: ObservationKey,
+        createObserver: suspend ProducerScope<ObservationEvent>.() -> ObserverHandle,
+    ): Flow<ObservationEvent> {
         return activeObservers.computeIfAbsent(key) {
             callbackFlow {
-                    val observer =
-                        observerFactory.createBroadcastObserver(userHandle, type.toFilter()) {
-                            intent ->
-                            trySend(ObservationEvent.ReceivedIntent(intent))
-                        }
+                    val observer = createObserver()
                     observer.start()
                     awaitClose {
                         observer.stop()
