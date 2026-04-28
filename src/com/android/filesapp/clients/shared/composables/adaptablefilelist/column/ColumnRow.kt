@@ -150,7 +150,10 @@ private fun formatType(mimeType: String?): String {
 }
 
 @Composable
-private fun formatDate(dateModified: Long): String {
+private fun formatDate(dateModified: Long?): String {
+    if (dateModified == null) {
+        return stringResource(R.string.empty_size)
+    }
     val clock = LocalClock.current
     val lastModifiedTimePattern = stringResource(R.string.last_modified_time)
     val lastModifiedDatePattern = stringResource(R.string.last_modified_date)

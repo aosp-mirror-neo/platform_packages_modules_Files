@@ -25,7 +25,7 @@ package com.android.filesapp.shared
 data class File(
     override val id: ItemId,
     override val displayName: String,
-    override val lastModifiedMs: Long,
+    override val lastModifiedMs: Long?,
     override val capabilities: ItemCapabilities = ItemCapabilities(),
     val parent: Container,
     val mimeType: String?,

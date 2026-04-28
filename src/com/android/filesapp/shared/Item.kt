@@ -67,5 +67,5 @@ sealed interface Item {
     val capabilities: ItemCapabilities
 
     /** The time the item was last modified in milliseconds since epoch. */
-    val lastModifiedMs: Long
+    val lastModifiedMs: Long?
 }

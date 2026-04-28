@@ -106,8 +106,8 @@ fun Item.FormattedSize(): String =
 fun Item.FormattedLastModified(): String {
     val lastModifiedMs =
         when (this) {
-            is File -> lastModifiedMs
-            is Directory -> lastModifiedMs
+            is File -> lastModifiedMs ?: return ""
+            is Directory -> lastModifiedMs ?: return ""
             is Root -> return ""
         }
 
@@ -140,8 +140,8 @@ fun Item.FormattedLastModified(): String {
 fun Item.FormattedTimeSinceLastModified(): String {
     val lastModifiedMs =
         when (this) {
-            is File -> lastModifiedMs
-            is Directory -> lastModifiedMs
+            is File -> lastModifiedMs ?: return ""
+            is Directory -> lastModifiedMs ?: return ""
             is Root -> return ""
         }
 

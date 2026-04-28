@@ -28,7 +28,7 @@ sealed interface Container : Item
 data class Root(
     override val id: ItemId,
     override val displayName: String,
-    override val lastModifiedMs: Long = 0L,
+    override val lastModifiedMs: Long? = null,
     override val capabilities: ItemCapabilities = ItemCapabilities(),
 
     /** The total number of bytes available in this root. */
@@ -48,7 +48,7 @@ data class Root(
 data class Directory(
     override val id: ItemId,
     override val displayName: String,
-    override val lastModifiedMs: Long,
+    override val lastModifiedMs: Long?,
     override val capabilities: ItemCapabilities = ItemCapabilities(),
     val parent: Container,
 ) : Container
