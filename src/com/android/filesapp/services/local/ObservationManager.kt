@@ -16,12 +16,15 @@
 
 package com.android.filesapp.services.local
 
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.FileObserver
 import android.os.UserHandle
+import com.android.filesapp.shared.extensions.runInUserContext
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ServiceScoped
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -49,6 +52,7 @@ import kotlinx.coroutines.flow.shareIn
 class ObservationManager
 @Inject
 constructor(
+    @param:ApplicationContext private val context: Context,
     private val observerFactory: ObserverFactory,
     @param:ServiceCoroutineScope private val serviceScope: CoroutineScope,
 ) {
@@ -159,9 +163,13 @@ constructor(
     fun observeContentUri(userHandle: UserHandle, uri: Uri): Flow<ObservationEvent> {
         val key = ObservationKey.Content(userHandle.identifier, uri)
         return observe(key) {
-            observerFactory.createContentObserver(userHandle, uri) {
-                trySend(ObservationEvent.Signal)
-            }
+            context
+                .runInUserContext(userHandle) { userCtx ->
+                    observerFactory.createContentObserver(userCtx, uri) {
+                        trySend(ObservationEvent.Signal)
+                    }
+                }
+                .getOrNull()
         }
     }
 
@@ -175,22 +183,28 @@ constructor(
     fun observeBroadcast(userHandle: UserHandle, type: BroadcastType): Flow<ObservationEvent> {
         val key = ObservationKey.Broadcast(userHandle.identifier, type)
         return observe(key) {
-            observerFactory.createBroadcastObserver(userHandle, type.toFilter()) { intent ->
-                trySend(ObservationEvent.ReceivedIntent(intent))
-            }
+            context
+                .runInUserContext(userHandle) { userCtx ->
+                    observerFactory.createBroadcastObserver(userCtx, type.toFilter()) { intent ->
+                        trySend(ObservationEvent.ReceivedIntent(intent))
+                    }
+                }
+                .getOrNull()
         }
     }
 
     private fun observe(
         key: ObservationKey,
-        createObserver: suspend ProducerScope<ObservationEvent>.() -> ObserverHandle,
+        createObserver: suspend ProducerScope<ObservationEvent>.() -> ObserverHandle?,
     ): Flow<ObservationEvent> {
         return activeObservers.computeIfAbsent(key) {
             callbackFlow {
+                    // TODO: This quietly skips starting an observer on error, we can do better
+                    // here.
                     val observer = createObserver()
-                    observer.start()
+                    observer?.start()
                     awaitClose {
-                        observer.stop()
+                        observer?.stop()
                         activeObservers.remove(key)
                     }
                 }

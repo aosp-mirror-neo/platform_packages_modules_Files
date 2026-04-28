@@ -25,9 +25,6 @@ import android.net.Uri
 import android.os.FileObserver
 import android.os.Handler
 import android.os.Looper
-import android.os.UserHandle
-import com.android.filesapp.shared.extensions.runInUserContext
-import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
 
@@ -67,24 +64,24 @@ interface ObserverFactory {
     /**
      * Creates an [ObserverHandle] that monitors a content URI for changes.
      *
-     * @param userHandle The [UserHandle] identifying the user.
+     * @param context The [Context] to use for observation.
      * @param uri The [Uri] to monitor.
      * @param onEvent A callback invoked whenever the content resolver notifies of a change to the
      *   specified URI or its descendants.
      * @return An [ObserverHandle] that can be used to start and stop the observation.
      */
-    fun createContentObserver(userHandle: UserHandle, uri: Uri, onEvent: () -> Unit): ObserverHandle
+    fun createContentObserver(context: Context, uri: Uri, onEvent: () -> Unit): ObserverHandle
 
     /**
      * Creates an [ObserverHandle] that monitors system broadcasts.
      *
-     * @param userHandle The [UserHandle] identifying the user.
+     * @param context The [Context] to use for observation.
      * @param filter The [IntentFilter] specifying which broadcasts to receive.
      * @param onEvent A callback invoked whenever a matching broadcast is received.
      * @return An [ObserverHandle] that can be used to start and stop the observation.
      */
     fun createBroadcastObserver(
-        userHandle: UserHandle,
+        context: Context,
         filter: IntentFilter,
         onEvent: (Intent) -> Unit,
     ): ObserverHandle
@@ -99,9 +96,7 @@ interface ObserverFactory {
  *
  * @property context The application context used to access the [android.content.ContentResolver].
  */
-class DefaultObserverFactory
-@Inject
-constructor(@param:ApplicationContext private val context: Context) : ObserverFactory {
+class DefaultObserverFactory @Inject constructor() : ObserverFactory {
 
     override fun createFileObserver(path: String, onEvent: () -> Unit): ObserverHandle {
         val observer =
@@ -132,7 +127,7 @@ constructor(@param:ApplicationContext private val context: Context) : ObserverFa
     }
 
     override fun createContentObserver(
-        userHandle: UserHandle,
+        context: Context,
         uri: Uri,
         onEvent: () -> Unit,
     ): ObserverHandle {
@@ -144,28 +139,18 @@ constructor(@param:ApplicationContext private val context: Context) : ObserverFa
             }
 
         return object : ObserverHandle {
-
-            // We must unregister using the exact same Context instance that was used for
-            // registration. runInUserContext creates a new Context wrapper on every call, so we
-            // cache it here for the duration of the observation lifecycle.
-            @Volatile private var cachedContext: Context? = null
-
             override fun start() {
-                context.runInUserContext(userHandle) { userCtx ->
-                    cachedContext = userCtx
-                    userCtx.contentResolver.registerContentObserver(uri, true, observer)
-                }
+                context.contentResolver.registerContentObserver(uri, true, observer)
             }
 
             override fun stop() {
-                cachedContext?.contentResolver?.unregisterContentObserver(observer)
-                cachedContext = null
+                context.contentResolver.unregisterContentObserver(observer)
             }
         }
     }
 
     override fun createBroadcastObserver(
-        userHandle: UserHandle,
+        context: Context,
         filter: IntentFilter,
         onEvent: (Intent) -> Unit,
     ): ObserverHandle {
@@ -179,22 +164,12 @@ constructor(@param:ApplicationContext private val context: Context) : ObserverFa
             }
 
         return object : ObserverHandle {
-
-            // We must unregister using the exact same Context instance that was used for
-            // registration. runInUserContext creates a new Context wrapper on every call, so we
-            // cache it here for the duration of the observation lifecycle.
-            @Volatile private var cachedContext: Context? = null
-
             override fun start() {
-                context.runInUserContext(userHandle) { userCtx ->
-                    cachedContext = userCtx
-                    userCtx.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-                }
+                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
             }
 
             override fun stop() {
-                cachedContext?.unregisterReceiver(receiver)
-                cachedContext = null
+                context.unregisterReceiver(receiver)
             }
         }
     }

@@ -16,10 +16,12 @@
 
 package com.android.filesapp.services.local
 
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.UserHandle
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,9 +49,10 @@ class ObservationManagerTest {
 
     @Before
     fun setup() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
         serviceScope = TestScope(testDispatcher)
         fakeObserverFactory = FakeObserverFactory()
-        observationManager = ObservationManager(fakeObserverFactory, serviceScope)
+        observationManager = ObservationManager(context, fakeObserverFactory, serviceScope)
     }
 
     @After
@@ -300,7 +303,7 @@ class ObservationManagerTest {
         }
 
         override fun createContentObserver(
-            userHandle: UserHandle,
+            context: Context,
             uri: Uri,
             onEvent: () -> Unit,
         ): ObserverHandle {
@@ -311,7 +314,7 @@ class ObservationManagerTest {
         }
 
         override fun createBroadcastObserver(
-            userHandle: UserHandle,
+            context: Context,
             filter: IntentFilter,
             onEvent: (Intent) -> Unit,
         ): ObserverHandle {
