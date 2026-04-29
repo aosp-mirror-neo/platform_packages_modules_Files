@@ -17,9 +17,15 @@
 package com.android.filesapp.clients.core.shell
 
 import android.app.Activity
+import androidx.annotation.VisibleForTesting
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
@@ -30,12 +36,40 @@ import com.android.filesapp.clients.shared.ui.LocalWindowSizeClass
 /** Configures [MaterialExpressiveTheme] and provides [LocalWindowSizeClass] to the Compose tree. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
-fun FilesTheme(content: @Composable () -> Unit) {
+fun FilesTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     // calculateWindowSizeClass requires the Activity context
     val context = LocalContext.current
+    val colorScheme =
+        when {
+            dynamicColor -> {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+            darkTheme -> FilesDarkColorScheme
+            else -> FilesLightColorScheme
+        }
     val windowSizeClass = calculateWindowSizeClass(context as Activity)
 
-    MaterialExpressiveTheme(typography = Typography()) {
+    MaterialExpressiveTheme(colorScheme = colorScheme, typography = Typography()) {
         CompositionLocalProvider(LocalWindowSizeClass provides windowSizeClass) { content() }
     }
 }
+
+/**
+ * Baseline light color scheme for the Files application.
+ *
+ * These colors are used as a fallback when dynamic color is disabled or unavailable. They also
+ * provide a stable reference for unit testing theme provision.
+ */
+@VisibleForTesting val FilesLightColorScheme = lightColorScheme()
+
+/**
+ * Baseline dark color scheme for the Files application.
+ *
+ * These colors are used as a fallback when dynamic color is disabled or unavailable. They also
+ * provide a stable reference for unit testing theme provision.
+ */
+@VisibleForTesting val FilesDarkColorScheme = darkColorScheme()
