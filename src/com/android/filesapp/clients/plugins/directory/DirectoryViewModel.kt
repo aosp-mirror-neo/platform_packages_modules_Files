@@ -24,7 +24,6 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListState
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactLayout
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
@@ -133,17 +132,6 @@ constructor(
             }
             .cachedIn(viewModelScope)
 
-    private val layout =
-        CompactLayout(
-            onActivate = { item ->
-                if (item is Directory) {
-                    navigator.navigate(
-                        Route.Directory(item.id.source, item.id.internalId, item.id.userId)
-                    )
-                }
-            }
-        )
-
     /** Current list of breadcrumb items derived from the directory hierarchy. */
     private val breadcrumbItems: StateFlow<List<Item>> =
         directoryItem
@@ -160,6 +148,8 @@ constructor(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    private val listState = ListState(pagedItems)
+
     /** The UI StateFlow combines sort and view mode states with the dynamic breadcrumbs. */
     val uiState: StateFlow<DirectoryUiState> =
         combine(_sortColumn, _sortDirection, _viewMode, breadcrumbItems) {
@@ -172,7 +162,7 @@ constructor(
                     sortDirection = sortDirection,
                     viewMode = viewMode,
                     breadcrumbItems = breadcrumbs,
-                    listState = ListState(pagedItems, layout),
+                    listState = listState,
                 )
             }
             .stateIn(
@@ -184,9 +174,15 @@ constructor(
                         sortDirection = _sortDirection.value,
                         viewMode = _viewMode.value,
                         breadcrumbItems = emptyList(),
-                        listState = ListState(pagedItems, layout),
+                        listState = listState,
                     ),
             )
+
+    fun onActivate(item: Item) {
+        if (item is Directory) {
+            navigator.navigate(Route.Directory(item.id.source, item.id.internalId, item.id.userId))
+        }
+    }
 
     /**
      * updateSort to sort by [column], if [column] is already the sort column, this changes the sort

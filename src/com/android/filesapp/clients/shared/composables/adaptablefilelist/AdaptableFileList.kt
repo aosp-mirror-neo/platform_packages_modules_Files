@@ -38,6 +38,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.SelectionMode
 import com.android.filesapp.shared.Item
@@ -53,13 +54,13 @@ import kotlinx.coroutines.flow.map
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AdaptableFileList(state: ListState, modifier: Modifier = Modifier) {
+fun AdaptableFileList(state: ListState, layout: Layout, modifier: Modifier = Modifier) {
     val lazyListState = rememberLazyListState()
     val selection = LocalSelection.current
     val pagingItems = state.items.collectAsLazyPagingItems()
 
     val handleIntent: (Item, RowIntent) -> Unit =
-        remember(selection, state.layout) {
+        remember(selection, layout) {
             { item, intent ->
                 val currentSelection = selection.state.value
                 val isMultiSelectActive =
@@ -74,11 +75,11 @@ fun AdaptableFileList(state: ListState, modifier: Modifier = Modifier) {
                         if (isMultiSelectActive) {
                             selection.toggle(item, SelectionMode.Active)
                         } else {
-                            state.layout.onActivate(item)
+                            layout.onActivate(item)
                         }
                     }
                     RowIntent.Activate -> {
-                        state.layout.onActivate(item)
+                        layout.onActivate(item)
                     }
                     RowIntent.SingleSelect -> {
                         selection.toggle(item, SelectionMode.Passive)
@@ -103,7 +104,7 @@ fun AdaptableFileList(state: ListState, modifier: Modifier = Modifier) {
 
             else -> {
                 LazyColumn(state = lazyListState, modifier = Modifier.fillMaxSize()) {
-                    with(state.layout) { Header() }
+                    with(layout) { Header() }
 
                     items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id }) {
                         index ->
@@ -141,7 +142,7 @@ fun AdaptableFileList(state: ListState, modifier: Modifier = Modifier) {
                                 onIntent = { intent -> handleIntent(item, intent) },
                             )
 
-                        with(state.layout) { scope.ItemContent() }
+                        with(layout) { scope.ItemContent() }
                     }
                 }
             }

@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
@@ -32,6 +33,7 @@ import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionState
+import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.clients.shared.ui.LocalWindowSizeClass
 import com.android.filesapp.services.local.fake.FakeFileConfig
 import com.android.filesapp.services.local.fake.FakeLocalService
@@ -40,9 +42,11 @@ import com.android.filesapp.services.local.fake.InMemoryFileSystem
 import com.android.filesapp.services.local.fake.StaticDirectoryConfig
 import com.android.filesapp.shared.Item
 import com.android.filesapp.tests.HiltTestActivity
+import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import java.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Rule
@@ -65,6 +69,7 @@ class DirectoryScreenTest {
     private val navigator = mock<Navigator>()
     private val localServiceConnector = mock<LocalServiceConnector>()
     private val selection = mock<Selection<Item>>()
+    private val systemClock = Clock.systemDefaultZone()
 
     // Bind a real ViewModel since we want to test the integration
     @BindValue lateinit var viewModel: DirectoryViewModel
@@ -101,25 +106,46 @@ class DirectoryScreenTest {
     }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
-    @Test
-    fun directoryScreen_rendersItemsFromViewModel() {
+    private fun setDirectoryContent(size: DpSize) {
         composeTestRule.setContent {
             CompositionLocalProvider(
-                LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalWindowSizeClass provides WindowSizeClass.calculateFromSize(size),
                 LocalNavigator provides navigator,
                 LocalSelection provides selection,
+                LocalClock provides systemClock,
             ) {
                 DirectoryScreen()
             }
         }
+    }
 
-        // Items from DirectoryViewModel: Documents, Pictures, Music, vacation.jpg, report.pdf,
-        // song.mp3
+    @Test
+    fun directoryScreen_rendersItemsFromViewModel() {
+        setDirectoryContent(DpSize(400.dp, 800.dp))
+
+        // Items from DirectoryViewModel: Documents, Pictures, Music, vacation.jpg, profile.png
         composeTestRule.onNodeWithText("Documents").assertExists()
         composeTestRule.onNodeWithText("Pictures").assertExists()
         composeTestRule.onNodeWithText("Music").assertExists()
         composeTestRule.onNodeWithText("vacation.jpg").assertExists()
         composeTestRule.onNodeWithText("profile.png").assertExists()
+    }
+
+    @Test
+    fun directoryScreen_compactWidth_usesCompactLayout() {
+        setDirectoryContent(DpSize(400.dp, 800.dp))
+
+        // In CompactLayout, the column header (e.g., "Name") should NOT exist.
+        composeTestRule.onNodeWithStringResId(R.string.column_name).assertDoesNotExist()
+        composeTestRule.onNodeWithText("vacation.jpg").assertExists()
+    }
+
+    @Test
+    fun directoryScreen_expandedWidth_usesColumnLayout() {
+        setDirectoryContent(DpSize(900.dp, 800.dp))
+
+        // In ColumnLayout, the column header "Name" SHOULD exist.
+        composeTestRule.onNodeWithStringResId(R.string.column_name).assertExists()
+        composeTestRule.onNodeWithText("vacation.jpg").assertExists()
     }
 }
