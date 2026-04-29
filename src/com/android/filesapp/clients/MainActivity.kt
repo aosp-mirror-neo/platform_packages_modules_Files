@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -27,6 +28,8 @@ import com.android.filesapp.clients.plugins.directory.DirectoryPlugin
 import com.android.filesapp.clients.plugins.recents.RecentsPlugin
 import com.android.filesapp.clients.plugins.roots.RootsPlugin
 import com.android.filesapp.clients.plugins.selectiontitle.SelectionTitlePlugin
+import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
@@ -61,6 +64,9 @@ class MainActivity : Hilt_MainActivity() {
     /** Shared navigator. */
     @Inject lateinit var navigator: Navigator
 
+    /** Global session coordinator. */
+    @Inject lateinit var session: Session
+
     /** The central manager for all UI plugins. */
     private val pluginManager: PluginManager by lazy {
         PluginManager(
@@ -83,12 +89,20 @@ class MainActivity : Hilt_MainActivity() {
         localServiceConnector.unbind()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        session.initialize(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        session.initialize(intent)
         setContent {
             CompositionLocalProvider(
                 LocalSlotRenderer provides pluginManager,
                 LocalSelection provides selection,
+                LocalRuntimeConfiguration provides session.state,
             ) {
                 FilesTheme { FilesScreen(pluginManager, navigator) }
             }
