@@ -63,6 +63,9 @@ java_defaults {
     plugins: [
         "glide-annotation-processor",
     ],
+    lint: {
+        extra_check_modules: ["FilesAppLintChecks"],
+    },
 }
 
 // FilesApp is organized into a hierarchical build structure to enforce strict
