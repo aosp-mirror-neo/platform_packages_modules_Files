@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.column
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,7 +46,11 @@ import com.android.filesapp.shared.Column
 fun ColumnHeader(onColumnHeaderClicked: (Column) -> Unit, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         // Space for the thumbnail/checkbox alignment.
         Spacer(modifier = Modifier.size(40.dp))
