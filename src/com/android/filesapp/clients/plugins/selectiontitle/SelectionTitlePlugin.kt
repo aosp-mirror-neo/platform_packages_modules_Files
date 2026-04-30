@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.plugins.selectiontitle
 
-import android.icu.text.MessageFormat
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
+import com.android.filesapp.clients.shared.ui.icuMessageResource
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 import javax.inject.Inject
 
@@ -74,8 +74,7 @@ fun SelectionTitleContent(count: Int) {
         if (count == 0) {
             stringResource(R.string.app_label)
         } else {
-            val pattern = stringResource(R.string.selection_title)
-            MessageFormat.format(pattern, mapOf("count" to count))
+            icuMessageResource(R.string.selection_title, mapOf("count" to count))
         }
     Text(title)
 }

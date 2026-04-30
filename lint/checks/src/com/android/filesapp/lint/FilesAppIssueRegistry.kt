@@ -24,7 +24,7 @@ import com.google.auto.service.AutoService
 @Suppress("UnstableApiUsage")
 @AutoService(IssueRegistry::class)
 class FilesAppIssueRegistry : IssueRegistry() {
-    override val issues = listOf(ObtainViewModelDetector.ISSUE)
+    override val issues = listOf(ObtainViewModelDetector.ISSUE, PluralResourceDetector.ISSUE)
 
     override val api: Int
         get() = CURRENT_API

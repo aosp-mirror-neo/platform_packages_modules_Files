@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.shared.composables
 
-import android.icu.text.MessageFormat
 import android.text.format.Formatter
 import android.webkit.MimeTypeMap
 import androidx.compose.material.icons.Icons
@@ -32,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.ui.LocalClock
+import com.android.filesapp.clients.shared.ui.icuMessageResource
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -149,49 +149,32 @@ fun Item.FormattedTimeSinceLastModified(): String {
     val clock = LocalClock.current
     val nowTruncated = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS)
 
-    val justNow = stringResource(R.string.time_ago_just_now)
-    val minsAgo = stringResource(R.string.time_ago_minutes)
-    val hoursAgo = stringResource(R.string.time_ago_hours)
-    val yearsAgo = stringResource(R.string.time_ago_years)
-    val monthsAgo = stringResource(R.string.time_ago_months)
-    val yesterday = stringResource(R.string.time_ago_yesterday)
-    val daysAgo = stringResource(R.string.time_ago_days)
+    val time =
+        remember(lastModifiedMs, clock.zone) {
+            LocalDateTime.ofInstant(Instant.ofEpochMilli(lastModifiedMs), clock.zone)
+        }
 
-    return remember(
-        lastModifiedMs,
-        nowTruncated,
-        justNow,
-        minsAgo,
-        hoursAgo,
-        yearsAgo,
-        monthsAgo,
-        yesterday,
-        daysAgo,
-    ) {
-        val time = LocalDateTime.ofInstant(Instant.ofEpochMilli(lastModifiedMs), clock.zone)
+    val duration = Duration.between(time, nowTruncated)
 
-        val duration = Duration.between(time, nowTruncated)
-
-        when {
-            duration.seconds < 60 -> justNow
-            duration.toMinutes() < 60 ->
-                MessageFormat.format(minsAgo, mapOf("count" to duration.toMinutes()))
-            duration.toHours() < 24 ->
-                MessageFormat.format(hoursAgo, mapOf("count" to duration.toHours()))
-            else -> {
-                val period = Period.between(time.toLocalDate(), nowTruncated.toLocalDate())
-                when {
-                    period.years > 0 ->
-                        MessageFormat.format(yearsAgo, mapOf("count" to period.years))
-                    period.months > 0 ->
-                        MessageFormat.format(monthsAgo, mapOf("count" to period.months))
-                    else ->
-                        if (period.days == 1) {
-                            yesterday
-                        } else {
-                            MessageFormat.format(daysAgo, mapOf("count" to period.days))
-                        }
-                }
+    return when {
+        duration.seconds < 60 -> stringResource(R.string.time_ago_just_now)
+        duration.toMinutes() < 60 ->
+            icuMessageResource(R.string.time_ago_minutes, mapOf("count" to duration.toMinutes()))
+        duration.toHours() < 24 ->
+            icuMessageResource(R.string.time_ago_hours, mapOf("count" to duration.toHours()))
+        else -> {
+            val period = Period.between(time.toLocalDate(), nowTruncated.toLocalDate())
+            when {
+                period.years > 0 ->
+                    icuMessageResource(R.string.time_ago_years, mapOf("count" to period.years))
+                period.months > 0 ->
+                    icuMessageResource(R.string.time_ago_months, mapOf("count" to period.months))
+                else ->
+                    if (period.days == 1) {
+                        stringResource(R.string.time_ago_yesterday)
+                    } else {
+                        icuMessageResource(R.string.time_ago_days, mapOf("count" to period.days))
+                    }
             }
         }
     }
