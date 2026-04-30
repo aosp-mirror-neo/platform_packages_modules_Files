@@ -17,7 +17,9 @@
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -31,14 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.glide.MimeType
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.bumptech.glide.integration.compose.placeholder
+import com.bumptech.glide.integration.compose.GlideSubcomposition
+import com.bumptech.glide.integration.compose.RequestState
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import java.util.Locale
 
@@ -70,9 +71,8 @@ fun Thumbnail(
 
     val normalizedMimeType = remember(mimeType) { mimeType?.lowercase(Locale.ROOT) }
     val isDirectory = normalizedMimeType == MIME_TYPE_DIR
-    val placeholderPainter = rememberVectorPainter(Icons.Filled.Description)
 
-    if (normalizedMimeType == null || isDirectory) {
+    if (normalizedMimeType.isNullOrBlank() || isDirectory) {
         val fallbackIcon = if (isDirectory) Icons.Filled.Folder else Icons.Filled.Description
         val iconTint =
             if (isDirectory) MaterialTheme.colorScheme.primary
@@ -80,12 +80,9 @@ fun Thumbnail(
 
         FallbackIcon(imageVector = fallbackIcon, tint = iconTint, modifier = modifier)
     } else {
-        GlideImage(
+        GlideSubcomposition(
             model = MimeType(normalizedMimeType),
-            contentDescription = null,
-            modifier = modifier.size(40.dp).testTag("thumbnail_image"),
-            loading = placeholder(placeholderPainter),
-            failure = placeholder(placeholderPainter),
+            modifier = modifier.requiredSize(40.dp).testTag("thumbnail_image"),
             requestBuilderTransform = {
                 // MIME icons are resolved from the local system registry. Since they are small and
                 // always available on disk, we disable the cache to avoid redundant write overhead.
@@ -93,7 +90,24 @@ fun Thumbnail(
                 // when list items are recycled rapidly during fast scrolling.
                 it.diskCacheStrategy(DiskCacheStrategy.NONE).dontAnimate()
             },
-        )
+        ) {
+            when (state) {
+                RequestState.Loading,
+                RequestState.Failure -> {
+                    FallbackIcon(
+                        imageVector = Icons.Filled.Description,
+                        tint = MaterialTheme.colorScheme.outline,
+                    )
+                }
+                is RequestState.Success -> {
+                    Image(
+                        painter = painter,
+                        contentDescription = null,
+                        modifier = Modifier.requiredSize(40.dp).testTag("thumbnail_success_image"),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -102,7 +116,7 @@ private fun FallbackIcon(imageVector: ImageVector, tint: Color, modifier: Modifi
     Icon(
         imageVector = imageVector,
         contentDescription = null,
-        modifier = modifier.size(40.dp).testTag("thumbnail_fallback"),
+        modifier = modifier.requiredSize(40.dp).testTag("thumbnail_fallback"),
         tint = tint,
     )
 }

@@ -92,6 +92,13 @@ class ThumbnailTest {
         composeTestRule.onNodeWithTag("thumbnail_check_select").assertIsDisplayed()
     }
 
+    @Test
+    fun thumbnail_emptyMimeType_showsFallback() {
+        composeTestRule.setContent { Thumbnail(mimeType = "") }
+
+        composeTestRule.onNodeWithTag("thumbnail_fallback").assertIsDisplayed()
+    }
+
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun thumbnail_fileMimeType_loadsIcon() {
@@ -99,7 +106,7 @@ class ThumbnailTest {
 
         // Wait for the Glide load to complete and show the success image.
         composeTestRule.waitUntilExactlyOneExists(
-            hasTestTag("thumbnail_image"),
+            hasTestTag("thumbnail_success_image"),
             timeoutMillis = 5000,
         )
     }
