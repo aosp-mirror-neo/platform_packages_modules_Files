@@ -20,6 +20,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.core.shell.FilesScreen
@@ -101,6 +102,7 @@ class MainActivity : Hilt_MainActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         session.initialize(intent)
+        enableEdgeToEdge()
         setContent {
             CompositionLocalProvider(
                 LocalSlotRenderer provides pluginManager,
