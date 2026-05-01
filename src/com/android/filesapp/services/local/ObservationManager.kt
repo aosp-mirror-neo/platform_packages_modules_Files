@@ -69,6 +69,14 @@ constructor(
 
         /** An event containing a specific [Intent], typically from a broadcast. */
         data class ReceivedIntent(val intent: Intent) : ObservationEvent
+
+        fun asIntent(): Intent =
+            when {
+                this is ReceivedIntent -> {
+                    intent
+                }
+                else -> throw IllegalArgumentException("ObservationEvent is not an Intent")
+            }
     }
 
     /** Registry of supported system broadcast events. */
