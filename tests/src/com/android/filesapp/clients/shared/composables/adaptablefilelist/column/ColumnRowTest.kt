@@ -36,7 +36,9 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.interac
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.ParentQueryable
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -65,7 +67,7 @@ class ColumnRowTest {
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
             mimeType = "text/plain",
-            parent = mock(),
+            capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
         )
 
     private fun createTestScope(

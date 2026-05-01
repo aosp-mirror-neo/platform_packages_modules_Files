@@ -161,11 +161,10 @@ class FakeLocalService(
                             File(
                                 id = currentId,
                                 displayName = match.name,
-                                parent = currentParent!!,
                                 lastModifiedMs = match.lastModifiedMs,
                                 mimeType = match.mimeType,
                                 size = match.bytes,
-                                capabilities = ItemCapabilities(),
+                                capabilities = ItemCapabilities(parentQueryable = { currentParent }),
                             )
                         } else {
                             lateinit var directory: Directory
@@ -173,10 +172,10 @@ class FakeLocalService(
                                 Directory(
                                     id = currentId,
                                     displayName = match.name,
-                                    parent = currentParent!!,
                                     lastModifiedMs = match.lastModifiedMs,
                                     capabilities =
                                         ItemCapabilities(
+                                            parentQueryable = { currentParent },
                                             queryable =
                                                 object : Queryable {
                                                     override suspend fun children(
@@ -190,7 +189,7 @@ class FakeLocalService(
                                                             )
                                                             .children(observeScope)
                                                     }
-                                                }
+                                                },
                                         ),
                                 )
                             directory
@@ -289,9 +288,9 @@ class FakeLocalService(
                                     Directory(
                                         id = childId,
                                         displayName = childConfig.name,
-                                        parent = parentContainer,
                                         lastModifiedMs = childConfig.lastModifiedMs,
-                                        capabilities = ItemCapabilities(),
+                                        capabilities =
+                                            ItemCapabilities(parentQueryable = { parentContainer }),
                                     ),
                                 )
                             }
@@ -309,9 +308,9 @@ class FakeLocalService(
                                     Directory(
                                         id = childId,
                                         displayName = childConfig.name,
-                                        parent = parentContainer,
                                         lastModifiedMs = childConfig.lastModifiedMs,
-                                        capabilities = ItemCapabilities(),
+                                        capabilities =
+                                            ItemCapabilities(parentQueryable = { parentContainer }),
                                     ),
                                 )
                             }

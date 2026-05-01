@@ -54,6 +54,11 @@ interface Queryable {
     suspend fun children(observeScope: CoroutineScope): PagedQueryResult
 }
 
+/** The logic for querying the parent of an item. */
+fun interface ParentQueryable {
+    suspend fun parent(): Container?
+}
+
 /**
  * A key used to request a specific capability from a selection. Use these keys to ensure that an
  * action only runs if every selected item supports it.
@@ -68,6 +73,9 @@ class Capability<T> private constructor(val extract: (ItemCapabilities) -> T?) {
 
         /** Requirement that an item must be queryable (i.e. have children). */
         val QUERYABLE = Capability { it.queryable }
+
+        /** Requirement that an item must be queryable for its parent. */
+        val PARENT_QUERYABLE = Capability { it.parentQueryable }
     }
 }
 
@@ -84,12 +92,17 @@ class Capability<T> private constructor(val extract: (ItemCapabilities) -> T?) {
  * val file = MyFile(id, ItemCapabilities(deletable = handler))
  * ```
  */
-data class ItemCapabilities(val deletable: Deletable? = null, val queryable: Queryable? = null) {
+data class ItemCapabilities(
+    val deletable: Deletable? = null,
+    val queryable: Queryable? = null,
+    val parentQueryable: ParentQueryable? = null,
+) {
     /** A list of all capabilities supported by this item, derived from the presence of handlers. */
     val all: List<Capability<*>> =
         listOfNotNull(
             deletable?.let { Capability.DELETABLE },
             queryable?.let { Capability.QUERYABLE },
+            parentQueryable?.let { Capability.PARENT_QUERYABLE },
         )
 }
 

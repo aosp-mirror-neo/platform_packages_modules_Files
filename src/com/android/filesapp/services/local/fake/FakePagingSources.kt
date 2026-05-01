@@ -25,6 +25,7 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Queryable
 
 /** Generates items infinitely as long as the UI requests them. */
@@ -49,11 +50,10 @@ class EndlessPagingSource(
                             userHandle.identifier,
                         ),
                     displayName = "Endless File $fileNumber.txt",
-                    parent = parent,
                     lastModifiedMs = System.currentTimeMillis(),
                     mimeType = "text/plain",
                     size = 1024L,
-                    capabilities = ItemCapabilities(),
+                    capabilities = ItemCapabilities(parentQueryable = { parent }),
                 )
             }
 
@@ -101,20 +101,21 @@ class StaticPagingSource(
                         File(
                             id = itemId,
                             displayName = config.name,
-                            parent = parent,
                             lastModifiedMs = System.currentTimeMillis(),
                             mimeType = config.mimeType,
                             size = config.bytes,
-                            capabilities = ItemCapabilities(),
+                            capabilities = ItemCapabilities(parentQueryable = { parent }),
                         )
                     else ->
                         Directory(
                             id = itemId,
                             displayName = config.name,
-                            parent = parent,
                             lastModifiedMs = System.currentTimeMillis(),
                             capabilities =
-                                ItemCapabilities(queryable = queryableFactory(config, itemId)),
+                                ItemCapabilities(
+                                    queryable = queryableFactory(config, itemId),
+                                    parentQueryable = { parent },
+                                ),
                         )
                 }
             }
@@ -159,11 +160,10 @@ class SizedPagingSource(
                             userHandle.identifier,
                         ),
                     displayName = "Generated File $fileNumber.txt",
-                    parent = parent,
                     lastModifiedMs = System.currentTimeMillis(),
                     mimeType = "text/plain",
                     size = 512L,
-                    capabilities = ItemCapabilities(),
+                    capabilities = ItemCapabilities(parentQueryable = ParentQueryable { parent }),
                 )
             }
 

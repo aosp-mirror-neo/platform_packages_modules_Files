@@ -50,5 +50,4 @@ data class Directory(
     override val displayName: String,
     override val lastModifiedMs: Long?,
     override val capabilities: ItemCapabilities = ItemCapabilities(),
-    val parent: Container,
 ) : Container

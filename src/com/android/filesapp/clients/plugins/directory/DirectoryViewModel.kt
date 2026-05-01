@@ -28,7 +28,6 @@ import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.shared.Column
-import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.SortDirection
@@ -141,8 +140,7 @@ constructor(
                 var current: Item? = item
                 while (current != null) {
                     path.add(0, current)
-                    current =
-                        (current as? Container)?.let { if (it is Directory) it.parent else null }
+                    current = current.capabilities.parentQueryable?.parent()
                 }
                 path
             }

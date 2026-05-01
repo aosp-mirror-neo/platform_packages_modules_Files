@@ -21,6 +21,7 @@ import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Root
 
 // Shared root instance for testing
@@ -50,7 +51,6 @@ fun createTestFile(
         displayName = displayName,
         lastModifiedMs = lastModifiedMs,
         capabilities = capabilities,
-        parent = parent,
         mimeType = mimeType,
         size = size,
     )
@@ -60,8 +60,8 @@ fun createTestDirectory(
     id: String = "2",
     displayName: String = "Test Directory",
     lastModifiedMs: Long = 0L,
-    capabilities: ItemCapabilities = ItemCapabilities(),
     parent: Container = DEFAULT_TEST_ROOT,
+    capabilities: ItemCapabilities = ItemCapabilities(parentQueryable = ParentQueryable { parent }),
     source: String = "test",
     userId: Int = 0,
 ) =
@@ -70,7 +70,6 @@ fun createTestDirectory(
         displayName = displayName,
         lastModifiedMs = lastModifiedMs,
         capabilities = capabilities,
-        parent = parent,
     )
 
 // Creates a Root with sensible defaults for testing

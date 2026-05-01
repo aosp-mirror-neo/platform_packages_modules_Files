@@ -31,7 +31,9 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSele
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.ParentQueryable
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -50,7 +52,7 @@ class CompactRowTest {
             size = 1024L,
             lastModifiedMs = 123456789L,
             mimeType = "text/plain",
-            parent = mock(),
+            capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
         )
 
     private fun createTestScope(

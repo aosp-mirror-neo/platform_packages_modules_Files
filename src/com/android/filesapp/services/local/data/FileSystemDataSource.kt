@@ -33,6 +33,7 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.FlowResult
@@ -260,30 +261,6 @@ class FileSystemDataSource(
             return currentRoot
         }
 
-        val parentFile = javaFile.parentFile
-        val parentContainer =
-            if (parentFile != null) {
-                // If the parent is the root directory of a volume, treat it as a Root item.
-                val parentRoot = knownRoots.find { it.id.internalId == parentFile.absolutePath }
-
-                if (parentRoot != null) {
-                    parentRoot
-                } else {
-                    // Recursively resolve the parent container
-                    fileToItem(parentFile) as Container
-                }
-            } else {
-                // Fallback root for the very top of the filesystem.
-                Root(
-                    ItemId(SOURCE_NAME, "/", userHandle.identifier),
-                    "/",
-                    0,
-                    ItemCapabilities(),
-                    0,
-                    0,
-                )
-            }
-
         val isDeletable =
             javaFile.exists() && javaFile.canWrite() && javaFile.parentFile?.canWrite() == true
         val deletable = if (isDeletable) deletableHandler else null
@@ -293,11 +270,11 @@ class FileSystemDataSource(
                 id = itemId,
                 displayName = javaFile.name,
                 lastModifiedMs = javaFile.lastModified(),
-                parent = parentContainer,
                 capabilities =
                     ItemCapabilities(
                         queryable = FileSystemQueryable(javaFile),
                         deletable = deletable,
+                        parentQueryable = FileSystemParentQueryable(javaFile),
                     ),
             )
         } else {
@@ -308,10 +285,13 @@ class FileSystemDataSource(
                 id = itemId,
                 displayName = javaFile.name,
                 lastModifiedMs = javaFile.lastModified(),
-                parent = parentContainer,
                 mimeType = mimeType ?: "application/octet-stream",
                 size = javaFile.length(),
-                capabilities = ItemCapabilities(deletable = deletable),
+                capabilities =
+                    ItemCapabilities(
+                        deletable = deletable,
+                        parentQueryable = FileSystemParentQueryable(javaFile),
+                    ),
             )
         }
     }
@@ -446,5 +426,28 @@ class FileSystemDataSource(
         }
 
         override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
+    }
+
+    private inner class FileSystemParentQueryable(private val file: JavaFile) : ParentQueryable {
+        override suspend fun parent(): Container? {
+            val parentFile = file.parentFile
+            return if (parentFile != null) {
+                // Ensure roots are cached for this user
+                val knownRoots = rootCache ?: getRoots()
+                // If the parent is the root directory of a volume, treat it as a Root item.
+                val parentRoot = knownRoots.find { it.id.internalId == parentFile.absolutePath }
+                parentRoot ?: fileToItem(parentFile) as Container
+            } else {
+                // Fallback root for the very top of the filesystem.
+                Root(
+                    ItemId(SOURCE_NAME, "/", userHandle.identifier),
+                    "/",
+                    0,
+                    ItemCapabilities(),
+                    0,
+                    0,
+                )
+            }
+        }
     }
 }

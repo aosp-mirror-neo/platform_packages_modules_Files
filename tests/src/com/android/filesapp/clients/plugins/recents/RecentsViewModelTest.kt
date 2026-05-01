@@ -22,7 +22,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.localservice.LocalService
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.shared.localservice.Query
@@ -69,9 +71,9 @@ class RecentsViewModelTest {
                 id = ItemId("source", "id", 0),
                 displayName = "Test File",
                 lastModifiedMs = 123456789L,
-                parent = mock(),
                 mimeType = "text/plain",
                 size = 1024L,
+                capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
             )
         val mockService = mock<LocalService>()
         // TODO(b/466858418): Create a broadly available test helper to mock PagedQueryResult.
