@@ -37,6 +37,8 @@ import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.clients.shared.user.LocalUserMonitor
+import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.shared.Item
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -57,6 +59,9 @@ class MainActivity : Hilt_MainActivity() {
     @Inject lateinit var directoryPlugin: Provider<DirectoryPlugin>
     @Inject lateinit var recentsPlugin: Provider<RecentsPlugin>
     @Inject lateinit var deletePlugin: Provider<DeletePlugin>
+
+    /** Monitors user profile changes. */
+    @Inject lateinit var userMonitor: UserMonitor
 
     /** For managing the lifetime of the local bound service. */
     @Inject lateinit var localServiceConnector: LocalServiceConnector
@@ -108,6 +113,7 @@ class MainActivity : Hilt_MainActivity() {
                 LocalSlotRenderer provides pluginManager,
                 LocalSelection provides selection,
                 LocalRuntimeConfiguration provides session.state,
+                LocalUserMonitor provides userMonitor,
             ) {
                 FilesTheme { FilesScreen(pluginManager, navigator) }
             }

@@ -50,7 +50,7 @@ java_defaults {
         "kotlin-parcelize-runtime",
     ],
     sdk_version: "system_current",
-    min_sdk_version: "31",
+    min_sdk_version: "36",
     target_sdk_version: "36",
     kotlincflags: [
         "-Xjvm-default=all",

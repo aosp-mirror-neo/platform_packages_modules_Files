@@ -21,6 +21,7 @@ import android.content.Context
 import android.util.Log
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionImpl
+import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.shared.Item
 import dagger.Module
 import dagger.Provides
@@ -88,4 +89,12 @@ class ActivityModule {
 
         return scope
     }
+
+    @Provides
+    @ActivityRetainedScoped
+    fun provideUserMonitor(
+        @ApplicationContext context: Context,
+        @IoDispatcher dispatcher: CoroutineDispatcher,
+        @ActivityCoroutineScope scope: CoroutineScope,
+    ): UserMonitor = UserMonitor(context, dispatcher, scope)
 }

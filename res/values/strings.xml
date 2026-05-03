@@ -80,4 +80,7 @@
     <string name="delete_button">Delete</string>
     <string name="dialog_cancel_button">Cancel</string>
     <string name="delete_confirmation_message">Are you sure you want to delete?</string>
+
+    <string name="profile_label_personal">Personal</string>
+    <string name="profile_label_work">Work</string>
 </resources>
