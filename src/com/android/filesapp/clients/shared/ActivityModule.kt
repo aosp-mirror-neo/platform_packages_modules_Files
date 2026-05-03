@@ -22,7 +22,9 @@ import android.util.Log
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionImpl
 import com.android.filesapp.clients.shared.user.UserMonitor
+import com.android.filesapp.shared.Background
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.Main
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,25 +32,10 @@ import dagger.hilt.android.ActivityRetainedLifecycle
 import dagger.hilt.android.components.ActivityRetainedComponent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ActivityRetainedScoped
-import javax.inject.Qualifier
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-
-/**
- * A qualifier to ensure the Dispatchers.IO is correctly injected where required instead of the
- * generic CoroutineDispatcher (which doesn't entirely identify the fact it operates on the IO)
- */
-@Qualifier @Retention(AnnotationRetention.BINARY) annotation class IoDispatcher
-
-/**
- * A qualifier to ensure that a [CoroutineScope] tied to the lifecycle of the activity (specifically
- * using [ActivityRetainedComponent]) is correctly injected. This scope survives configuration
- * changes and runs on [Dispatchers.Main.immediate].
- */
-@Qualifier @Retention(AnnotationRetention.BINARY) annotation class ActivityCoroutineScope
 
 /**
  * A central Hilt module for defining the lifecycle and scope of application-wide dependencies.
@@ -72,18 +59,44 @@ class ActivityModule {
     fun provideContentResolver(@ApplicationContext context: Context): ContentResolver =
         context.contentResolver
 
-    @Provides @IoDispatcher fun provideBackgroundDispatcher(): CoroutineDispatcher = Dispatchers.IO
-
+    /**
+     * Provider for the activity-retained [CoroutineScope] that governs background work on a
+     * background dispatcher. This scope survives configuration changes but is cancelled when the
+     * activity is destroyed, ensuring background tasks are tied to the UI lifetime.
+     */
     @Provides
     @ActivityRetainedScoped
-    @ActivityCoroutineScope
-    fun provideActivityRetainedScope(
-        activityRetainedLifecycle: ActivityRetainedLifecycle
+    @ActivityBackground
+    fun provideActivityBackgroundScope(
+        activityRetainedLifecycle: ActivityRetainedLifecycle,
+        @Background dispatcher: CoroutineDispatcher,
     ): CoroutineScope {
-        Log.d(TAG, "Initializing ActivityCoroutineScope")
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        Log.d(TAG, "Initializing ActivityBackgroundScope")
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         activityRetainedLifecycle.addOnClearedListener {
-            Log.d(TAG, "Lifecycle is ending, cancelling ActivityCoroutineScope")
+            Log.d(TAG, "Lifecycle is ending, cancelling ActivityBackgroundScope")
+            scope.cancel()
+        }
+
+        return scope
+    }
+
+    /**
+     * Provider for the activity-retained [CoroutineScope] that governs main-dispatcher work. This
+     * scope survives configuration changes but is cancelled when the activity is destroyed,
+     * ensuring UI-related tasks are tied to the UI lifetime.
+     */
+    @Provides
+    @ActivityRetainedScoped
+    @ActivityMain
+    fun provideActivityMainScope(
+        activityRetainedLifecycle: ActivityRetainedLifecycle,
+        @Main dispatcher: CoroutineDispatcher,
+    ): CoroutineScope {
+        Log.d(TAG, "Initializing ActivityMainScope")
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
+        activityRetainedLifecycle.addOnClearedListener {
+            Log.d(TAG, "Lifecycle is ending, cancelling ActivityMainScope")
             scope.cancel()
         }
 
@@ -94,7 +107,7 @@ class ActivityModule {
     @ActivityRetainedScoped
     fun provideUserMonitor(
         @ApplicationContext context: Context,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-        @ActivityCoroutineScope scope: CoroutineScope,
+        @Background dispatcher: CoroutineDispatcher,
+        @ActivityBackground scope: CoroutineScope,
     ): UserMonitor = UserMonitor(context, dispatcher, scope)
 }

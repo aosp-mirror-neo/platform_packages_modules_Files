@@ -17,11 +17,17 @@ package com.android.filesapp.shared
 
 import javax.inject.Qualifier
 
-/** A qualifier to ensure the Dispatchers.IO is correctly injected where required. */
-@Qualifier @Retention(AnnotationRetention.BINARY) annotation class Background
+/**
+ * Qualifies a [kotlinx.coroutines.CoroutineScope] that lives for the application process and
+ * performs work on a background dispatcher.
+ */
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class ApplicationBackground
 
 /**
- * A qualifier to ensure that a dependency is provided at the application level and is owned by the
- * FilesApplication.
+ * Qualifies a [kotlinx.coroutines.CoroutineDispatcher] that represents the shared background
+ * dispatcher.
  */
-@Qualifier @Retention(AnnotationRetention.BINARY) annotation class ApplicationOwned
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class Background
+
+/** Qualifies a [kotlinx.coroutines.CoroutineDispatcher] that represents the main dispatcher. */
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class Main

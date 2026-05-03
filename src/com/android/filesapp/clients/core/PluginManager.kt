@@ -22,14 +22,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
+import com.android.filesapp.clients.shared.plugin.PluginSpec
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
 import com.android.filesapp.clients.shared.plugin.SlotRenderer
+import dagger.hilt.android.scopes.ActivityRetainedScoped
+import javax.inject.Inject
 import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -38,9 +42,17 @@ import kotlinx.coroutines.flow.flowOf
  * The [PluginManager] is responsible for collating all the plugins registered in the system and is
  * responsible for rendering the UI for any given [Slot].
  */
-class PluginManager(private val plugins: Set<Plugin>) : SlotRenderer {
+@ActivityRetainedScoped
+class PluginManager
+@Inject
+constructor(private val pluginSpecs: Set<PluginSpec>, private val session: Session) : SlotRenderer {
 
-    private val enabledPlugins: List<Plugin> by lazy { plugins.filter { it.isEnabled } }
+    private val enabledPlugins: List<Plugin> by lazy {
+        // The RuntimeConfiguration (session.state) is immutable for the lifetime of the session.
+        // We filter plugins once here to avoid instantiating (via it.plugin) any features that
+        // are not relevant to the specific mode/view the application was started in.
+        pluginSpecs.filter { it.isEnabled(session.state) }.map { it.plugin }
+    }
 
     /** A registry of [SingleSlot] to the [SlotRegistration]s that support it. */
     private val singleSlotRegistry: Map<SingleSlot, List<SlotRegistration>> by lazy {

@@ -25,11 +25,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.core.shell.FilesScreen
 import com.android.filesapp.clients.core.shell.FilesTheme
-import com.android.filesapp.clients.plugins.delete.DeletePlugin
-import com.android.filesapp.clients.plugins.directory.DirectoryPlugin
-import com.android.filesapp.clients.plugins.recents.RecentsPlugin
-import com.android.filesapp.clients.plugins.roots.RootsPlugin
-import com.android.filesapp.clients.plugins.selectiontitle.SelectionTitlePlugin
 import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
@@ -42,7 +37,6 @@ import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.shared.Item
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import javax.inject.Provider
 
 /**
  * The main entry point for the Files application.
@@ -53,12 +47,8 @@ import javax.inject.Provider
 @AndroidEntryPoint(ComponentActivity::class)
 class MainActivity : Hilt_MainActivity() {
 
-    /** Frontend plugins for various UI features. */
-    @Inject lateinit var rootsPlugin: Provider<RootsPlugin>
-    @Inject lateinit var selectionTitlePlugin: Provider<SelectionTitlePlugin>
-    @Inject lateinit var directoryPlugin: Provider<DirectoryPlugin>
-    @Inject lateinit var recentsPlugin: Provider<RecentsPlugin>
-    @Inject lateinit var deletePlugin: Provider<DeletePlugin>
+    /** The central manager for all UI plugins. */
+    @Inject lateinit var pluginManager: PluginManager
 
     /** Monitors user profile changes. */
     @Inject lateinit var userMonitor: UserMonitor
@@ -74,19 +64,6 @@ class MainActivity : Hilt_MainActivity() {
 
     /** Global session coordinator. */
     @Inject lateinit var session: Session
-
-    /** The central manager for all UI plugins. */
-    private val pluginManager: PluginManager by lazy {
-        PluginManager(
-            setOf(
-                rootsPlugin.get(),
-                selectionTitlePlugin.get(),
-                directoryPlugin.get(),
-                recentsPlugin.get(),
-                deletePlugin.get(),
-            )
-        )
-    }
 
     override fun onStart() {
         super.onStart()

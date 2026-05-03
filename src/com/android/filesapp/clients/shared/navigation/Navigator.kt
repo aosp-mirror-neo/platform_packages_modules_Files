@@ -22,7 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavController
 import androidx.navigation.NavOptionsBuilder
-import com.android.filesapp.clients.shared.ActivityCoroutineScope
+import com.android.filesapp.clients.shared.ActivityMain
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
 import kotlin.reflect.KClass
@@ -48,9 +48,7 @@ val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No Navigator p
  * from within a Composable.
  */
 @ActivityRetainedScoped
-class Navigator
-@Inject
-constructor(@param:ActivityCoroutineScope private val scope: CoroutineScope) {
+class Navigator @Inject constructor(@param:ActivityMain private val scope: CoroutineScope) {
 
     private val _currentRoute = MutableStateFlow<Route?>(null)
 
@@ -112,13 +110,15 @@ constructor(@param:ActivityCoroutineScope private val scope: CoroutineScope) {
      * @param builder Optional [NavOptionsBuilder] to configure the navigation.
      */
     fun navigate(route: Route, builder: NavOptionsBuilder.() -> Unit = {}) {
-        // Use the injected activity scope to ensure navigation happens on the main thread.
+        // Navigation commands must be executed on the main dispatcher to ensure consistency with
+        // the NavController's internal state.
         scope.launch { navController?.navigate(route, builder) }
     }
 
     /** Navigates back in the navigation stack. */
     fun navigateUp() {
-        // Use the injected activity scope to ensure navigation happens on the main thread.
+        // Navigation commands must be executed on the main dispatcher to ensure consistency with
+        // the NavController's internal state.
         scope.launch { navController?.navigateUp() }
     }
 

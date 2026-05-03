@@ -18,8 +18,9 @@ package com.android.filesapp
 
 import android.content.Context
 import android.util.Log
-import com.android.filesapp.shared.ApplicationOwned
+import com.android.filesapp.shared.ApplicationBackground
 import com.android.filesapp.shared.Background
+import com.android.filesapp.shared.Main
 import com.android.filesapp.shared.network.NetworkMonitor
 import dagger.Module
 import dagger.Provides
@@ -48,7 +49,11 @@ import kotlinx.coroutines.SupervisorJob
 @InstallIn(SingletonComponent::class)
 class ApplicationModule {
 
+    /** Background dispatcher for IO-bound work. */
     @Provides @Background fun provideBackgroundDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    /** Main dispatcher for the main execution environment. */
+    @Provides @Main fun provideMainDispatcher(): CoroutineDispatcher = Dispatchers.Main.immediate
 
     /**
      * Provider for the application-wide [CoroutineScope]. This scope is shared across the entire
@@ -56,9 +61,11 @@ class ApplicationModule {
      */
     @Provides
     @Singleton
-    @ApplicationOwned
-    fun applicationBackgroundScope(@Background dispatcher: CoroutineDispatcher): CoroutineScope {
-        Log.d(TAG, "Initializing application background scope.")
+    @ApplicationBackground
+    fun provideApplicationBackgroundScope(
+        @Background dispatcher: CoroutineDispatcher
+    ): CoroutineScope {
+        Log.d(TAG, "Initializing ApplicationBackgroundScope")
         return CoroutineScope(SupervisorJob() + dispatcher)
     }
 
@@ -70,10 +77,9 @@ class ApplicationModule {
      */
     @Provides
     @Singleton
-    @ApplicationOwned
     fun provideNetworkMonitor(
         @ApplicationContext context: Context,
-        @ApplicationOwned scope: CoroutineScope,
+        @ApplicationBackground scope: CoroutineScope,
     ): NetworkMonitor {
         Log.d(
             NetworkMonitor.TAG,

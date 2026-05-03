@@ -97,7 +97,7 @@ class PackageMonitor
 @Inject
 constructor(
     @ApplicationContext private val context: Context,
-    @Background val backgroundDispatcher: CoroutineDispatcher,
+    @param:Background val backgroundDispatcher: CoroutineDispatcher,
     private val observationManager: ObservationManager,
 ) {
     companion object {

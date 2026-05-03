@@ -23,17 +23,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.clients.shared.plugin.Order
 import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
+import com.android.filesapp.clients.shared.plugin.PluginSpec
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
 import com.android.filesapp.tests.FilesAppTestModule
 import com.android.filesapp.tests.HiltTestActivity
 import com.google.common.truth.Truth.assertThat
+import dagger.Lazy
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -55,6 +59,11 @@ class PluginManagerTest {
 
     @get:Rule(order = 1)
     val composeTestRule = createAndroidComposeRule(activityClass = HiltTestActivity::class.java)
+
+    private val testSession = Session()
+
+    private fun Plugin.toSpec(isEnabled: (RuntimeConfiguration) -> Boolean = { true }): PluginSpec =
+        PluginSpec(id = this.id, isEnabled = isEnabled, lazyPlugin = Lazy { this })
 
     @Before
     fun setup() {
@@ -81,7 +90,7 @@ class PluginManagerTest {
                     )
             }
 
-        val pluginManager = PluginManager(setOf(testPlugin))
+        val pluginManager = PluginManager(setOf(testPlugin.toSpec()), testSession)
 
         composeTestRule.setContent {
             pluginManager.contentForSlot(SingleSlot.PrimaryTopBarSlot, maxItems = Int.MAX_VALUE)
@@ -127,7 +136,8 @@ class PluginManagerTest {
                     )
             }
 
-        val pluginManager = PluginManager(setOf(pluginFirst, pluginSecond))
+        val pluginManager =
+            PluginManager(setOf(pluginFirst.toSpec(), pluginSecond.toSpec()), testSession)
 
         composeTestRule.setContent {
             pluginManager.contentForSlot(SingleSlot.PrimaryTopBarSlot, maxItems = 1)
@@ -164,7 +174,7 @@ class PluginManagerTest {
                     )
             }
 
-        val pluginManager = PluginManager(setOf(pluginA, pluginB))
+        val pluginManager = PluginManager(setOf(pluginA.toSpec(), pluginB.toSpec()), testSession)
 
         assertThat(pluginManager.routes).containsExactly(Route.Home::class, Route.Directory::class)
     }
@@ -208,7 +218,8 @@ class PluginManagerTest {
                     )
             }
 
-        val pluginManager = PluginManager(setOf(pluginHomeOnly, pluginUniversal))
+        val pluginManager =
+            PluginManager(setOf(pluginHomeOnly.toSpec(), pluginUniversal.toSpec()), testSession)
 
         var currentRoute: Route? by mutableStateOf(Route.Home)
 
@@ -258,7 +269,7 @@ class PluginManagerTest {
                     )
             }
 
-        val pluginManager = PluginManager(setOf(pluginHomeOnly))
+        val pluginManager = PluginManager(setOf(pluginHomeOnly.toSpec()), testSession)
 
         var currentRoute: Route? by mutableStateOf(Route.Home)
         var items: List<PluginContent> = emptyList()
@@ -307,7 +318,7 @@ class PluginManagerTest {
                     )
             }
 
-        val pluginManager = PluginManager(setOf(stablePlugin))
+        val pluginManager = PluginManager(setOf(stablePlugin.toSpec()), testSession)
         var currentRoute: Route? by mutableStateOf(Route.Home)
 
         composeTestRule.setContent {
@@ -327,5 +338,40 @@ class PluginManagerTest {
 
         // Assert that the content block did not need to re-run (stable).
         assertThat(compositionCount).isEqualTo(initialCount)
+    }
+
+    @Test
+    fun enabledPlugins_filtersByPluginSpecIsEnabled() {
+        val enabledPlugin =
+            object : Plugin {
+                override val id = "enabled"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PrimaryTopBarSlot,
+                            supportedRoutes = setOf(Route.Home::class),
+                            content = { null },
+                        )
+                    )
+            }
+        val disabledPlugin =
+            object : Plugin {
+                override val id = "disabled"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.SecondaryTopBarSlot,
+                            supportedRoutes = setOf(Route.Recents::class),
+                            content = { null },
+                        )
+                    )
+            }
+
+        val specEnabled = enabledPlugin.toSpec(isEnabled = { true })
+        val specDisabled = disabledPlugin.toSpec(isEnabled = { false })
+
+        val pluginManager = PluginManager(setOf(specEnabled, specDisabled), testSession)
+
+        assertThat(pluginManager.routes).containsExactly(Route.Home::class)
     }
 }
