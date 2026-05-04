@@ -21,8 +21,10 @@ import com.android.filesapp.clients.plugins.directory.DirectoryPlugin
 import com.android.filesapp.clients.plugins.recents.RecentsPlugin
 import com.android.filesapp.clients.plugins.roots.RootsPlugin
 import com.android.filesapp.clients.plugins.selectiontitle.SelectionTitlePlugin
+import com.android.filesapp.clients.plugins.userswitch.UserSwitchPlugin
 import com.android.filesapp.clients.shared.configuration.isManager
 import com.android.filesapp.clients.shared.configuration.isManagerOrPicker
+import com.android.filesapp.clients.shared.configuration.isPicker
 import com.android.filesapp.clients.shared.plugin.PluginSpec
 import dagger.Lazy
 import dagger.Module
@@ -101,4 +103,11 @@ object PluginsModule {
             isEnabled = { it.isManagerOrPicker },
             lazyPlugin = lazyPlugin,
         )
+
+    /** Provides the [PluginSpec] for the [UserSwitchPlugin]. */
+    @Provides
+    @IntoSet
+    @PluginRegistry
+    fun provideUserSwitchPluginSpec(lazyPlugin: Lazy<UserSwitchPlugin>): PluginSpec =
+        PluginSpec(id = "user_switch_plugin", isEnabled = { it.isPicker }, lazyPlugin = lazyPlugin)
 }

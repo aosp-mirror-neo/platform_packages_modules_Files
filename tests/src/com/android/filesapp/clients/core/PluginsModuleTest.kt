@@ -78,7 +78,36 @@ class PluginsModuleTest {
                         "recents_plugin",
                         "roots_plugin",
                         "selection_title_plugin",
+                        "user_switch_plugin",
                     )
+            }
+        }
+    }
+
+    @Test
+    fun pluginsModule_userSwitchPlugin_enabledOnlyInPickers() {
+        ActivityScenario.launch(HiltTestActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val entryPoint = EntryPoints.get(activity, PluginsTestEntryPoint::class.java)
+                val userSwitchSpec =
+                    entryPoint.getPluginSpecs().first { it.id == "user_switch_plugin" }
+
+                SessionType.entries.forEach { type ->
+                    val config = RuntimeConfiguration(type = type)
+                    val expectedEnabled =
+                        type in
+                            setOf(
+                                SessionType.OpenDocument,
+                                SessionType.CreateDocument,
+                                SessionType.GetContent,
+                                SessionType.OpenDocumentTree,
+                            )
+                    assertWithMessage(
+                            "UserSwitchPlugin enablement status incorrect for SessionType $type"
+                        )
+                        .that(userSwitchSpec.isEnabled(config))
+                        .isEqualTo(expectedEnabled)
+                }
             }
         }
     }
