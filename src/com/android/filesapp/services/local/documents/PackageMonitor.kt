@@ -19,7 +19,13 @@ import android.content.Context
 import android.content.Intent
 import android.os.UserHandle
 import android.provider.DocumentsContract
+import android.util.Log
 import com.android.filesapp.services.local.ObservationManager
+import com.android.filesapp.shared.Background
+import com.android.filesapp.shared.extensions.runInUserContext
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.android.scopes.ServiceScoped
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -86,66 +92,70 @@ class AuthoritySet(val authorityVersion: Map<AuthorityId, Int> = mapOf()) {
     override fun toString() = authorityVersion.toString()
 }
 
-private suspend fun loadDocumentsProviderAuthorities(
-    context: Context,
-    forPackage: String?,
-    backgroundDispatcher: CoroutineDispatcher,
-): List<AuthorityId> =
-    withContext(backgroundDispatcher) {
-        val intent =
-            Intent(DocumentsContract.PROVIDER_INTERFACE).apply {
-                forPackage?.let { setPackage(it) }
-            }
-        context.packageManager
-            .queryIntentContentProviders(intent, 0)
-            .mapNotNull { it.providerInfo }
-            .map { AuthorityId(it.packageName, it.authority) }
+@ServiceScoped
+class PackageMonitor
+@Inject
+constructor(
+    @ApplicationContext private val context: Context,
+    @Background val backgroundDispatcher: CoroutineDispatcher,
+    private val observationManager: ObservationManager,
+) {
+    companion object {
+        const val TAG = "PackageMonitor"
     }
 
-fun observeDocumentsProviderAuthorities(
-    context: Context,
-    observationManager: ObservationManager,
-    userHandle: UserHandle,
-    backgroundDispatcher: CoroutineDispatcher,
-): Flow<AuthoritySet> =
-    channelFlow {
-            var authoritySet = AuthoritySet()
+    fun observeDocumentsProviderAuthorities(userHandle: UserHandle): Flow<AuthoritySet> =
+        channelFlow {
+                var authoritySet = AuthoritySet()
 
-            // Initial snapshot.
-            authoritySet =
-                authoritySet.authoritiesUpdated(
-                    loadDocumentsProviderAuthorities(
-                        context,
-                        /* forPackage= */ null,
-                        backgroundDispatcher,
+                // Initial snapshot.
+                authoritySet =
+                    authoritySet.authoritiesUpdated(
+                        loadDocumentsProviderAuthorities(userHandle, /* forPackage= */ null)
                     )
-                )
-            send(authoritySet)
+                send(authoritySet)
 
-            // TODO(b/505174337): Fix the race between broadcast subscription and query.
-            observationManager
-                .observeBroadcast(userHandle, ObservationManager.BroadcastType.PackageChanges)
-                .collect { event ->
-                    val intent = event.asIntent()
-                    val updatedPackage = intent.data?.schemeSpecificPart ?: return@collect
-                    when (intent.action) {
-                        Intent.ACTION_PACKAGE_ADDED,
-                        Intent.ACTION_PACKAGE_CHANGED,
-                        Intent.ACTION_PACKAGE_DATA_CLEARED -> {
-                            val updated =
-                                loadDocumentsProviderAuthorities(
-                                    context,
-                                    updatedPackage,
-                                    backgroundDispatcher,
-                                )
-                            authoritySet = authoritySet.packageUpdated(updatedPackage, updated)
-                            send(authoritySet)
-                        }
-                        Intent.ACTION_PACKAGE_REMOVED -> {
-                            authoritySet = authoritySet.packageRemoved(updatedPackage)
-                            send(authoritySet)
+                // TODO(b/505174337): Fix the race between broadcast subscription and query.
+                observationManager
+                    .observeBroadcast(userHandle, ObservationManager.BroadcastType.PackageChanges)
+                    .collect { event ->
+                        val intent = event.asIntent()
+                        val updatedPackage = intent.data?.schemeSpecificPart ?: return@collect
+                        when (intent.action) {
+                            Intent.ACTION_PACKAGE_ADDED,
+                            Intent.ACTION_PACKAGE_CHANGED,
+                            Intent.ACTION_PACKAGE_DATA_CLEARED -> {
+                                val updated =
+                                    loadDocumentsProviderAuthorities(userHandle, updatedPackage)
+                                authoritySet = authoritySet.packageUpdated(updatedPackage, updated)
+                                send(authoritySet)
+                            }
+                            Intent.ACTION_PACKAGE_REMOVED -> {
+                                authoritySet = authoritySet.packageRemoved(updatedPackage)
+                                send(authoritySet)
+                            }
                         }
                     }
+            }
+            .conflate()
+
+    private suspend fun loadDocumentsProviderAuthorities(
+        userHandle: UserHandle,
+        forPackage: String?,
+    ): List<AuthorityId> =
+        withContext(backgroundDispatcher) {
+            val intent =
+                Intent(DocumentsContract.PROVIDER_INTERFACE).apply {
+                    forPackage?.let { setPackage(it) }
                 }
+            context
+                .runInUserContext(userHandle) { userCtx ->
+                    userCtx.packageManager
+                        .queryIntentContentProviders(intent, 0)
+                        .mapNotNull { it.providerInfo }
+                        .map { AuthorityId(it.packageName, it.authority) }
+                }
+                .onFailure { e -> Log.e(TAG, "failed to query packages", e) }
+                .getOrDefault(emptyList())
         }
-        .conflate()
+}

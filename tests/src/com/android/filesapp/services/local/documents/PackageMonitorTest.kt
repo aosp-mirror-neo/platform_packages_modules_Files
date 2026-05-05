@@ -42,20 +42,26 @@ import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
-class PackageEventsTest {
+class PackageMonitorTest {
 
+    val userHandle = UserHandle.of(0)
     private val testDispatcher = UnconfinedTestDispatcher()
     private val mockContext = mock<Context>()
     private val mockPackageManager = mock<PackageManager>()
     private val mockObservationManager = mock<ObservationManager>()
 
     private lateinit var packageChangesFlow: MutableSharedFlow<ObservationManager.ObservationEvent>
-    private val installedProviders = mutableMapOf<String, List<String>>()
+    private lateinit var installedProviders: MutableMap<String, List<String>>
+
+    private lateinit var packageMonitor: PackageMonitor
 
     @Before
     fun setUp() {
         whenever(mockContext.packageManager).thenReturn(mockPackageManager)
+        whenever(mockContext.createPackageContextAsUser("android", 0, userHandle))
+            .thenReturn(mockContext)
 
+        installedProviders = mutableMapOf()
         packageChangesFlow = MutableSharedFlow()
         whenever(mockObservationManager.observeBroadcast(any(), eq(BroadcastType.PackageChanges)))
             .thenReturn(packageChangesFlow)
@@ -83,6 +89,8 @@ class PackageEventsTest {
                 emptyList()
             }
         }
+
+        packageMonitor = PackageMonitor(mockContext, testDispatcher, mockObservationManager)
     }
 
     private suspend fun sendPackageEvent(action: String, packageName: String) {
@@ -96,13 +104,7 @@ class PackageEventsTest {
             // Something for the initial query.
             installedProviders["org.example.init"] = listOf("org.example.init.a")
 
-            val flow =
-                observeDocumentsProviderAuthorities(
-                    mockContext,
-                    mockObservationManager,
-                    UserHandle.of(0),
-                    testDispatcher,
-                )
+            val flow = packageMonitor.observeDocumentsProviderAuthorities(userHandle)
             val channel = flow.produceIn(backgroundScope)
             var previousSet = channel.receive()
             suspend fun receiveNextDiff(): AuthoritySet.Diff {
