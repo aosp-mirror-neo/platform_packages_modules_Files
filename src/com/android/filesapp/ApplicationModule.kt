@@ -18,27 +18,19 @@ package com.android.filesapp
 
 import android.content.Context
 import android.util.Log
+import com.android.filesapp.shared.ApplicationOwned
+import com.android.filesapp.shared.Background
 import com.android.filesapp.shared.network.NetworkMonitor
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-
-/**
- * A qualifier to ensure that a dependency is provided at the application level and is owned by the
- * [FilesApplication].
- */
-@Qualifier @Retention(AnnotationRetention.BINARY) annotation class ApplicationOwned
-
-/** A qualifier to ensure the Dispatchers.IO is correctly injected where required. */
-@Qualifier @Retention(AnnotationRetention.BINARY) annotation class Background
 
 /**
  * Injection Module that provides access to objects bound to the [FilesApplication].
