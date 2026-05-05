@@ -178,6 +178,7 @@ android_library {
     name: "FilesAppCore",
     defaults: ["filesapp_defaults"],
     srcs: [
+        "src/com/android/filesapp/ApplicationModule.kt",
         "src/com/android/filesapp/FilesApplication.kt",
         "src/com/android/filesapp/clients/MainActivity.kt",
         "src/com/android/filesapp/clients/core/**/*.kt",
