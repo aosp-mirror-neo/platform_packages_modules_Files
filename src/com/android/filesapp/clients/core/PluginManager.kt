@@ -45,7 +45,10 @@ import kotlinx.coroutines.flow.flowOf
 @ActivityRetainedScoped
 class PluginManager
 @Inject
-constructor(private val pluginSpecs: Set<PluginSpec>, private val session: Session) : SlotRenderer {
+constructor(
+    @param:PluginRegistry private val pluginSpecs: Set<PluginSpec>,
+    private val session: Session,
+) : SlotRenderer {
 
     private val enabledPlugins: List<Plugin> by lazy {
         // The RuntimeConfiguration (session.state) is immutable for the lifetime of the session.

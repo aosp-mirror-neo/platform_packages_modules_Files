@@ -30,6 +30,15 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ActivityRetainedComponent
 import dagger.multibindings.IntoSet
+import javax.inject.Qualifier
+
+/**
+ * Qualifier for the set of all registered plugins.
+ *
+ * Usage of this annotation is restricted to [PluginsModule] to maintain a single source of truth
+ * for plugin registration.
+ */
+@Qualifier @Retention(AnnotationRetention.RUNTIME) annotation class PluginRegistry
 
 /**
  * Central Hilt Module that serves as the single registration surface for all feature plugins.
@@ -45,12 +54,14 @@ object PluginsModule {
     /** Provides the [PluginSpec] for the [DeletePlugin]. */
     @Provides
     @IntoSet
+    @PluginRegistry
     fun provideDeletePluginSpec(lazyPlugin: Lazy<DeletePlugin>): PluginSpec =
         PluginSpec(id = "delete_plugin", isEnabled = { it.managerOnly() }, lazyPlugin = lazyPlugin)
 
     /** Provides the [PluginSpec] for the [DirectoryPlugin]. */
     @Provides
     @IntoSet
+    @PluginRegistry
     fun provideDirectoryPluginSpec(lazyPlugin: Lazy<DirectoryPlugin>): PluginSpec =
         PluginSpec(
             id = "directory_plugin",
@@ -61,6 +72,7 @@ object PluginsModule {
     /** Provides the [PluginSpec] for the [RecentsPlugin]. */
     @Provides
     @IntoSet
+    @PluginRegistry
     fun provideRecentsPluginSpec(lazyPlugin: Lazy<RecentsPlugin>): PluginSpec =
         PluginSpec(
             id = "recents_plugin",
@@ -71,6 +83,7 @@ object PluginsModule {
     /** Provides the [PluginSpec] for the [RootsPlugin]. */
     @Provides
     @IntoSet
+    @PluginRegistry
     fun provideRootsPluginSpec(lazyPlugin: Lazy<RootsPlugin>): PluginSpec =
         PluginSpec(
             id = "roots_plugin",
@@ -81,6 +94,7 @@ object PluginsModule {
     /** Provides the [PluginSpec] for the [SelectionTitlePlugin]. */
     @Provides
     @IntoSet
+    @PluginRegistry
     fun provideSelectionTitlePluginSpec(lazyPlugin: Lazy<SelectionTitlePlugin>): PluginSpec =
         PluginSpec(
             id = "selection_title_plugin",

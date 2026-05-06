@@ -55,7 +55,7 @@ class PluginsModuleTest {
     @InstallIn(ActivityComponent::class)
     interface PluginsTestEntryPoint {
         /** Retrieves the set of all registered [PluginSpec]s. */
-        fun getPluginSpecs(): Set<PluginSpec>
+        @PluginRegistry fun getPluginSpecs(): Set<PluginSpec>
     }
 
     @Before
