@@ -17,6 +17,8 @@
 package com.android.filesapp.clients.core.shell
 
 import android.util.Log
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
@@ -120,7 +122,14 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                 // Individual plugins decide their own visibility based on the current route.
                 // Because much of the UI stays in place while the route changes, the system can
                 // reuse existing elements and avoid unnecessary redraws.
-                NavHost(navController = navController, startDestination = startDestination) {
+                NavHost(
+                    navController = navController,
+                    startDestination = startDestination,
+                    enterTransition = { EnterTransition.None },
+                    exitTransition = { ExitTransition.None },
+                    popEnterTransition = { EnterTransition.None },
+                    popExitTransition = { ExitTransition.None },
+                ) {
                     pluginManager.routes.forEach { routeClass ->
                         if (DialogRoute::class.java.isAssignableFrom(routeClass.java)) {
                             dialog(routeClass) {
