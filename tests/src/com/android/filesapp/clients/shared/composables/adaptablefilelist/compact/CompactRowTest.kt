@@ -16,6 +16,9 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
+import android.content.Context
+import android.text.format.Formatter
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
@@ -25,16 +28,25 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
+import com.android.filesapp.clients.shared.ui.LocalClock
+import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.ParentQueryable
 import com.google.common.truth.Truth.assertThat
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,12 +57,16 @@ class CompactRowTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val zoneId = ZoneId.of("UTC")
+    private val fixedClock = Clock.fixed(Instant.parse("2026-04-17T10:00:00Z"), zoneId)
+
     private val testItem =
         File(
             id = ItemId("source", "1", 0),
             displayName = "test_file.txt",
             size = 1024L,
-            lastModifiedMs = 123456789L,
+            lastModifiedMs = fixedClock.millis(),
             mimeType = "text/plain",
             capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
         )
@@ -68,17 +84,60 @@ class CompactRowTest {
 
     @Test
     fun displayName_isDisplayed() {
-        composeTestRule.setContent { with(createTestScope()) { CompactRow() } }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                with(createTestScope()) { CompactRow() }
+            }
+        }
 
         composeTestRule.onNodeWithText("test_file.txt").assertExists()
     }
 
     @Test
     fun subtitle_isDisplayed() {
-        composeTestRule.setContent { with(createTestScope()) { CompactRow() } }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                with(createTestScope()) { CompactRow() }
+            }
+        }
 
-        // subtitleText joins sizeBytes, dateModified, mimeType
-        composeTestRule.onNodeWithText("1024, 123456789, text/plain").assertExists()
+        val timePattern = context.getString(R.string.last_modified_time)
+        val expectedTime =
+            LocalDateTime.now(fixedClock).format(DateTimeFormatter.ofPattern(timePattern))
+
+        // We check for "txt" and the formatted size and the date, targeting the specific subtitle
+        // pattern.
+        val expectedSize = Formatter.formatShortFileSize(context, 1024L)
+        val expectedSubtitle = "txt • $expectedSize • $expectedTime"
+
+        composeTestRule.onNodeWithText(expectedSubtitle).assertExists()
+    }
+
+    @Test
+    fun subtitle_directory_showsFolderAndDate() {
+        val directoryItem =
+            Directory(
+                id = ItemId("source", "2", 0),
+                displayName = "test_dir",
+                lastModifiedMs = fixedClock.millis(),
+                capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
+            )
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                with(createTestScope(item = directoryItem)) { CompactRow() }
+            }
+        }
+
+        val folderText = context.getString(R.string.folder_type)
+        val timePattern = context.getString(R.string.last_modified_time)
+        val expectedTime =
+            LocalDateTime.now(fixedClock).format(DateTimeFormatter.ofPattern(timePattern))
+
+        composeTestRule.onNodeWithText(folderText, substring = true).assertExists()
+        composeTestRule.onNodeWithText(expectedTime, substring = true).assertExists()
+        // Size should be omitted for directories
+        composeTestRule.onNodeWithText(context.getString(R.string.empty_size)).assertDoesNotExist()
     }
 
     @Test
@@ -86,7 +145,9 @@ class CompactRowTest {
         var receivedIntent: RowIntent? = null
 
         composeTestRule.setContent {
-            with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
+            }
         }
 
         // Thumbnail is identified by its test tag or its container
@@ -100,7 +161,9 @@ class CompactRowTest {
         var receivedIntent: RowIntent? = null
 
         composeTestRule.setContent {
-            with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
+            }
         }
 
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
@@ -113,7 +176,9 @@ class CompactRowTest {
         var receivedIntent: RowIntent? = null
 
         composeTestRule.setContent {
-            with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
+            }
         }
 
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
@@ -126,7 +191,9 @@ class CompactRowTest {
         var receivedIntent: RowIntent? = null
 
         composeTestRule.setContent {
-            with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
+            }
         }
 
         composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
@@ -139,7 +206,9 @@ class CompactRowTest {
         var receivedIntent: RowIntent? = null
 
         composeTestRule.setContent {
-            with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
+            }
         }
 
         composeTestRule.onNodeWithText("test_file.txt").performMouseInput { click() }
@@ -152,7 +221,9 @@ class CompactRowTest {
         var intents = mutableListOf<RowIntent>()
 
         composeTestRule.setContent {
-            with(createTestScope(onIntentHandler = { intents.add(it) })) { CompactRow() }
+            CompositionLocalProvider(LocalClock provides fixedClock) {
+                with(createTestScope(onIntentHandler = { intents.add(it) })) { CompactRow() }
+            }
         }
 
         composeTestRule.onNodeWithText("test_file.txt").performMouseInput { doubleClick() }

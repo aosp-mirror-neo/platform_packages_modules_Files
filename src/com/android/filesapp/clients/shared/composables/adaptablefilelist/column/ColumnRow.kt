@@ -16,9 +16,6 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.column
 
-import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
-import android.text.format.Formatter
-import android.webkit.MimeTypeMap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,26 +30,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.Thumbnail
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.displayMimeType
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.displaySizeBytes
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.formatDate
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.formatSize
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.formatType
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.rowInteraction
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
-import com.android.filesapp.clients.shared.ui.LocalClock
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 /**
  * ColumnRow renders a single item as a multi-column row.
@@ -128,50 +121,5 @@ fun ListItemScope.ColumnRow() {
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
         )
-    }
-}
-
-@Composable
-private fun formatSize(sizeBytes: Long?): String {
-    return if (sizeBytes == null) {
-        stringResource(R.string.empty_size)
-    } else {
-        Formatter.formatShortFileSize(LocalContext.current, sizeBytes)
-    }
-}
-
-@Composable
-private fun formatType(mimeType: String?): String {
-    return when (mimeType) {
-        MIME_TYPE_DIR -> stringResource(R.string.folder_type)
-        null -> ""
-        else -> MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: ""
-    }
-}
-
-@Composable
-private fun formatDate(dateModified: Long?): String {
-    if (dateModified == null) {
-        return stringResource(R.string.empty_size)
-    }
-    val clock = LocalClock.current
-    val lastModifiedTimePattern = stringResource(R.string.last_modified_time)
-    val lastModifiedDatePattern = stringResource(R.string.last_modified_date)
-
-    val timeFormatter =
-        remember(lastModifiedTimePattern) { DateTimeFormatter.ofPattern(lastModifiedTimePattern) }
-    val dateFormatter =
-        remember(lastModifiedDatePattern) { DateTimeFormatter.ofPattern(lastModifiedDatePattern) }
-
-    return remember(dateModified, clock, timeFormatter, dateFormatter) {
-        val today = LocalDateTime.now(clock).toLocalDate()
-        val targetDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(dateModified), clock.zone)
-        val targetDate = targetDateTime.toLocalDate()
-
-        if (targetDate.isEqual(today)) {
-            targetDateTime.format(timeFormatter)
-        } else {
-            targetDateTime.format(dateFormatter)
-        }
     }
 }
