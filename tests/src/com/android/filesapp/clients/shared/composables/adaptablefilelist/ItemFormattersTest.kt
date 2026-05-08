@@ -17,9 +17,13 @@
 package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
 import android.content.Context
+import android.content.res.Configuration
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
@@ -28,6 +32,7 @@ import com.google.common.truth.Truth.assertThat
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,62 +49,67 @@ class ItemFormattersTest {
     @Test
     fun formatSize_returnsFormattedSize() {
         var result = ""
-        composeTestRule.setContent { result = formatSize(1024L) }
-        // Match "1" and "KB" separately to be resilient to environment specific formatting (e.g.
-        // "1.00 KB").
-        assertThat(result).contains("1")
-        assertThat(result).contains("B")
+        setContentWithLocale { result = formatSize(1024L) }
+        assertThat(result).isEqualTo("1.0 kB")
     }
 
     @Test
     fun formatSize_nullSize_returnsEmptySizePlaceholder() {
         var result = ""
-        composeTestRule.setContent { result = formatSize(null) }
+        setContentWithLocale { result = formatSize(null) }
         assertThat(result).isEqualTo(context.getString(R.string.empty_size))
     }
 
     @Test
     fun formatType_directory_returnsFolderType() {
         var result = ""
-        composeTestRule.setContent { result = formatType(MIME_TYPE_DIR) }
+        setContentWithLocale { result = formatType(MIME_TYPE_DIR) }
         assertThat(result).isEqualTo(context.getString(R.string.folder_type))
     }
 
     @Test
     fun formatType_standardType_returnsExtension() {
         var result = ""
-        composeTestRule.setContent { result = formatType("text/plain") }
-        // We use contains to be resilient to environment differences in MimeTypeMap, though "txt"
-        // is standard.
-        assertThat(result).contains("txt")
+        setContentWithLocale { result = formatType("text/plain") }
+        assertThat(result).isEqualTo("txt")
     }
 
     @Test
     fun formatType_nullType_returnsEmptyString() {
         var result = ""
-        composeTestRule.setContent { result = formatType(null) }
+        setContentWithLocale { result = formatType(null) }
         assertThat(result).isEmpty()
     }
 
     @Test
     fun formatDate_today_returnsTime() {
         var result = ""
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) {
-                result = formatDate(fixedClock.millis())
-            }
-        }
-        // We can't easily assert the exact time string without knowing the system locale's pattern,
-        // but we know it should not be empty.
-        assertThat(result).isNotEmpty()
+        setContentWithLocale { result = formatDate(fixedClock.millis()) }
+        assertThat(result).isEqualTo("10:00 AM")
     }
 
     @Test
     fun formatDate_nullDate_returnsEmptyString() {
         var result = ""
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) { result = formatDate(null) }
-        }
+        setContentWithLocale { result = formatDate(null) }
         assertThat(result).isEmpty()
+    }
+
+    private fun setContentWithLocale(
+        locale: Locale = Locale.US,
+        clock: Clock = fixedClock,
+        content: @Composable () -> Unit,
+    ) {
+        val configuration =
+            Configuration(context.resources.configuration).apply { setLocale(locale) }
+        val localizedContext = context.createConfigurationContext(configuration)
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalConfiguration provides configuration,
+                LocalContext provides localizedContext,
+                LocalClock provides clock,
+                content = content,
+            )
+        }
     }
 }
