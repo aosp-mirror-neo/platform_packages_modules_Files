@@ -32,11 +32,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.displayMimeType
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.displaySizeBytes
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.formatDate
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.formatSize
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.formatType
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.rowInteraction
 import com.android.filesapp.clients.shared.input.MouseInputHandler
@@ -56,14 +61,16 @@ fun ListItemScope.CompactRow() {
     val currentItem = item
     val mimeType = currentItem.displayMimeType
 
+    val size = formatSize(currentItem.displaySizeBytes)
+    val date = formatDate(currentItem.lastModifiedMs)
+    val type = formatType(mimeType)
+    val emptySize = stringResource(R.string.empty_size)
+
     val subtitleText =
-        remember(currentItem) {
-            // TODO(b/500909776): Convert this into a human readable format using locale
-            val size = currentItem.displaySizeBytes?.toString()
-            listOfNotNull(size, currentItem.lastModifiedMs, mimeType).joinToString().ifEmpty {
-                null
-            }
-        }
+        listOf(type, size, date)
+            .filter { it.isNotBlank() && it != emptySize }
+            .joinToString(" • ")
+            .ifEmpty { null }
 
     val backgroundColor =
         when (selectionState.value) {
