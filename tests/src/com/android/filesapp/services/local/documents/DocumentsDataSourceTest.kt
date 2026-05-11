@@ -27,6 +27,7 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.UserHandle
 import android.provider.DocumentsContract
+import androidx.paging.PagingSource
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
@@ -43,6 +44,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -69,6 +71,7 @@ class DocumentsDataSourceTest {
         val size: Long = 100L,
         val lastModified: Long = 123456789L,
         val mimeType: String = "text/plain",
+        val children: List<FakeDocument> = emptyList(),
     )
 
     fun authId(suffix: String) = AuthorityId("org.example.$suffix", "org.example.$suffix.documents")
@@ -429,6 +432,133 @@ class DocumentsDataSourceTest {
 
             assertThat(response.error).isInstanceOf(FileNotFoundException::class.java)
         }
+
+    @Test
+    fun testQueryable_itemCapability() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val authority = "org.example.a.documents"
+            val rootId = "root-a1"
+            val rootUri = DocumentsContract.buildRootUri(authority, rootId)
+            val rootItemId = ItemId(DocumentsDataSource.SOURCE_NAME, rootUri.toString(), 0)
+            val childrenUri = DocumentsContract.buildChildDocumentsUri(authority, "doc_$rootId")
+            val dir2ChildrenUri = DocumentsContract.buildChildDocumentsUri(authority, "dir2")
+
+            fakeDocuments[childrenUri] =
+                listOf(
+                    FakeDocument("file1", "File 1"),
+                    FakeDocument(
+                        "dir2",
+                        "Directory 2",
+                        mimeType = DocumentsContract.Document.MIME_TYPE_DIR,
+                    ),
+                )
+
+            fakeDocuments[dir2ChildrenUri] = listOf(FakeDocument("file3", "File 3"))
+
+            val root =
+                dataSource
+                    .resolveItem(rootItemId)
+                    .filterIsInstance<LoadingResponse.Success<Root>>()
+                    .map { it.data }
+                    .first()
+
+            val result = root.capabilities.queryable!!.children(backgroundScope)
+            val pagingSource = result.pagingSourceFactory()
+            val loadResult = pagingSource.loadRefresh().asPage()
+            val items = loadResult.data
+
+            assertThat(items).hasSize(2)
+            assertThat(items[0].displayName).isEqualTo("File 1")
+            assertThat(items[1].displayName).isEqualTo("Directory 2")
+
+            val dir2 = items[1] as Directory
+            val dir2Result = dir2.capabilities.queryable!!.children(backgroundScope)
+            val dir2PagingSource = dir2Result.pagingSourceFactory()
+            val dir2LoadResult = dir2PagingSource.loadRefresh().asPage()
+            val dir2Items = dir2LoadResult.data
+
+            assertThat(dir2Items).hasSize(1)
+            assertThat(dir2Items[0].displayName).isEqualTo("File 3")
+        }
+
+    @Test
+    fun testQueryable_loadNextPage() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val authority = "org.example.a.documents"
+            val parentId = "dir1"
+            val childrenUri = DocumentsContract.buildChildDocumentsUri(authority, parentId)
+
+            val fakeDocs = (1..15).map { FakeDocument("file$it", "File $it") }
+            fakeDocuments[childrenUri] = fakeDocs
+
+            val queryable = dataSource.DocumentsQueryable(authority, parentId)
+            val result = queryable.children(backgroundScope)
+            val pagingSource = result.pagingSourceFactory()
+
+            val loadResult = pagingSource.loadRefresh().asPage()
+
+            val nextResult = pagingSource.loadAppend(loadResult.nextKey!!).asPage()
+
+            val items = loadResult.data + nextResult.data
+
+            assertThat(items).hasSize(15)
+            assertThat(items[10].displayName).isEqualTo("File 11")
+        }
+
+    @Test
+    fun testQueryable_invalidation() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val authority = "org.example.a.documents"
+            val parentId = "dir1"
+            val childrenUri = DocumentsContract.buildChildDocumentsUri(authority, parentId)
+
+            fakeDocuments[childrenUri] = listOf(FakeDocument("file1", "File 1"))
+
+            val queryable = dataSource.DocumentsQueryable(authority, parentId)
+            val result = queryable.children(backgroundScope)
+            val pagingSource = result.pagingSourceFactory()
+
+            var invalidated = false
+            pagingSource.registerInvalidatedCallback { invalidated = true }
+
+            // Trigger change
+            fakeDocuments[childrenUri] =
+                listOf(FakeDocument("file1", "File 1"), FakeDocument("file2", "File 2"))
+            contentObservers[childrenUri]?.onChange(false)
+
+            assertThat(invalidated).isTrue()
+        }
+
+    @Test
+    fun testQueryable_error() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val authority = "org.example.a.documents"
+            val parentId = "dir1"
+
+            // Query results are driven by fakeDocuments map. If a URI is missing,
+            // the mock returns null, which observeQuery translates to an IOException.
+
+            val queryable = dataSource.DocumentsQueryable(authority, parentId)
+            val result = queryable.children(backgroundScope)
+            val pagingSource = result.pagingSourceFactory()
+
+            var exception: Throwable? = null
+            try {
+                val loadResult = pagingSource.loadRefresh()
+                if (loadResult is PagingSource.LoadResult.Error<*, *>) {
+                    exception = loadResult.throwable
+                }
+            } catch (e: Exception) {
+                exception = e
+            }
+
+            assertThat(exception).isInstanceOf(java.io.IOException::class.java)
+            assertThat(exception?.message).contains("query: null cursor")
+        }
 }
 
 private fun IterableSubject.isRootsList(vararg expectedRoots: String) {
@@ -436,4 +566,25 @@ private fun IterableSubject.isRootsList(vararg expectedRoots: String) {
             from<Root, String>({ actual, expected -> actual.displayName == expected }, "equals")
         )
         .containsExactlyElementsIn(expectedRoots)
+}
+
+private suspend fun <K : Any, V : Any> PagingSource<K, V>.loadRefresh():
+    PagingSource.LoadResult<K, V> {
+    return load(
+        PagingSource.LoadParams.Refresh(key = null, loadSize = 10, placeholdersEnabled = false)
+    )
+}
+
+private fun <K : Any, V : Any> PagingSource.LoadResult<K, V>.asPage():
+    PagingSource.LoadResult.Page<K, V> {
+    check(this is PagingSource.LoadResult.Page)
+    return this
+}
+
+private suspend fun <K : Any, V : Any> PagingSource<K, V>.loadAppend(
+    key: K
+): PagingSource.LoadResult<K, V> {
+    return load(
+        PagingSource.LoadParams.Append(key = key, loadSize = 10, placeholdersEnabled = false)
+    )
 }
