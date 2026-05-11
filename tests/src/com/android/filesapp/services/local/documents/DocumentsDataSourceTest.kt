@@ -28,14 +28,20 @@ import android.net.Uri
 import android.os.UserHandle
 import android.provider.DocumentsContract
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.File
+import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Correspondence.from
 import com.google.common.truth.IterableSubject
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import java.io.FileNotFoundException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.test.TestScope
@@ -317,6 +323,111 @@ class DocumentsDataSourceTest {
             val rootsUri = DocumentsContract.buildRootsUri("org.example.c.documents")
             contentObservers[rootsUri]?.onChange(false)
             assertThat(receive()).isRootsList("B1*", "C1*")
+        }
+
+    @Test
+    fun testResolveRoot() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val uri = DocumentsContract.buildRootUri("org.example.a.documents", "root-a1")
+            val itemId = ItemId(DocumentsDataSource.SOURCE_NAME, uri.toString(), 0)
+
+            val item =
+                dataSource
+                    .resolveItem(itemId)
+                    .filterIsInstance<LoadingResponse.Success<Item>>()
+                    .first()
+                    .data
+
+            assertThat(item).isInstanceOf(Root::class.java)
+            assertThat(item.displayName).isEqualTo("A1")
+            assertThat(item.id).isEqualTo(itemId)
+        }
+
+    @Test
+    fun testResolveFile() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val authority = "org.example.a.documents"
+            val docId = "doc1"
+            val uri = DocumentsContract.buildDocumentUri(authority, docId)
+            val itemId = ItemId(DocumentsDataSource.SOURCE_NAME, uri.toString(), 0)
+
+            fakeDocuments[uri] = listOf(FakeDocument(docId, "Document 1"))
+
+            val item =
+                dataSource
+                    .resolveItem(itemId)
+                    .filterIsInstance<LoadingResponse.Success<Item>>()
+                    .first()
+                    .data
+
+            assertThat(item).isInstanceOf(File::class.java)
+            assertThat(item.displayName).isEqualTo("Document 1")
+            assertThat(item.id).isEqualTo(itemId)
+            assertThat((item as File).mimeType).isEqualTo("text/plain")
+        }
+
+    @Test
+    fun testResolveDirectory() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val authority = "org.example.a.documents"
+            val docId = "dir1"
+            val uri = DocumentsContract.buildDocumentUri(authority, docId)
+            val itemId = ItemId(DocumentsDataSource.SOURCE_NAME, uri.toString(), 0)
+
+            fakeDocuments[uri] =
+                listOf(
+                    FakeDocument(
+                        docId,
+                        "Directory 1",
+                        mimeType = DocumentsContract.Document.MIME_TYPE_DIR,
+                    )
+                )
+
+            val item =
+                dataSource
+                    .resolveItem(itemId)
+                    .filterIsInstance<LoadingResponse.Success<Item>>()
+                    .first()
+                    .data
+
+            assertThat(item).isInstanceOf(Directory::class.java)
+            assertThat(item.displayName).isEqualTo("Directory 1")
+            assertThat(item.id).isEqualTo(itemId)
+        }
+
+    @Test
+    fun testResolveItem_wrongSource() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val itemId = ItemId("other.source", "some-id", 0)
+
+            val response =
+                dataSource
+                    .resolveItem(itemId)
+                    .filterIsInstance<LoadingResponse.Error<Item>>()
+                    .first()
+
+            assertThat(response.error).isInstanceOf(IllegalArgumentException::class.java)
+            assertThat(response.error.message).contains("not a DocumentsProvider item")
+        }
+
+    @Test
+    fun testResolveItem_notFound() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val uri = DocumentsContract.buildRootUri("org.example.a.documents", "non-existent")
+            val itemId = ItemId(DocumentsDataSource.SOURCE_NAME, uri.toString(), 0)
+
+            val response =
+                dataSource
+                    .resolveItem(itemId)
+                    .filterIsInstance<LoadingResponse.Error<Item>>()
+                    .first()
+
+            assertThat(response.error).isInstanceOf(FileNotFoundException::class.java)
         }
 }
 

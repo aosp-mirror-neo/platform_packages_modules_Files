@@ -61,3 +61,48 @@ data class DocumentsRoot(
     val availableBytes: Long?,
     // TODO(b/505174337): flags
 )
+
+/**
+ * Represents a DocumentsProvider document.
+ *
+ * @see [android.provider.DocumentsContract.Document]
+ */
+data class Document(
+    /**
+     * Unique identifier of the authority this document belongs to, e.g. "org.example.app.provider".
+     * Not the same as the app's package name.
+     */
+    val authority: String,
+    /**
+     * Unique identifier of the document.
+     *
+     * @see [android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID]
+     */
+    val id: String,
+    /**
+     * User-visible display name of the document.
+     *
+     * @see [android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME]
+     */
+    val displayName: String,
+    /**
+     * The size of the document in bytes. Null if unknown.
+     *
+     * @see [android.provider.DocumentsContract.Document.COLUMN_SIZE]
+     */
+    val size: Long?,
+    /**
+     * The timestamp when the document was last modified, in milliseconds since Epoch. Null if
+     * unknown.
+     *
+     * @see [android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED]
+     */
+    val lastModifiedMs: Long?,
+    /**
+     * The MIME type of the document. Null if unknown.
+     *
+     * @see [android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE]
+     */
+    val mimeType: String?,
+    // TODO(b/505174337): flags
+)

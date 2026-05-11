@@ -33,6 +33,33 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 
+sealed interface DocumentsQuery {
+    val authority: String
+    val uri: Uri
+
+    data class Document(override val authority: String, val documentId: String) : DocumentsQuery {
+        override val uri: Uri
+            get() = DocumentsContract.buildDocumentUri(authority, documentId)
+    }
+
+    data class Children(override val authority: String, val parentDocumentId: String) :
+        DocumentsQuery {
+        override val uri: Uri
+            get() = DocumentsContract.buildChildDocumentsUri(authority, parentDocumentId)
+    }
+
+    data class Recents(override val authority: String, val rootId: String) : DocumentsQuery {
+        override val uri: Uri
+            get() = DocumentsContract.buildRecentDocumentsUri(authority, rootId)
+    }
+
+    data class Search(override val authority: String, val rootId: String, val query: String) :
+        DocumentsQuery {
+        override val uri: Uri
+            get() = DocumentsContract.buildSearchDocumentsUri(authority, rootId, query)
+    }
+}
+
 fun loadRootsForAuthority(
     context: Context,
     backgroundDispatcher: CoroutineDispatcher,
@@ -82,6 +109,57 @@ fun loadRootsForAuthority(
             displayName = cursor.getString(index.title),
             capacityBytes = index.capacityBytes?.let { cursor.getLongOrNull(it) },
             availableBytes = index.availableBytes?.let { cursor.getLongOrNull(it) },
+        )
+    }
+}
+
+fun loadDocuments(
+    context: Context,
+    backgroundDispatcher: CoroutineDispatcher,
+    query: DocumentsQuery,
+): FlowResult<List<Document>> {
+    val projection =
+        arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+        )
+    data class Index(
+        val id: Int,
+        val displayName: Int,
+        val size: Int?,
+        val lastModifiedMs: Int?,
+        val mimeType: Int?,
+    )
+    var index: Index? = null
+    return observeQuery(context, backgroundDispatcher, query.uri, projection, null) { cursor ->
+        if (index == null) {
+            index =
+                Index(
+                    id =
+                        cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID),
+                    displayName =
+                        cursor.getColumnIndexOrThrow(
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME
+                        ),
+                    size = optional(cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)),
+                    lastModifiedMs =
+                        optional(
+                            cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                        ),
+                    mimeType =
+                        optional(cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)),
+                )
+        }
+        Document(
+            query.authority,
+            id = cursor.getString(index.id),
+            displayName = cursor.getString(index.displayName),
+            size = index.size?.let { cursor.getLong(it) },
+            lastModifiedMs = index.lastModifiedMs?.let { cursor.getLong(it) },
+            mimeType = index.mimeType?.let { cursor.getString(it) },
         )
     }
 }

@@ -19,13 +19,18 @@ import android.content.Context
 import android.os.UserHandle
 import android.provider.DocumentsContract
 import android.util.Log
+import androidx.core.net.toUri
 import com.android.filesapp.services.local.data.DataSource
+import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
+import java.io.FileNotFoundException
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +42,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -78,8 +84,79 @@ class DocumentsDataSource(
     }
 
     override fun resolveItem(itemId: ItemId): FlowResult<Item> = flow {
-        // TODO(b/505174337): Implement.
         emit(LoadingResponse.Loading(null))
+        // TODO(b/513057020): Remove redundant source and user ID checks.
+        if (itemId.source != SOURCE_NAME) {
+            emit(
+                LoadingResponse.Error(
+                    IllegalArgumentException(
+                        "resolveItem: not a DocumentsProvider item, itemId=$itemId"
+                    )
+                )
+            )
+            return@flow
+        }
+        if (itemId.userId != userHandle.identifier) {
+            emit(
+                LoadingResponse.Error(
+                    IllegalArgumentException(
+                        "resolveItem: userId mismatch, itemId=$itemId, userHandle=$userHandle"
+                    )
+                )
+            )
+            return@flow
+        }
+        val uri = itemId.internalId.toUri()
+        val authority = uri.authority
+        if (authority == null) {
+            emit(
+                LoadingResponse.Error(
+                    IllegalArgumentException("resolveItem: unknown authority, itemId=$itemId")
+                )
+            )
+            return@flow
+        }
+        when {
+            DocumentsContract.isRootUri(userContext, uri) -> {
+                val id = DocumentsContract.getRootId(uri)!!
+                emitAll(
+                    rootsFlow.map { roots ->
+                        roots
+                            .find { root -> root.authority == authority && root.rootId == id }
+                            ?.let { root -> LoadingResponse.Success(root.toItem()) }
+                            ?: LoadingResponse.Error(FileNotFoundException("not found: $itemId"))
+                    }
+                )
+            }
+            DocumentsContract.isDocumentUri(userContext, uri) -> {
+                val id = DocumentsContract.getDocumentId(uri)
+                emitAll(
+                    observeDocumentsInternal(DocumentsQuery.Document(authority, id)).map {
+                        when (it) {
+                            is LoadingResponse.Loading -> LoadingResponse.Loading(null)
+                            is LoadingResponse.Success -> {
+                                val docs = it.data
+                                docs.firstOrNull()?.let { doc ->
+                                    LoadingResponse.Success(doc.toItem())
+                                }
+                                    ?: LoadingResponse.Error(
+                                        FileNotFoundException("not found: $itemId")
+                                    )
+                            }
+                            is LoadingResponse.Error -> LoadingResponse.Error(it.error)
+                        }
+                    }
+                )
+            }
+            else -> {
+                emit(
+                    LoadingResponse.Error(
+                        IllegalArgumentException("resolveItem: unknown URI type, itemId=$itemId")
+                    )
+                )
+                return@flow
+            }
+        }
     }
 
     /** A data-source-scoped singleton flow that observes all DocumentsProvider roots for a user. */
@@ -174,6 +251,25 @@ class DocumentsDataSource(
             )
         }
 
+    /** A cache of hot flows observing query results. */
+    private var documentQueries =
+        ConcurrentHashMap<DocumentsQuery, Flow<LoadingResponse<out List<Document>>>>()
+
+    private fun observeDocumentsInternal(
+        query: DocumentsQuery
+    ): Flow<LoadingResponse<out List<Document>>> {
+        // TODO(b/505174337): Fix coroutine leak.
+        return documentQueries.computeIfAbsent(query) {
+            loadDocuments(userContext, backgroundDispatcher, query)
+                .stateIn(
+                    scope = serviceScope,
+                    started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5000),
+                    initialValue = LoadingResponse.Loading(null),
+                )
+                .onCompletion { documentQueries.remove(query) }
+        }
+    }
+
     private fun DocumentsRoot.toItem(): Root {
         return Root(
             id =
@@ -188,5 +284,33 @@ class DocumentsDataSource(
             totalBytes = capacityBytes,
             availableBytes = availableBytes,
         )
+    }
+
+    private fun Document.toItem(): Item {
+        val itemId =
+            ItemId(
+                source = SOURCE_NAME,
+                internalId = DocumentsContract.buildDocumentUri(authority, id).toString(),
+                userId = userHandle.identifier,
+            )
+        return if (mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
+            Directory(
+                id = itemId,
+                displayName = displayName,
+                lastModifiedMs = lastModifiedMs,
+                capabilities = ItemCapabilities(),
+            )
+        } else {
+            File(
+                id = itemId,
+                displayName = displayName,
+                lastModifiedMs = lastModifiedMs,
+                capabilities = ItemCapabilities(),
+                // TODO(b/513042936): Strong type for MIME type.
+                mimeType = mimeType ?: "application/octet-stream",
+                // TODO(b/505174337): File.size should be nullable.
+                size = size ?: 0,
+            )
+        }
     }
 }
