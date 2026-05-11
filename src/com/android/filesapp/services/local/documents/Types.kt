@@ -1,0 +1,63 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.filesapp.services.local.documents
+
+/**
+ * Represents a DocumentsProvider root.
+ *
+ * @see [android.provider.DocumentsContract.Root]
+ */
+data class DocumentsRoot(
+    /**
+     * Unique identifier of the authority this root belongs to, e.g. "org.example.app.provider". Not
+     * the same as the app's package name.
+     */
+    val authority: String,
+    /**
+     * Root identifier that is unique within the scope of the authority. It should be treated as an
+     * opaque token and not be interpreted. It is NOT the same as [documentId], and its values form
+     * a separate namespace.
+     *
+     * @see [android.provider.DocumentsContract.Root.COLUMN_ROOT_ID]
+     */
+    val rootId: String,
+    /**
+     * ID of the document that this root is represented by. Unique within the scope of the
+     * authority. It is NOT the same as [rootId], and its values form a separate namespace.
+     *
+     * @see [android.provider.DocumentsContract.Root.COLUMN_DOCUMENT_ID]
+     */
+    val documentId: String,
+    /**
+     * User-visible display name of the root.
+     *
+     * @see [android.provider.DocumentsContract.Root.COLUMN_TITLE]
+     */
+    val displayName: String,
+    /**
+     * The total capacity of the root in bytes. Null if unknown.
+     *
+     * @see [android.provider.DocumentsContract.Root.COLUMN_CAPACITY_BYTES]
+     */
+    val capacityBytes: Long?,
+    /**
+     * The number of available bytes in the root. Null if unknown.
+     *
+     * @see [android.provider.DocumentsContract.Root.COLUMN_AVAILABLE_BYTES]
+     */
+    val availableBytes: Long?,
+    // TODO(b/505174337): flags
+)

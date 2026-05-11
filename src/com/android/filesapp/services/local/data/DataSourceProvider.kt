@@ -20,9 +20,13 @@ import android.content.Context
 import android.os.UserHandle
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.services.local.ServiceCoroutineScope
+import com.android.filesapp.services.local.documents.DocumentsDataSource
+import com.android.filesapp.services.local.documents.PackageMonitor
+import com.android.filesapp.shared.Background
 import com.android.filesapp.shared.extensions.runInUserContext
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -44,7 +48,9 @@ class DefaultDataSourceProvider
 constructor(
     @param:ApplicationContext private val context: Context,
     private val observationManager: ObservationManager,
+    private val packageMonitor: PackageMonitor,
     @param:ServiceCoroutineScope private val serviceScope: CoroutineScope,
+    @param:Background val backgroundDispatcher: CoroutineDispatcher,
 ) : DataSourceProvider {
 
     override fun createDataSources(userHandle: UserHandle): Map<String, DataSource> {
@@ -56,6 +62,15 @@ constructor(
             val fileSystemDataSource =
                 FileSystemDataSource(userCtx, userHandle, observationManager, serviceScope)
             sources[fileSystemDataSource.sourceName] = fileSystemDataSource
+            val documentsDataSource =
+                DocumentsDataSource(
+                    userCtx,
+                    userHandle,
+                    packageMonitor,
+                    serviceScope,
+                    backgroundDispatcher,
+                )
+            sources[documentsDataSource.sourceName] = documentsDataSource
         }
 
         return sources
