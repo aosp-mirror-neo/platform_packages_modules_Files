@@ -18,9 +18,10 @@ package com.android.filesapp.clients.shared.composables.adaptablefilelist.compac
 
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
@@ -31,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -54,57 +56,65 @@ fun Thumbnail(
     selectionState: RowSelectionState = RowSelectionState.None,
     modifier: Modifier = Modifier,
 ) {
-    if (selectionState == RowSelectionState.CheckSelect) {
-        Box(
-            modifier = modifier.size(40.dp).testTag("thumbnail_check_select"),
-            contentAlignment = Alignment.Center,
-        ) {
+    Box(
+        modifier =
+            modifier
+                .size(32.dp)
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainerLowest,
+                    RoundedCornerShape(8.dp),
+                )
+                .clip(RoundedCornerShape(8.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selectionState == RowSelectionState.CheckSelect) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(24.dp).testTag("thumbnail_check_select"),
                 tint = MaterialTheme.colorScheme.primary,
             )
+            return@Box
         }
-        return
-    }
 
-    val normalizedMimeType = remember(mimeType) { mimeType?.lowercase(Locale.ROOT) }
-    val isDirectory = normalizedMimeType == MIME_TYPE_DIR
+        val normalizedMimeType = remember(mimeType) { mimeType?.lowercase(Locale.ROOT) }
+        val isDirectory = normalizedMimeType == MIME_TYPE_DIR
 
-    if (normalizedMimeType.isNullOrBlank() || isDirectory) {
-        val fallbackIcon = if (isDirectory) Icons.Filled.Folder else Icons.Filled.Description
-        val iconTint =
-            if (isDirectory) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.outline
+        if (normalizedMimeType.isNullOrBlank() || isDirectory) {
+            val fallbackIcon = if (isDirectory) Icons.Filled.Folder else Icons.Filled.Description
+            val iconTint =
+                if (isDirectory) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outline
 
-        FallbackIcon(imageVector = fallbackIcon, tint = iconTint, modifier = modifier)
-    } else {
-        GlideSubcomposition(
-            model = MimeType(normalizedMimeType),
-            modifier = modifier.requiredSize(40.dp).testTag("thumbnail_image"),
-            requestBuilderTransform = {
-                // MIME icons are resolved from the local system registry. Since they are small and
-                // always available on disk, we disable the cache to avoid redundant write overhead.
-                // We also disable crossfade animations because they can cause flickering artifacts
-                // when list items are recycled rapidly during fast scrolling.
-                it.diskCacheStrategy(DiskCacheStrategy.NONE).dontAnimate()
-            },
-        ) {
-            when (state) {
-                RequestState.Loading,
-                RequestState.Failure -> {
-                    FallbackIcon(
-                        imageVector = Icons.Filled.Description,
-                        tint = MaterialTheme.colorScheme.outline,
-                    )
-                }
-                is RequestState.Success -> {
-                    Image(
-                        painter = painter,
-                        contentDescription = null,
-                        modifier = Modifier.requiredSize(40.dp).testTag("thumbnail_success_image"),
-                    )
+            FallbackIcon(imageVector = fallbackIcon, tint = iconTint)
+        } else {
+            GlideSubcomposition(
+                model = MimeType(normalizedMimeType),
+                modifier = Modifier.size(24.dp).testTag("thumbnail_image"),
+                requestBuilderTransform = {
+                    // MIME icons are resolved from the local system registry. Since they are small
+                    // and always available on disk, we disable the cache to avoid redundant write
+                    // overhead. We also disable crossfade animations because they can cause
+                    // flickering artifacts when list items are recycled rapidly during fast
+                    // scrolling.
+                    it.diskCacheStrategy(DiskCacheStrategy.NONE).dontAnimate()
+                },
+            ) {
+                when (state) {
+                    RequestState.Loading,
+                    RequestState.Failure -> {
+                        FallbackIcon(
+                            imageVector = Icons.Filled.Description,
+                            tint = MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                    is RequestState.Success -> {
+                        Image(
+                            painter = painter,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp).testTag("thumbnail_success_image"),
+                        )
+                    }
                 }
             }
         }
@@ -112,11 +122,11 @@ fun Thumbnail(
 }
 
 @Composable
-private fun FallbackIcon(imageVector: ImageVector, tint: Color, modifier: Modifier = Modifier) {
+private fun FallbackIcon(imageVector: ImageVector, tint: Color) {
     Icon(
         imageVector = imageVector,
         contentDescription = null,
-        modifier = modifier.requiredSize(40.dp).testTag("thumbnail_fallback"),
+        modifier = Modifier.size(24.dp).testTag("thumbnail_fallback"),
         tint = tint,
     )
 }

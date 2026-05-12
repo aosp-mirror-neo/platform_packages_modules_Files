@@ -23,12 +23,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -83,9 +85,11 @@ fun ListItemScope.CompactRow() {
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             Modifier.fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 1.dp)
+                .clip(RoundedCornerShape(28.dp))
                 .background(backgroundColor)
                 .rowInteraction(inputModeManager, focusRequester, onIntent)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Thumbnail(
             mimeType = mimeType,
@@ -102,11 +106,11 @@ fun ListItemScope.CompactRow() {
                         ),
                 ),
         )
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = item.displayName)
+            Text(text = item.displayName, style = MaterialTheme.typography.titleSmall)
             if (subtitleText != null) {
-                Text(text = subtitleText, style = MaterialTheme.typography.bodySmall)
+                Text(text = subtitleText, style = MaterialTheme.typography.labelSmall)
             }
         }
     }
