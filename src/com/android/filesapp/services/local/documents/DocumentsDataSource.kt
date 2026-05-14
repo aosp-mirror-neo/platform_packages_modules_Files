@@ -20,15 +20,20 @@ import android.os.UserHandle
 import android.provider.DocumentsContract
 import android.util.Log
 import androidx.core.net.toUri
+import androidx.paging.InvalidatingPagingSourceFactory
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import com.android.filesapp.services.local.data.DataSource
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
+import com.android.filesapp.shared.localservice.PagedQueryResult
 import java.io.FileNotFoundException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
@@ -39,11 +44,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * Provides access to user's content exposed by apps via the DocumentsProvider API.
@@ -280,7 +287,8 @@ class DocumentsDataSource(
                 ),
             displayName = displayName,
             lastModifiedMs = null,
-            capabilities = ItemCapabilities(),
+            // TODO(b/505174337): Shared handlers.
+            capabilities = ItemCapabilities(queryable = DocumentsQueryable(authority, documentId)),
             totalBytes = capacityBytes,
             availableBytes = availableBytes,
         )
@@ -298,7 +306,8 @@ class DocumentsDataSource(
                 id = itemId,
                 displayName = displayName,
                 lastModifiedMs = lastModifiedMs,
-                capabilities = ItemCapabilities(),
+                // TODO(b/505174337): Shared handlers.
+                capabilities = ItemCapabilities(queryable = DocumentsQueryable(authority, id)),
             )
         } else {
             File(
@@ -311,6 +320,61 @@ class DocumentsDataSource(
                 // TODO(b/505174337): File.size should be nullable.
                 size = size ?: 0,
             )
+        }
+    }
+
+    /**
+     * Lists children of a given document.
+     *
+     * @param authority The documents authority to query.
+     * @param parentDocumentId The ID of the document to query the children for.
+     * @see [android.provider.DocumentsProvider.queryChildDocuments]
+     */
+    inner class DocumentsQueryable(val authority: String, val parentDocumentId: String) :
+        Queryable {
+        override suspend fun children(observeScope: CoroutineScope): PagedQueryResult {
+            val query = DocumentsQuery.Children(authority, parentDocumentId)
+            var currentValue: LoadingResponse<out List<Document>> = LoadingResponse.Loading(null)
+            val factory = InvalidatingPagingSourceFactory {
+                object : PagingSource<Int, Item>() {
+                    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Item> {
+                        val pageNumber = params.key ?: 0
+                        val loadSize = params.loadSize
+                        val startOffset = pageNumber * loadSize
+                        val value = currentValue
+                        val docs =
+                            when (value) {
+                                is LoadingResponse.Success -> value.data
+                                is LoadingResponse.Error -> return LoadResult.Error(value.error)
+                                is LoadingResponse.Loading -> emptyList()
+                            }
+                        val endOffset = minOf(startOffset + loadSize, docs.size)
+                        val pagedDocs =
+                            if (startOffset < docs.size) docs.subList(startOffset, endOffset)
+                            else emptyList()
+
+                        return LoadResult.Page(
+                            data = pagedDocs.map { it.toItem() },
+                            prevKey = if (pageNumber > 0) pageNumber - 1 else null,
+                            nextKey = if (endOffset < docs.size) pageNumber + 1 else null,
+                        )
+                    }
+
+                    // TODO(b/505174337): Implement refresh key.
+                    override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
+                }
+            }
+            val docFlow = observeDocumentsInternal(query)
+            // TODO(b/505174337): Coroutine leak.
+            observeScope.launch {
+                docFlow
+                    .filter { it !is LoadingResponse.Loading }
+                    .collect {
+                        currentValue = it
+                        factory.invalidate()
+                    }
+            }
+            return PagedQueryResult(pagingSourceFactory = factory)
         }
     }
 }
