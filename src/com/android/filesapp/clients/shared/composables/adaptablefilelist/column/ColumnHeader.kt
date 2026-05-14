@@ -49,12 +49,13 @@ fun ColumnHeader(onColumnHeaderClicked: (Column) -> Unit, modifier: Modifier = M
         modifier =
             modifier
                 .fillMaxWidth()
+                .padding(horizontal = 8.dp)
                 .background(MaterialTheme.colorScheme.surface)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         // Space for the thumbnail/checkbox alignment.
-        Spacer(modifier = Modifier.size(40.dp))
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.size(32.dp))
+        Spacer(modifier = Modifier.width(8.dp))
 
         HeaderCell(
             text = stringResource(R.string.column_name),

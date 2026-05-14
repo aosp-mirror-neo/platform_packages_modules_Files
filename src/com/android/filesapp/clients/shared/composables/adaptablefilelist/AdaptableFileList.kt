@@ -20,7 +20,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
@@ -88,7 +87,7 @@ fun AdaptableFileList(state: ListState, layout: Layout, modifier: Modifier = Mod
             }
         }
 
-    Column(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
+    Column(modifier = modifier.fillMaxSize()) {
         when {
             pagingItems.loadState.refresh is LoadState.Loading && pagingItems.itemCount == 0 -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
