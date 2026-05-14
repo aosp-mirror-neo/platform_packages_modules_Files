@@ -1,0 +1,180 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.filesapp.services.local.documents
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.database.ContentObserver
+import android.database.Cursor
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.DocumentsContract
+import androidx.core.database.getLongOrNull
+import com.android.filesapp.shared.localservice.FlowResult
+import com.android.filesapp.shared.localservice.LoadingResponse
+import java.io.IOException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+
+fun loadRootsForAuthority(
+    context: Context,
+    backgroundDispatcher: CoroutineDispatcher,
+    authority: String,
+    limit: Int,
+): FlowResult<List<DocumentsRoot>> {
+    val uri = DocumentsContract.buildRootsUri(authority)
+    val projection =
+        arrayOf(
+            DocumentsContract.Root.COLUMN_ROOT_ID,
+            DocumentsContract.Root.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Root.COLUMN_TITLE,
+            DocumentsContract.Root.COLUMN_AVAILABLE_BYTES,
+            // TODO(b/504409533): Drive throws when this column is requested (it should not).
+            DocumentsContract.Root.COLUMN_CAPACITY_BYTES,
+        )
+    data class Index(
+        val rootId: Int,
+        val documentId: Int,
+        val title: Int,
+        val capacityBytes: Int?,
+        val availableBytes: Int?,
+    )
+    var index: Index? = null
+    return observeQuery(context, backgroundDispatcher, uri, projection, limit) { cursor ->
+        if (index == null) {
+            index =
+                Index(
+                    rootId = cursor.getColumnIndexOrThrow(DocumentsContract.Root.COLUMN_ROOT_ID),
+                    documentId =
+                        cursor.getColumnIndexOrThrow(DocumentsContract.Root.COLUMN_DOCUMENT_ID),
+                    title = cursor.getColumnIndexOrThrow(DocumentsContract.Root.COLUMN_TITLE),
+                    capacityBytes =
+                        optional(
+                            cursor.getColumnIndex(DocumentsContract.Root.COLUMN_CAPACITY_BYTES)
+                        ),
+                    availableBytes =
+                        optional(
+                            cursor.getColumnIndex(DocumentsContract.Root.COLUMN_AVAILABLE_BYTES)
+                        ),
+                )
+        }
+        DocumentsRoot(
+            authority,
+            rootId = cursor.getString(index.rootId),
+            documentId = cursor.getString(index.documentId),
+            displayName = cursor.getString(index.title),
+            capacityBytes = index.capacityBytes?.let { cursor.getLongOrNull(it) },
+            availableBytes = index.availableBytes?.let { cursor.getLongOrNull(it) },
+        )
+    }
+}
+
+private fun optional(index: Int): Int? =
+    if (index == -1) {
+        null
+    } else {
+        index
+    }
+
+/**
+ * Performs the DocumentsProvider query specified in the [uri], then observes the returned cursor
+ * and re-queries when a change is signalled.
+ *
+ * @param context The ser-specific context where the query is run.
+ * @param backgroundDispatcher The dispatcher to run any operations performing Binder calls.
+ * @param uri The URI of the root(s) or document(s) to query.
+ * @param projection Fields to read from the cursor.
+ * @param limit The max number of rows to read from the cursor.
+ * @param handler The function to read rows from the cursor. Runs on [backgroundDispatcher].
+ */
+@SuppressLint("Recycle")
+private fun <T> observeQuery(
+    context: Context,
+    backgroundDispatcher: CoroutineDispatcher,
+    uri: Uri,
+    projection: Array<String>,
+    limit: Int?,
+    handler: (Cursor) -> T,
+): FlowResult<List<T>> =
+    channelFlow {
+            try {
+                // TODO(b/505174337): Configure ANR timeout.
+                context.contentResolver.acquireUnstableContentProviderClient(uri)?.use { client ->
+                    while (true) {
+                        // TODO(b/512281882): A CancellationSignal should cancel this call when the
+                        // coroutine is cancelled, but it's not propagated to the provider right
+                        // now.
+                        client
+                            .query(
+                                uri,
+                                projection,
+                                /*selection=*/ null,
+                                /*selectionArgs=*/ null,
+                                /*sortOrder=*/ null,
+                                /*cancellationSignal=*/ null,
+                            )
+                            ?.use { cursor ->
+                                // Start tracking content changes from this cursor immediately.
+                                val contentChanged = MutableStateFlow(false)
+                                val observer =
+                                    object : ContentObserver(Handler(Looper.getMainLooper())) {
+                                        override fun onChange(selfChange: Boolean) {
+                                            super.onChange(selfChange)
+                                            // Guard against multiple consecutive notifications that
+                                            // get queued
+                                            // to the handler.
+                                            if (contentChanged.value) {
+                                                return
+                                            }
+                                            contentChanged.value = true
+                                            cursor.unregisterContentObserver(this)
+                                        }
+                                    }
+                                cursor.registerContentObserver(observer)
+                                val allItems = sequence {
+                                    while (cursor.moveToNext() && !contentChanged.value) {
+                                        yield(handler(cursor))
+                                    }
+                                }
+                                if (contentChanged.value) {
+                                    continue
+                                }
+                                val items =
+                                    if (limit != null) {
+                                            allItems.take(limit)
+                                        } else {
+                                            allItems
+                                        }
+                                        .toList()
+                                send(LoadingResponse.Success(items))
+                                // Wait for a notification change on the cursor.
+                                contentChanged.first { it }
+                            }
+                            ?: run {
+                                send(LoadingResponse.Error(IOException("query: null cursor")))
+                                break
+                            }
+                    }
+                } ?: send(LoadingResponse.Error(IOException("query: null client")))
+            } catch (e: Exception) {
+                send(LoadingResponse.Error(e))
+            }
+        }
+        .flowOn(backgroundDispatcher)

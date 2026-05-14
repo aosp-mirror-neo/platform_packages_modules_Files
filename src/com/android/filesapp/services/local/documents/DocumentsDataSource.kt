@@ -1,0 +1,192 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.filesapp.services.local.documents
+
+import android.content.Context
+import android.os.UserHandle
+import android.provider.DocumentsContract
+import android.util.Log
+import com.android.filesapp.services.local.data.DataSource
+import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemCapabilities
+import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.localservice.FlowResult
+import com.android.filesapp.shared.localservice.LoadingResponse
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+/**
+ * Provides access to user's content exposed by apps via the DocumentsProvider API.
+ * - Discovers and monitors the list of packages exposing DocumentsProvider authorities.
+ * - Discovers and monitors the set of roots for each authority.
+ * - Implements content operations to browse and search documents exposed by these authorities, and
+ *   observe changes to them.
+ *
+ * @param userContext context specific to the user specified by [userHandle].
+ * @param userHandle The user this data source is owned by.
+ * @param packageMonitor Service for observing changes to packages to detect changes to
+ *   DocumentsProvider authorities.
+ * @param serviceScope A coroutine scope tied to the lifecycle of the service owning this data
+ *   source, used for long-running observation jobs.
+ * @param backgroundDispatcher a dispatcher to run any I/O calls. In this cause it's
+ *   DocumentsProvider-related Binder calls.
+ * @see [android.provider.DocumentsProvider]
+ */
+class DocumentsDataSource(
+    private val userContext: Context,
+    override val userHandle: UserHandle,
+    private val packageMonitor: PackageMonitor,
+    private val serviceScope: CoroutineScope,
+    private val backgroundDispatcher: CoroutineDispatcher,
+) : DataSource {
+    override val sourceName = SOURCE_NAME
+
+    companion object {
+        const val TAG = "DocumentsDataSource"
+        /** The unique identifier of this backend in [ItemId]s. */
+        const val SOURCE_NAME = "com.android.filesapp.documentsprovider"
+        private const val OBSERVER_TIMEOUT = 5000L
+        private const val MAX_ROOTS_PER_AUTHORITY = 10
+    }
+
+    override fun observeRoots(): Flow<List<Root>> {
+        return rootsFlow.map { roots -> roots.map { it.toItem() } }
+    }
+
+    override fun resolveItem(itemId: ItemId): FlowResult<Item> = flow {
+        // TODO(b/505174337): Implement.
+        emit(LoadingResponse.Loading(null))
+    }
+
+    /** A data-source-scoped singleton flow that observes all DocumentsProvider roots for a user. */
+    private val rootsFlow =
+        observeRootsInternal()
+            .stateIn(
+                scope = serviceScope,
+                started = SharingStarted.WhileSubscribed(stopTimeoutMillis = OBSERVER_TIMEOUT),
+                initialValue = emptyList(),
+            )
+
+    /** Aggregates roots from all authorities for a single user. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeRootsInternal(): Flow<List<DocumentsRoot>> {
+        var currentAuthoritySet = AuthoritySet()
+        var currentRoots = mutableMapOf<AuthorityId, StateFlow<List<DocumentsRoot>>>()
+        // Observes the current set of the user's authorities and in response to changes, either
+        // starts, stops, or restarts observation of changed authorities' roots.
+        return packageMonitor.observeDocumentsProviderAuthorities(userHandle).flatMapLatest {
+            newAuthoritySet ->
+            val authorityDiff = newAuthoritySet.diff(currentAuthoritySet)
+            currentAuthoritySet = newAuthoritySet
+
+            // 1) For each newly discovered authority, start observing its roots.
+            // 2) For each updated authority, reload and restart observation. Flows for unchanged
+            //    roots are untouched so we don't waste resources reloading everything in response
+            //    to changes in a single authority.
+            // 3) For each removed authority, remove the flow from the map.
+            val newRoots = currentRoots.toMutableMap()
+            for (authority in authorityDiff.added + authorityDiff.changed) {
+                // If updating and existing authority, keep previous roots, so there is no
+                // unnecessary removal/re-adding of roots.
+                val roots = newRoots[authority]?.value ?: emptyList()
+                newRoots[authority] =
+                    observeRootsForAuthority(authority.authorityName)
+                        .map { response ->
+                            when (response) {
+                                is LoadingResponse.Success -> response.data
+                                is LoadingResponse.Error -> {
+                                    // On a single-authority error we just hide it from the list.
+                                    val e = response.error
+                                    Log.e(
+                                        TAG,
+                                        "error loading roots for ${authority.authorityName}: $e",
+                                    )
+                                    emptyList()
+                                }
+                                // Keep existing roots while reloading.
+                                else -> roots
+                            }
+                        }
+                        .stateIn(
+                            scope = serviceScope,
+                            started =
+                                SharingStarted.WhileSubscribed(
+                                    stopTimeoutMillis = OBSERVER_TIMEOUT
+                                ),
+                            // Keep existing roots while reloading.
+                            initialValue = roots,
+                        )
+                // TODO(b/505174337): Fix coroutine leak.
+            }
+            for (authority in authorityDiff.removed) {
+                newRoots.remove(authority)
+            }
+            currentRoots = newRoots
+            // Re-combine the latest roots list for the subscriber.
+            if (newRoots.isEmpty()) {
+                flow { emit(emptyList()) }
+            } else {
+                combine(newRoots.values) { arr -> arr.flatMap { it } }
+            }
+        }
+    }
+
+    /**
+     * Observes the roots for a given [authority].
+     *
+     * Load the initial set f roots, then observe the roots URI for changes and emit a new set or
+     * roots any time a change is signalled.
+     */
+    private fun observeRootsForAuthority(authority: String): FlowResult<List<DocumentsRoot>> =
+        flow {
+            emit(LoadingResponse.Loading(null))
+            emitAll(
+                loadRootsForAuthority(
+                    userContext,
+                    backgroundDispatcher,
+                    authority,
+                    MAX_ROOTS_PER_AUTHORITY,
+                )
+            )
+        }
+
+    private fun DocumentsRoot.toItem(): Root {
+        return Root(
+            id =
+                ItemId(
+                    SOURCE_NAME,
+                    DocumentsContract.buildRootUri(authority, rootId).toString(),
+                    userHandle.identifier,
+                ),
+            displayName = displayName,
+            lastModifiedMs = null,
+            capabilities = ItemCapabilities(),
+            totalBytes = capacityBytes,
+            availableBytes = availableBytes,
+        )
+    }
+}
