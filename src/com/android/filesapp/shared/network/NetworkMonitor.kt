@@ -63,13 +63,12 @@ class NetworkMonitor(context: Context, private val scope: CoroutineScope) {
 
     val networkStatus: StateFlow<NetworkStatus> =
         callbackFlow<NetworkStatus> {
-                val connectivityManager =
-                    connectivityManagerResult.getOrElse {
-                        Log.e(TAG, "ConnectivityManager is null, cannot monitor network.")
-                        trySend(NetworkStatus.Unavailable)
-                        close()
-                        return@callbackFlow
-                    }
+                val connectivityManager = connectivityManagerResult.getOrElse {
+                    Log.e(TAG, "ConnectivityManager is null, cannot monitor network.")
+                    trySend(NetworkStatus.Unavailable)
+                    close()
+                    return@callbackFlow
+                }
 
                 val networkStatusCallback =
                     object : NetworkCallback() {
