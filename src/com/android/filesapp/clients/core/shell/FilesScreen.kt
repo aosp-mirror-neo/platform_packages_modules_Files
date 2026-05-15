@@ -20,6 +20,7 @@ import android.util.Log
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -84,6 +85,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
             },
             topBar = { showNavIcon, onNavIconClicked ->
                 TopAppBar(
+                    windowInsets = WindowInsets(0.dp),
                     title = {
                         pluginManager.contentForSlot(
                             SingleSlot.PrimaryTopBarSlot,
