@@ -33,8 +33,9 @@ import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionState
+import com.android.filesapp.clients.shared.ui.AdaptiveProperties
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalClock
-import com.android.filesapp.clients.shared.ui.LocalWindowSizeClass
 import com.android.filesapp.services.local.fake.FakeFileConfig
 import com.android.filesapp.services.local.fake.FakeLocalService
 import com.android.filesapp.services.local.fake.InMemoryDocumentsProvider
@@ -108,8 +109,10 @@ class DirectoryScreenTest {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     private fun setDirectoryContent(size: DpSize) {
         composeTestRule.setContent {
+            val windowSizeClass = WindowSizeClass.calculateFromSize(size)
             CompositionLocalProvider(
-                LocalWindowSizeClass provides WindowSizeClass.calculateFromSize(size),
+                LocalAdaptiveProperties provides
+                    AdaptiveProperties(windowSizeClass, isDesktop = false),
                 LocalNavigator provides navigator,
                 LocalSelection provides selection,
                 LocalClock provides systemClock,

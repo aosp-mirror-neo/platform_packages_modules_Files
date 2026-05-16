@@ -40,7 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.android.filesapp.clients.shared.ui.LocalWindowSizeClass
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.thenIf
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Item
@@ -174,7 +174,7 @@ fun FilesListLayout(
     sortDirection: SortDirection,
     onHeaderClicked: ((Column) -> Unit)? = null,
 ) {
-    val windowSizeClass = LocalWindowSizeClass.current
+    val windowSizeClass = LocalAdaptiveProperties.current.windowSizeClass
     val columns = displayedColumns(windowSizeClass.widthSizeClass)
     Row(modifier = Modifier.fillMaxWidth()) {
         LazyColumn(modifier = Modifier.testTag("FilesListLayout")) {

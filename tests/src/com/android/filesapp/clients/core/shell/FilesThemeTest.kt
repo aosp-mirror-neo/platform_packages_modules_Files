@@ -37,7 +37,7 @@ class FilesThemeTest {
     fun filesTheme_lightTheme_providesLightColors() {
         var colorScheme: ColorScheme? = null
         composeTestRule.setContent {
-            FilesTheme(darkTheme = false, dynamicColor = false) {
+            FilesTheme(isDesktop = false, darkTheme = false, dynamicColor = false) {
                 colorScheme = MaterialTheme.colorScheme
             }
         }
@@ -49,7 +49,7 @@ class FilesThemeTest {
     fun filesTheme_darkTheme_providesDarkColors() {
         var colorScheme: ColorScheme? = null
         composeTestRule.setContent {
-            FilesTheme(darkTheme = true, dynamicColor = false) {
+            FilesTheme(isDesktop = false, darkTheme = true, dynamicColor = false) {
                 colorScheme = MaterialTheme.colorScheme
             }
         }

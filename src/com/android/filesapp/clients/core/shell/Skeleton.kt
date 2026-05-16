@@ -42,7 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import com.android.filesapp.clients.shared.ui.LocalWindowSizeClass
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import kotlinx.coroutines.launch
 
 private enum class NavDrawerType {
@@ -126,7 +126,7 @@ fun Skeleton(
     bottomBar: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val windowSizeClass = LocalWindowSizeClass.current
+    val windowSizeClass = LocalAdaptiveProperties.current.windowSizeClass
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         when (navDrawerType(windowSizeClass.widthSizeClass)) {
             NavDrawerType.Permanent -> {
