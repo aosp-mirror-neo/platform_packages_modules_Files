@@ -18,6 +18,7 @@ package com.android.filesapp.clients.shared.user
 
 import android.os.UserHandle
 import androidx.annotation.StringRes
+import com.android.filesapp.clients.shared.user.UserProfile.DisabledReason
 
 /**
  * Represents a user profile in the system.
@@ -32,14 +33,29 @@ data class UserProfile(
     @StringRes val labelRes: Int = 0,
     val systemLabel: String? = null,
     val isQuietMode: Boolean = false,
-)
+    val disabledReasons: Set<DisabledReason> = emptySet(),
+) {
+    /** Indicates if the profile is enabled for use. */
+    val enabled = disabledReasons.isEmpty()
+
+    /**
+     * Why a particular profile cannot be enabled. (For determining specific error messages and
+     * priority of messages)
+     */
+    enum class DisabledReason {
+        UnknownProfile,
+        CrossProfileNotAllowed,
+        QuietMode,
+    }
+}
 
 /** Represents the outcome of a profile switch action. */
-enum class ProfileSwitchOutcome {
+sealed class ProfileSwitchOutcome {
     /** The profile switch was successful. */
-    SUCCESS,
-    /** The profile switch was blocked because cross-profile access is not allowed. */
-    CROSS_PROFILE_NOT_ALLOWED,
+    data object Success : ProfileSwitchOutcome()
+
+    /** The profile switch was blocked. */
+    data class Failure(val reasons: Set<DisabledReason>) : ProfileSwitchOutcome()
 }
 
 /**

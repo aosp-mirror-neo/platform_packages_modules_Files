@@ -26,6 +26,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
+import com.android.filesapp.clients.shared.user.UserProfile.DisabledReason
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -93,7 +94,7 @@ class UserMonitorTest {
     }
 
     @Test
-    fun changeProfile_updatesState() = runTest {
+    fun requestChangeProfile_updatesState() = runTest {
         // Ensure the profile is recognized by the monitor from the start
         whenever(userManager.userProfiles).thenReturn(listOf(myHandle, otherHandle))
         whenever(userManager.isManagedProfile(otherHandle.identifier)).thenReturn(true)
@@ -102,9 +103,9 @@ class UserMonitorTest {
         val job = monitor.state.launchIn(testScope)
 
         val otherProfile = UserProfile(otherHandle, R.string.profile_label_work)
-        val outcome = monitor.changeProfile(otherProfile)
+        val outcome = monitor.requestChangeProfile(otherProfile)
 
-        assertThat(outcome).isEqualTo(ProfileSwitchOutcome.SUCCESS)
+        assertThat(outcome).isEqualTo(ProfileSwitchOutcome.Success)
 
         val state = monitor.state.value
         assertThat(state.activeProfile.handle).isEqualTo(otherHandle)
@@ -143,7 +144,7 @@ class UserMonitorTest {
         val job = monitor.state.launchIn(testScope)
 
         val otherProfile = UserProfile(otherHandle, R.string.profile_label_work)
-        monitor.changeProfile(otherProfile)
+        monitor.requestChangeProfile(otherProfile)
 
         // Simulate profile removal
         whenever(userManager.userProfiles).thenReturn(listOf(myHandle))
@@ -166,7 +167,7 @@ class UserMonitorTest {
         val job = monitor.state.launchIn(testScope)
 
         val otherProfile = UserProfile(otherHandle, R.string.profile_label_work)
-        monitor.changeProfile(otherProfile)
+        monitor.requestChangeProfile(otherProfile)
 
         // Simulate quiet mode on Work Profile
         whenever(userManager.isQuietModeEnabled(otherHandle)).thenReturn(true)
@@ -195,7 +196,7 @@ class UserMonitorTest {
     }
 
     @Test
-    fun changeProfile_crossProfileBlocked_returnsError() = runTest {
+    fun requestChangeProfile_crossProfileBlocked_returnsError() = runTest {
         whenever(userManager.userProfiles).thenReturn(listOf(myHandle, otherHandle))
         // Block cross-profile by returning empty list
         whenever(crossProfileApps.targetUserProfiles).thenReturn(emptyList())
@@ -204,9 +205,30 @@ class UserMonitorTest {
         val job = monitor.state.launchIn(testScope)
 
         val otherProfile = UserProfile(otherHandle, R.string.profile_label_work)
-        val outcome = monitor.changeProfile(otherProfile)
+        val outcome = monitor.requestChangeProfile(otherProfile)
 
-        assertThat(outcome).isEqualTo(ProfileSwitchOutcome.CROSS_PROFILE_NOT_ALLOWED)
+        assertThat(outcome)
+            .isEqualTo(ProfileSwitchOutcome.Failure(setOf(DisabledReason.CrossProfileNotAllowed)))
+
+        val state = monitor.state.value
+        // Should NOT switch profile
+        assertThat(state.activeProfile.handle).isEqualTo(myHandle)
+
+        job.cancel()
+    }
+
+    @Test
+    fun requestChangeProfile_quietMode_returnsError() = runTest {
+        whenever(userManager.userProfiles).thenReturn(listOf(myHandle, otherHandle))
+        whenever(userManager.isQuietModeEnabled(otherHandle)).thenReturn(true)
+
+        val monitor = UserMonitor(context, testDispatcher, testScope)
+        val job = monitor.state.launchIn(testScope)
+
+        val otherProfile = UserProfile(otherHandle)
+        val outcome = monitor.requestChangeProfile(otherProfile)
+
+        assertThat(outcome).isEqualTo(ProfileSwitchOutcome.Failure(setOf(DisabledReason.QuietMode)))
 
         val state = monitor.state.value
         // Should NOT switch profile
@@ -246,7 +268,7 @@ class UserMonitorTest {
     }
 
     @Test
-    fun changeProfile_delegatesToParent() = runTest {
+    fun requestChangeProfile_delegatesToParent() = runTest {
         val childHandle = UserHandle.of(myHandle.identifier + 2)
         whenever(userManager.userProfiles).thenReturn(listOf(myHandle, childHandle))
         whenever(userManager.isManagedProfile(childHandle.identifier)).thenReturn(true)
@@ -266,9 +288,9 @@ class UserMonitorTest {
         val job = monitor.state.launchIn(testScope)
 
         val childProfile = UserProfile(childHandle, R.string.profile_label_work)
-        val outcome = monitor.changeProfile(childProfile)
+        val outcome = monitor.requestChangeProfile(childProfile)
 
-        assertThat(outcome).isEqualTo(ProfileSwitchOutcome.SUCCESS)
+        assertThat(outcome).isEqualTo(ProfileSwitchOutcome.Success)
 
         val state = monitor.state.value
         // Should ALLOW switch because parent is allowed (process owner)
@@ -284,7 +306,7 @@ class UserMonitorTest {
         val job = monitor.state.launchIn(testScope)
 
         val otherProfile = UserProfile(otherHandle, R.string.profile_label_work)
-        monitor.changeProfile(otherProfile)
+        monitor.requestChangeProfile(otherProfile)
 
         // Simulate profile removal / throw on quiet check
         whenever(userManager.isQuietModeEnabled(otherHandle)).thenThrow(IllegalArgumentException())

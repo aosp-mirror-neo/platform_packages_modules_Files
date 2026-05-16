@@ -29,6 +29,7 @@ import android.os.UserManager
 import android.util.Log
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.android.filesapp.R
+import com.android.filesapp.clients.shared.user.UserProfile.DisabledReason
 import com.android.filesapp.shared.extensions.requireSystemService
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -89,13 +90,16 @@ class UserMonitor(
      * @param profile The new [UserProfile] to set as active.
      * @return The [ProfileSwitchOutcome] of the change operation.
      */
-    fun changeProfile(profile: UserProfile): ProfileSwitchOutcome {
-        // Verify cross-profile permissions before switching to prevent SecurityExceptions.
-        return if (isCrossProfileAllowed(profile.handle)) {
-            manualProfileSelection.value = profile
-            ProfileSwitchOutcome.SUCCESS
+    fun requestChangeProfile(profile: UserProfile): ProfileSwitchOutcome {
+        val currentProfile =
+            state.value.allProfiles.find { it.handle == profile.handle }
+                ?: return ProfileSwitchOutcome.Failure(setOf(DisabledReason.UnknownProfile))
+
+        return if (currentProfile.enabled) {
+            manualProfileSelection.value = currentProfile
+            ProfileSwitchOutcome.Success
         } else {
-            ProfileSwitchOutcome.CROSS_PROFILE_NOT_ALLOWED
+            ProfileSwitchOutcome.Failure(currentProfile.disabledReasons)
         }
     }
 
@@ -189,7 +193,13 @@ class UserMonitor(
                 0
             }
 
-        return UserProfile(this, labelRes, systemLabel, isQuietMode)
+        val disabledReasons = buildSet {
+            if (isQuietMode) add(DisabledReason.QuietMode)
+            if (!isCrossProfileAllowed(this@toUserProfile)) {
+                add(DisabledReason.CrossProfileNotAllowed)
+            }
+        }
+        return UserProfile(this, labelRes, systemLabel, isQuietMode, disabledReasons)
     }
 
     private fun observeAvailableProfiles(): Flow<List<UserProfile>> =
@@ -228,14 +238,10 @@ class UserMonitor(
         allProfiles: List<UserProfile>,
         manualProfile: UserProfile?,
     ): UserProfile {
-        // Fallback to the primary profile if the active profile enters Quiet Mode.
-        val isValidManualProfile =
-            manualProfile?.let { mp ->
-                allProfiles.find { it.handle == mp.handle }?.isQuietMode == false
-            } ?: false
+        val activeProfile = allProfiles.find { it.handle == manualProfile?.handle && it.enabled }
 
-        if (isValidManualProfile) {
-            return manualProfile!!
+        if (activeProfile != null) {
+            return activeProfile
         }
 
         return allProfiles.find { it.handle == processOwnerUserHandle }
