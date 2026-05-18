@@ -75,25 +75,24 @@ class Navigator @Inject constructor(@param:ActivityMain private val scope: Corou
     ) {
         this.navController = navController
         syncJob?.cancel()
-        syncJob =
-            coroutineScope.launch {
-                navController.currentBackStackEntryFlow.collect { entry ->
-                    val nextRoute = Route.from(entry, routes)
-                    // Dialogs are typically scrim overlays on top of the current route. If we were
-                    // to update the currentRoute state when a dialog is shown, it would cause the
-                    // background content (which is route-aware) to change or disappear.
-                    //
-                    // By filtering out dialog routes, we ensure the background slots remain on the
-                    // previous route while the dialog is visible. This allows the backstack to stay
-                    // intact (e.g., back swipe works) while the underlying UI stays consistent.
-                    //
-                    // TODO(b/505227488): Expose a flow that includes all routes including dialogs;
-                    // currentRoute currently excludes them to keep background slots stable.
-                    if (nextRoute !is DialogRoute) {
-                        _currentRoute.value = nextRoute
-                    }
+        syncJob = coroutineScope.launch {
+            navController.currentBackStackEntryFlow.collect { entry ->
+                val nextRoute = Route.from(entry, routes)
+                // Dialogs are typically scrim overlays on top of the current route. If we were
+                // to update the currentRoute state when a dialog is shown, it would cause the
+                // background content (which is route-aware) to change or disappear.
+                //
+                // By filtering out dialog routes, we ensure the background slots remain on the
+                // previous route while the dialog is visible. This allows the backstack to stay
+                // intact (e.g., back swipe works) while the underlying UI stays consistent.
+                //
+                // TODO(b/505227488): Expose a flow that includes all routes including dialogs;
+                // currentRoute currently excludes them to keep background slots stable.
+                if (nextRoute !is DialogRoute) {
+                    _currentRoute.value = nextRoute
                 }
             }
+        }
     }
 
     /** Unbinds the [NavController] to prevent memory leaks. */

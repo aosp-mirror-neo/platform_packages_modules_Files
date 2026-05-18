@@ -23,6 +23,7 @@ import android.database.ContentObserver
 import android.net.Uri
 import android.os.FileObserver
 import android.os.UserHandle
+import com.android.filesapp.services.local.ObservationManager.Companion.OBSERVER_TIMEOUT
 import com.android.filesapp.shared.extensions.runInUserContext
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ServiceScoped

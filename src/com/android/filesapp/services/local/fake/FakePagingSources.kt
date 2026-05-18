@@ -88,37 +88,36 @@ class StaticPagingSource(
         val itemsToTake = minOf(loadSize, children.size - startOffset)
         val pagedConfigs = children.subList(startOffset, startOffset + itemsToTake)
 
-        val items =
-            pagedConfigs.map { config ->
-                val itemId =
-                    ItemId(
-                        sourceId,
-                        "${parent.id.internalId}/${config.name}".trim('/'),
-                        userHandle.identifier,
+        val items = pagedConfigs.map { config ->
+            val itemId =
+                ItemId(
+                    sourceId,
+                    "${parent.id.internalId}/${config.name}".trim('/'),
+                    userHandle.identifier,
+                )
+            when (config) {
+                is FakeFileConfig ->
+                    File(
+                        id = itemId,
+                        displayName = config.name,
+                        lastModifiedMs = System.currentTimeMillis(),
+                        mimeType = config.mimeType,
+                        size = config.bytes,
+                        capabilities = ItemCapabilities(parentQueryable = { parent }),
                     )
-                when (config) {
-                    is FakeFileConfig ->
-                        File(
-                            id = itemId,
-                            displayName = config.name,
-                            lastModifiedMs = System.currentTimeMillis(),
-                            mimeType = config.mimeType,
-                            size = config.bytes,
-                            capabilities = ItemCapabilities(parentQueryable = { parent }),
-                        )
-                    else ->
-                        Directory(
-                            id = itemId,
-                            displayName = config.name,
-                            lastModifiedMs = System.currentTimeMillis(),
-                            capabilities =
-                                ItemCapabilities(
-                                    queryable = queryableFactory(config, itemId),
-                                    parentQueryable = { parent },
-                                ),
-                        )
-                }
+                else ->
+                    Directory(
+                        id = itemId,
+                        displayName = config.name,
+                        lastModifiedMs = System.currentTimeMillis(),
+                        capabilities =
+                            ItemCapabilities(
+                                queryable = queryableFactory(config, itemId),
+                                parentQueryable = { parent },
+                            ),
+                    )
             }
+        }
 
         return LoadResult.Page(
             data = items,

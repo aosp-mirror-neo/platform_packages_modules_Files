@@ -16,7 +16,6 @@
 
 package com.android.filesapp.services.local.fake
 
-import android.net.Uri
 import android.os.UserHandle
 import androidx.paging.PagingSource
 import com.android.filesapp.shared.Container

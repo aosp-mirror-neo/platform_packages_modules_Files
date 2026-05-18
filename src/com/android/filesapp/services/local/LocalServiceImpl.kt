@@ -19,8 +19,6 @@ package com.android.filesapp.services.local
 import android.os.UserHandle
 import android.util.Log
 import androidx.paging.PagingSource
-import androidx.paging.PagingSource.LoadParams
-import androidx.paging.PagingSource.LoadResult
 import androidx.paging.PagingState
 import com.android.filesapp.services.local.data.DataSource
 import com.android.filesapp.services.local.data.DataSourceProvider

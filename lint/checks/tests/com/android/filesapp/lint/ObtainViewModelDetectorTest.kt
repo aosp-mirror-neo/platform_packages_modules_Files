@@ -17,7 +17,6 @@
 package com.android.filesapp.lint
 
 import com.android.tools.lint.checks.infrastructure.LintDetectorTest
-import com.android.tools.lint.checks.infrastructure.TestFiles.kotlin
 import com.android.tools.lint.checks.infrastructure.TestLintTask
 import com.android.tools.lint.checks.infrastructure.TestMode
 import com.android.tools.lint.detector.api.Detector
@@ -109,7 +108,7 @@ class ObtainViewModelDetectorTest : LintDetectorTest() {
                 fun obtainViewModel() {
                     val vm = hiltViewModel()
                 }
-                """
+                """,
                     )
                     .indented(),
             )
