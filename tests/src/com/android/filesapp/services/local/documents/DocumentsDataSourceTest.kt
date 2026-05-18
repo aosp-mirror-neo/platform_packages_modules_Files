@@ -326,6 +326,16 @@ class DocumentsDataSourceTest {
             val rootsUri = DocumentsContract.buildRootsUri("org.example.c.documents")
             contentObservers[rootsUri]?.onChange(false)
             assertThat(receive()).isRootsList("B1*", "C1*")
+
+            // Update authority `b` to trigger a reload, but remove it from fakeRoots
+            // so that the query fails (returns null cursor) and emits LoadingResponse.Error.
+            updatePackages {
+                fakeRoots.remove(authId("b"))
+                it.authoritiesUpdated(listOf(authId("b")))
+            }
+
+            // Roots from `b` should be hidden/removed due to the error.
+            assertThat(receive()).isRootsList("C1*")
         }
 
     @Test

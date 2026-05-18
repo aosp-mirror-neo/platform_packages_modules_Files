@@ -39,13 +39,14 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
@@ -177,65 +178,67 @@ class DocumentsDataSource(
 
     /** Aggregates roots from all authorities for a single user. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observeRootsInternal(): Flow<List<DocumentsRoot>> {
-        var currentAuthoritySet = AuthoritySet()
-        var currentRoots = mutableMapOf<AuthorityId, StateFlow<List<DocumentsRoot>>>()
+    private fun observeRootsInternal(): Flow<List<DocumentsRoot>> = channelFlow {
+        val rootUpdates = Channel<Pair<AuthorityId, LoadingResponse<List<DocumentsRoot>>>>()
+
         // Observes the current set of the user's authorities and in response to changes, either
         // starts, stops, or restarts observation of changed authorities' roots.
-        return packageMonitor.observeDocumentsProviderAuthorities(userHandle).flatMapLatest {
-            newAuthoritySet ->
-            val authorityDiff = newAuthoritySet.diff(currentAuthoritySet)
-            currentAuthoritySet = newAuthoritySet
+        var currentAuthoritySet = AuthoritySet()
 
-            // 1) For each newly discovered authority, start observing its roots.
-            // 2) For each updated authority, reload and restart observation. Flows for unchanged
-            //    roots are untouched so we don't waste resources reloading everything in response
-            //    to changes in a single authority.
-            // 3) For each removed authority, remove the flow from the map.
-            val newRoots = currentRoots.toMutableMap()
-            for (authority in authorityDiff.added + authorityDiff.changed) {
-                // If updating and existing authority, keep previous roots, so there is no
-                // unnecessary removal/re-adding of roots.
-                val roots = newRoots[authority]?.value ?: emptyList()
-                newRoots[authority] =
-                    observeRootsForAuthority(authority.authorityName)
-                        .map { response ->
-                            when (response) {
-                                is LoadingResponse.Success -> response.data
-                                is LoadingResponse.Error -> {
-                                    // On a single-authority error we just hide it from the list.
-                                    val e = response.error
-                                    Log.e(
-                                        TAG,
-                                        "error loading roots for ${authority.authorityName}: $e",
-                                    )
-                                    emptyList()
-                                }
-                                // Keep existing roots while reloading.
-                                else -> roots
-                            }
+        val collectJob = launch {
+            val rootMonitorJobs = mutableMapOf<AuthorityId, Job>()
+            packageMonitor.observeDocumentsProviderAuthorities(userHandle).collect { newAuthoritySet
+                ->
+                val authorityDiff = newAuthoritySet.diff(currentAuthoritySet)
+                currentAuthoritySet = newAuthoritySet
+
+                // 1) For each newly discovered authority, start observing its roots.
+                // 2) For each updated authority, restart observation.
+                for (authority in authorityDiff.added + authorityDiff.changed) {
+                    rootMonitorJobs[authority]?.cancel()
+                    rootMonitorJobs[authority] = launch {
+                        observeRootsForAuthority(authority.authorityName).collect { response ->
+                            rootUpdates.send(Pair(authority, response))
                         }
-                        .stateIn(
-                            scope = serviceScope,
-                            started =
-                                SharingStarted.WhileSubscribed(
-                                    stopTimeoutMillis = OBSERVER_TIMEOUT
-                                ),
-                            // Keep existing roots while reloading.
-                            initialValue = roots,
-                        )
-                // TODO(b/505174337): Fix coroutine leak.
+                    }
+                }
+                // 3) For each removed authority, remove the flow from the map.
+                for (authority in authorityDiff.removed) {
+                    rootMonitorJobs.remove(authority)?.cancel()
+                    rootUpdates.send(Pair(authority, LoadingResponse.Success(emptyList())))
+                }
             }
-            for (authority in authorityDiff.removed) {
-                newRoots.remove(authority)
+        }
+
+        // Sequentially process updates to the current set of roots, to ensure that each list of
+        // roots is emitted in the same order as updates to it.
+        val combineJob = launch {
+            val currentRoots = mutableMapOf<AuthorityId, List<DocumentsRoot>>()
+            for ((authority, response) in rootUpdates) {
+                when (response) {
+                    is LoadingResponse.Success -> {
+                        if (response.data.isEmpty()) {
+                            currentRoots.remove(authority)
+                        } else {
+                            currentRoots[authority] = response.data
+                        }
+                    }
+                    is LoadingResponse.Error -> {
+                        // On a single-authority error we just hide it from the list.
+                        val e = response.error
+                        Log.e(TAG, "error loading roots for ${authority.authorityName}: $e")
+                        currentRoots.remove(authority)
+                    }
+                    is LoadingResponse.Loading -> {
+                        // Keep existing roots while reloading.
+                    }
+                }
+                send(currentRoots.values.flatten())
             }
-            currentRoots = newRoots
-            // Re-combine the latest roots list for the subscriber.
-            if (newRoots.isEmpty()) {
-                flow { emit(emptyList()) }
-            } else {
-                combine(newRoots.values) { arr -> arr.flatMap { it } }
-            }
+        }
+        awaitClose {
+            collectJob.cancel()
+            combineJob.cancel()
         }
     }
 
@@ -247,7 +250,6 @@ class DocumentsDataSource(
      */
     private fun observeRootsForAuthority(authority: String): FlowResult<List<DocumentsRoot>> =
         flow {
-            emit(LoadingResponse.Loading(null))
             emitAll(
                 loadRootsForAuthority(
                     userContext,
