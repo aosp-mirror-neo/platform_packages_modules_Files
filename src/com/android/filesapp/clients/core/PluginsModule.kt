@@ -21,8 +21,8 @@ import com.android.filesapp.clients.plugins.directory.DirectoryPlugin
 import com.android.filesapp.clients.plugins.recents.RecentsPlugin
 import com.android.filesapp.clients.plugins.roots.RootsPlugin
 import com.android.filesapp.clients.plugins.selectiontitle.SelectionTitlePlugin
-import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
-import com.android.filesapp.clients.shared.configuration.SessionType
+import com.android.filesapp.clients.shared.configuration.isManager
+import com.android.filesapp.clients.shared.configuration.isManagerOrPicker
 import com.android.filesapp.clients.shared.plugin.PluginSpec
 import dagger.Lazy
 import dagger.Module
@@ -56,7 +56,7 @@ object PluginsModule {
     @IntoSet
     @PluginRegistry
     fun provideDeletePluginSpec(lazyPlugin: Lazy<DeletePlugin>): PluginSpec =
-        PluginSpec(id = "delete_plugin", isEnabled = { it.managerOnly() }, lazyPlugin = lazyPlugin)
+        PluginSpec(id = "delete_plugin", isEnabled = { it.isManager }, lazyPlugin = lazyPlugin)
 
     /** Provides the [PluginSpec] for the [DirectoryPlugin]. */
     @Provides
@@ -65,7 +65,7 @@ object PluginsModule {
     fun provideDirectoryPluginSpec(lazyPlugin: Lazy<DirectoryPlugin>): PluginSpec =
         PluginSpec(
             id = "directory_plugin",
-            isEnabled = { it.managerAndPickerOnly() },
+            isEnabled = { it.isManagerOrPicker },
             lazyPlugin = lazyPlugin,
         )
 
@@ -76,7 +76,7 @@ object PluginsModule {
     fun provideRecentsPluginSpec(lazyPlugin: Lazy<RecentsPlugin>): PluginSpec =
         PluginSpec(
             id = "recents_plugin",
-            isEnabled = { it.managerAndPickerOnly() },
+            isEnabled = { it.isManagerOrPicker },
             lazyPlugin = lazyPlugin,
         )
 
@@ -87,7 +87,7 @@ object PluginsModule {
     fun provideRootsPluginSpec(lazyPlugin: Lazy<RootsPlugin>): PluginSpec =
         PluginSpec(
             id = "roots_plugin",
-            isEnabled = { it.managerAndPickerOnly() },
+            isEnabled = { it.isManagerOrPicker },
             lazyPlugin = lazyPlugin,
         )
 
@@ -98,32 +98,7 @@ object PluginsModule {
     fun provideSelectionTitlePluginSpec(lazyPlugin: Lazy<SelectionTitlePlugin>): PluginSpec =
         PluginSpec(
             id = "selection_title_plugin",
-            isEnabled = { it.managerAndPickerOnly() },
+            isEnabled = { it.isManagerOrPicker },
             lazyPlugin = lazyPlugin,
         )
 }
-
-// Domain-specific extensions that map raw SessionType states into high-level
-// feature capabilities. Centered here to ensure consistent enablement rules
-// across all feature plugins (e.g., standard management vs. picker flows).
-
-private fun RuntimeConfiguration.managerOnly(): Boolean = type == SessionType.Manager
-
-private fun RuntimeConfiguration.pickerOnly(): Boolean =
-    type in
-        setOf(
-            SessionType.OpenDocument,
-            SessionType.CreateDocument,
-            SessionType.GetContent,
-            SessionType.OpenDocumentTree,
-        )
-
-private fun RuntimeConfiguration.managerAndPickerOnly(): Boolean =
-    type in
-        setOf(
-            SessionType.Manager,
-            SessionType.OpenDocument,
-            SessionType.CreateDocument,
-            SessionType.GetContent,
-            SessionType.OpenDocumentTree,
-        )

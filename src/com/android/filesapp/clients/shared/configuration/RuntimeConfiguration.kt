@@ -81,6 +81,26 @@ data class RuntimeConfiguration(
     // space isolation in the picker.
 )
 
+private val PickerSessionTypes =
+    setOf(
+        SessionType.OpenDocument,
+        SessionType.CreateDocument,
+        SessionType.GetContent,
+        SessionType.OpenDocumentTree,
+    )
+
+/** Returns whether the application is currently operating in a picker mode. */
+val RuntimeConfiguration.isPicker: Boolean
+    get() = type in PickerSessionTypes
+
+/** Returns whether the application is currently operating in standard file management mode. */
+val RuntimeConfiguration.isManager: Boolean
+    get() = type == SessionType.Manager
+
+/** Returns whether the application is operating in either management or picker mode. */
+val RuntimeConfiguration.isManagerOrPicker: Boolean
+    get() = isManager || isPicker
+
 /** Global provider for accessing the session configuration within the Compose tree. */
 val LocalRuntimeConfiguration =
     staticCompositionLocalOf<RuntimeConfiguration> { error("No RuntimeConfiguration provided") }
