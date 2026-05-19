@@ -26,8 +26,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.ui.AdaptiveProperties
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalClock
-import com.android.filesapp.clients.shared.ui.LocalWindowSizeClass
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.SortDirection
@@ -49,6 +50,18 @@ class FilesListLayoutTest {
 
     private val fixedClock = Clock.fixed(Instant.EPOCH, ZoneId.of("UTC"))
 
+    private val mobileProperties =
+        AdaptiveProperties(
+            WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+            isDesktop = false,
+        )
+
+    private val expandedProperties =
+        AdaptiveProperties(
+            WindowSizeClass.calculateFromSize(DpSize(900.dp, 800.dp)),
+            isDesktop = false,
+        )
+
     private val testItems =
         listOf(
             createTestDirectory(
@@ -69,8 +82,7 @@ class FilesListLayoutTest {
     fun items_areDisplayed() {
         composeTestRule.setContent {
             CompositionLocalProvider(
-                LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalAdaptiveProperties provides mobileProperties,
                 LocalClock provides fixedClock,
             ) {
                 FilesListLayout(
@@ -91,8 +103,7 @@ class FilesListLayoutTest {
     fun expandedMode_displaysExtraColumns() {
         composeTestRule.setContent {
             CompositionLocalProvider(
-                LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(900.dp, 800.dp)),
+                LocalAdaptiveProperties provides expandedProperties,
                 LocalClock provides fixedClock,
             ) {
                 FilesListLayout(
@@ -115,8 +126,7 @@ class FilesListLayoutTest {
     fun compactMode_displaysOnlyNameColumn() {
         composeTestRule.setContent {
             CompositionLocalProvider(
-                LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalAdaptiveProperties provides mobileProperties,
                 LocalClock provides fixedClock,
             ) {
                 FilesListLayout(
@@ -138,8 +148,7 @@ class FilesListLayoutTest {
         var clickedColumn: Column? = null
         composeTestRule.setContent {
             CompositionLocalProvider(
-                LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalAdaptiveProperties provides mobileProperties,
                 LocalClock provides fixedClock,
             ) {
                 FilesListLayout(
@@ -160,8 +169,7 @@ class FilesListLayoutTest {
     fun headerNotClickable_whenCallbackNull() {
         composeTestRule.setContent {
             CompositionLocalProvider(
-                LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalAdaptiveProperties provides mobileProperties,
                 LocalClock provides fixedClock,
             ) {
                 FilesListLayout(
@@ -182,8 +190,7 @@ class FilesListLayoutTest {
         var clickedItem: Item? = null
         composeTestRule.setContent {
             CompositionLocalProvider(
-                LocalWindowSizeClass provides
-                    WindowSizeClass.calculateFromSize(DpSize(400.dp, 800.dp)),
+                LocalAdaptiveProperties provides mobileProperties,
                 LocalClock provides fixedClock,
             ) {
                 FilesListLayout(

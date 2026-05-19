@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.core.shell
 
-import android.app.Activity
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -33,12 +32,17 @@ import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
-import com.android.filesapp.clients.shared.ui.LocalWindowSizeClass
+import com.android.filesapp.clients.shared.ui.AdaptiveProperties
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
+import com.android.filesapp.clients.shared.ui.findActivity
 
-/** Configures [MaterialExpressiveTheme] and provides [LocalWindowSizeClass] to the Compose tree. */
+/**
+ * Configures [MaterialExpressiveTheme] and provides [LocalAdaptiveProperties] to the Compose tree.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun FilesTheme(
+    isDesktop: Boolean,
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
@@ -53,11 +57,13 @@ fun FilesTheme(
             darkTheme -> FilesDarkColorScheme
             else -> FilesLightColorScheme
         }
-    val windowSizeClass = calculateWindowSizeClass(context as Activity)
+    val windowSizeClass = calculateWindowSizeClass(context.findActivity())
+
+    val adaptiveProperties = AdaptiveProperties(windowSizeClass, isDesktop)
 
     MaterialExpressiveTheme(colorScheme = colorScheme, typography = Typography()) {
         CompositionLocalProvider(
-            LocalWindowSizeClass provides windowSizeClass,
+            LocalAdaptiveProperties provides adaptiveProperties,
             // Enable inset double-stroke focus rings
             LocalRippleThemeConfiguration provides
                 RippleDefaults.InsetFocusRingRippleThemeConfiguration,

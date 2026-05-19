@@ -23,7 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnLayout
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactLayout
-import com.android.filesapp.clients.shared.ui.LocalWindowSizeClass
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Item
 
@@ -39,7 +39,7 @@ fun rememberResponsiveFileListLayout(
     onActivate: (Item) -> Unit,
     onColumnHeaderClicked: (Column) -> Unit = {},
 ): Layout {
-    val windowSizeClass = LocalWindowSizeClass.current
+    val windowSizeClass = LocalAdaptiveProperties.current.windowSizeClass
     val currentOnActivate by rememberUpdatedState(onActivate)
     val currentOnColumnHeaderClicked by rememberUpdatedState(onColumnHeaderClicked)
 
