@@ -181,4 +181,35 @@ class NavigatorTest {
         // Verify we are back at Home
         assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
     }
+
+    @Test
+    fun navigator_updatesActiveRouteForDialogs() = runTest {
+        val testRoutes = setOf(Route.Home::class, TestDialogRoute::class)
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        lateinit var navController: NavHostController
+
+        composeTestRule.setContent {
+            navController = rememberNavController()
+
+            Navigator.bindNavigator(navController, navigator, testRoutes)
+
+            NavHost(navController = navController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                composable<TestDialogRoute> {}
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+        assertThat(navigator.activeRoute.value).isEqualTo(Route.Home)
+
+        // Navigate to a DialogRoute
+        composeTestRule.runOnUiThread { navigator.navigate(TestDialogRoute) }
+        composeTestRule.waitForIdle()
+
+        // Verify Navigator currentRoute RETAINS Home
+        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+        // Verify Navigator activeRoute UPDATES to TestDialogRoute
+        assertThat(navigator.activeRoute.value).isEqualTo(TestDialogRoute)
+    }
 }

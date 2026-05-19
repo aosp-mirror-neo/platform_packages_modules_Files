@@ -53,13 +53,22 @@ class Navigator @Inject constructor(@param:ActivityMain private val scope: Corou
     private val _currentRoute = MutableStateFlow<Route?>(null)
 
     /**
-     * A [StateFlow] representing the current route path.
+     * A [StateFlow] representing the current primary route path.
      *
-     * Using [StateFlow] instead of a cold [Flow] ensures that consumers always have access to the
-     * latest state immediately upon subscription, which is particularly useful for Compose's
-     * 'collectAsState' without needing to provide an explicit initial value.
+     * This flow filters out [DialogRoute]s to ensure that background UI slots remain stable while a
+     * dialog is being shown.
      */
     val currentRoute: StateFlow<Route?> = _currentRoute.asStateFlow()
+
+    private val _activeRoute = MutableStateFlow<Route?>(null)
+
+    /**
+     * A [StateFlow] representing the currently active route path, including [DialogRoute]s.
+     *
+     * Unlike [currentRoute], this flow updates even when a dialog is shown, allowing dialog-aware
+     * logic (like resolving dialog content) to function correctly.
+     */
+    val activeRoute: StateFlow<Route?> = _activeRoute.asStateFlow()
 
     private var navController: NavController? = null
     private var syncJob: Job? = null
@@ -75,24 +84,24 @@ class Navigator @Inject constructor(@param:ActivityMain private val scope: Corou
     ) {
         this.navController = navController
         syncJob?.cancel()
-        syncJob = coroutineScope.launch {
-            navController.currentBackStackEntryFlow.collect { entry ->
-                val nextRoute = Route.from(entry, routes)
-                // Dialogs are typically scrim overlays on top of the current route. If we were
-                // to update the currentRoute state when a dialog is shown, it would cause the
-                // background content (which is route-aware) to change or disappear.
-                //
-                // By filtering out dialog routes, we ensure the background slots remain on the
-                // previous route while the dialog is visible. This allows the backstack to stay
-                // intact (e.g., back swipe works) while the underlying UI stays consistent.
-                //
-                // TODO(b/505227488): Expose a flow that includes all routes including dialogs;
-                // currentRoute currently excludes them to keep background slots stable.
-                if (nextRoute !is DialogRoute) {
-                    _currentRoute.value = nextRoute
+        syncJob =
+            coroutineScope.launch {
+                navController.currentBackStackEntryFlow.collect { entry ->
+                    val nextRoute = Route.from(entry, routes)
+                    _activeRoute.value = nextRoute
+
+                    // Dialogs are typically scrim overlays on top of the current route. If we were
+                    // to update the currentRoute state when a dialog is shown, it would cause the
+                    // background content (which is route-aware) to change or disappear.
+                    //
+                    // By filtering out dialog routes, we ensure the background slots remain on the
+                    // previous route while the dialog is visible. This allows the backstack to stay
+                    // intact (e.g., back swipe works) while the underlying UI stays consistent.
+                    if (nextRoute !is DialogRoute) {
+                        _currentRoute.value = nextRoute
+                    }
                 }
             }
-        }
     }
 
     /** Unbinds the [NavController] to prevent memory leaks. */
