@@ -61,8 +61,8 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
     val startDestination = Route.Recents
 
     val clock = Clock.systemDefaultZone()
-    val currentRoute = navigator.currentRoute.collectAsStateWithLifecycle()
-    Log.d("FilesScreen", "currentRoute ${currentRoute.value}")
+    val primaryRoute = navigator.primaryRoute.collectAsStateWithLifecycle()
+    Log.d("FilesScreen", "primaryRoute ${primaryRoute.value}")
     CompositionLocalProvider(LocalNavigator provides navigator, LocalClock provides clock) {
         Skeleton(
             rootsList = { onRootClicked ->
@@ -70,7 +70,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                     pluginManager.generateContentForSlot(
                         MultiSlot.SidebarItems,
                         maxItems = Int.MAX_VALUE,
-                        currentRoute = currentRoute.value,
+                        primaryRoute = primaryRoute.value,
                     )
                 LazyColumn(
                     modifier =
@@ -90,7 +90,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                         pluginManager.contentForSlot(
                             SingleSlot.PrimaryTopBarSlot,
                             maxItems = 1,
-                            currentRoute = currentRoute.value,
+                            primaryRoute = primaryRoute.value,
                         )
                     },
                     navigationIcon = {
@@ -109,7 +109,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                             pluginManager.generateContentForSlot(
                                 MultiSlot.TopBarActionItemsSlot,
                                 maxItems = 3,
-                                currentRoute = currentRoute.value,
+                                primaryRoute = primaryRoute.value,
                             )
                         actions.forEach { it.content() }
                     },
@@ -137,7 +137,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                                 pluginManager.contentForSlot(
                                     SingleSlot.DialogContent,
                                     maxItems = 1,
-                                    currentRoute = it.toRoute(routeClass),
+                                    primaryRoute = it.toRoute(routeClass),
                                 )
                             }
                         } else {
@@ -145,7 +145,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                                 pluginManager.contentForSlot(
                                     SingleSlot.MainContent,
                                     maxItems = 1,
-                                    currentRoute = it.toRoute(routeClass),
+                                    primaryRoute = it.toRoute(routeClass),
                                 )
                             }
                         }
@@ -156,7 +156,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                 pluginManager.contentForSlot(
                     SingleSlot.BottomBar,
                     maxItems = 1,
-                    currentRoute = currentRoute.value,
+                    primaryRoute = primaryRoute.value,
                 )
             },
         )

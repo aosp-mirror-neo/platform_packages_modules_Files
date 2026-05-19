@@ -41,7 +41,7 @@ class NavigatorTest {
     @Test
     fun navigator_initialState_isNull() = runTest {
         val navigator = Navigator(CoroutineScope(Dispatchers.Main))
-        assertThat(navigator.currentRoute.value).isNull()
+        assertThat(navigator.primaryRoute.value).isNull()
     }
 
     @Test
@@ -64,7 +64,7 @@ class NavigatorTest {
         composeTestRule.waitForIdle()
 
         // Verify initial route is updated in Navigator
-        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
 
         // Navigate using Navigator
         val dirRoute = Route.Directory("auth", "root", 0)
@@ -73,7 +73,7 @@ class NavigatorTest {
 
         // Verify route updated in NavController and synced to Navigator
         assertThat(Route.from(navController.currentBackStackEntry, testRoutes)).isEqualTo(dirRoute)
-        assertThat(navigator.currentRoute.value).isEqualTo(dirRoute)
+        assertThat(navigator.primaryRoute.value).isEqualTo(dirRoute)
     }
 
     @Test
@@ -98,7 +98,7 @@ class NavigatorTest {
         }
 
         composeTestRule.waitForIdle()
-        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
 
         // Explicitly unbind by removing the navigator from composition
         isBound = false
@@ -161,7 +161,7 @@ class NavigatorTest {
         }
 
         composeTestRule.waitForIdle()
-        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
 
         // Navigate to a DialogRoute
         composeTestRule.runOnUiThread { navigator.navigate(DialogRoute.TestDialogRoute) }
@@ -171,15 +171,15 @@ class NavigatorTest {
         assertThat(Route.from(navController.currentBackStackEntry, testRoutes))
             .isEqualTo(DialogRoute.TestDialogRoute)
 
-        // Verify Navigator currentRoute RETAINS Home (DialogRoute was filtered)
-        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+        // Verify Navigator primaryRoute RETAINS Home (DialogRoute was filtered)
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
 
         // Pop the dialog
         composeTestRule.runOnUiThread { navigator.navigateUp() }
         composeTestRule.waitForIdle()
 
         // Verify we are back at Home
-        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
     }
 
     @Test
@@ -200,15 +200,15 @@ class NavigatorTest {
         }
 
         composeTestRule.waitForIdle()
-        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
         assertThat(navigator.activeRoute.value).isEqualTo(Route.Home)
 
         // Navigate to a DialogRoute
         composeTestRule.runOnUiThread { navigator.navigate(DialogRoute.TestDialogRoute) }
         composeTestRule.waitForIdle()
 
-        // Verify Navigator currentRoute RETAINS Home
-        assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
+        // Verify Navigator primaryRoute RETAINS Home
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
         // Verify Navigator activeRoute UPDATES to DialogRoute.TestDialogRoute
         assertThat(navigator.activeRoute.value).isEqualTo(DialogRoute.TestDialogRoute)
     }

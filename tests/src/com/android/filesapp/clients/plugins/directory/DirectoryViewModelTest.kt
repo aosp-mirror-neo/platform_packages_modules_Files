@@ -47,12 +47,12 @@ class DirectoryViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val navigator = mock<Navigator>()
     private val localServiceConnector = mock<LocalServiceConnector>()
-    private val currentRoute = MutableStateFlow<Route?>(null)
+    private val primaryRoute = MutableStateFlow<Route?>(null)
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        whenever(navigator.currentRoute).doReturn(currentRoute)
+        whenever(navigator.primaryRoute).doReturn(primaryRoute)
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(null))
     }
 

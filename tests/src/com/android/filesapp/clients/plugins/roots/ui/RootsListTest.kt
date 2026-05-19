@@ -60,7 +60,7 @@ class RootsListTest {
 
     @Before
     fun setup() {
-        whenever(navigator.currentRoute).doReturn(MutableStateFlow(null))
+        whenever(navigator.primaryRoute).doReturn(MutableStateFlow(null))
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(localService))
         whenever(localService.observeRoots(any())).doReturn(rootsFlow)
 

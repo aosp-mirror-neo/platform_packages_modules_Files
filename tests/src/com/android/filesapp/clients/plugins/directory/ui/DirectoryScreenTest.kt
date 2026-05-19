@@ -106,7 +106,7 @@ class DirectoryScreenTest {
 
         val mockSelectionState = MutableStateFlow(SelectionState<Item>())
         whenever(selection.state).thenReturn(mockSelectionState)
-        whenever(navigator.currentRoute)
+        whenever(navigator.primaryRoute)
             .doReturn(MutableStateFlow<Route?>(Route.Directory("in_memory_fs", "Home", 0)))
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(fakeLocalService))
         whenever(selection.isSelected(any())).thenReturn(false)

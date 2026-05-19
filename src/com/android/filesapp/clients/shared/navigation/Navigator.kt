@@ -29,8 +29,11 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** A [CompositionLocal] used to provide the [Navigator] throughout the Compose tree. */
@@ -50,25 +53,39 @@ val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No Navigator p
 @ActivityRetainedScoped
 class Navigator @Inject constructor(@param:ActivityMain private val scope: CoroutineScope) {
 
-    private val _currentRoute = MutableStateFlow<Route?>(null)
-
-    /**
-     * A [StateFlow] representing the current primary route path.
-     *
-     * This flow filters out [DialogRoute]s to ensure that background UI slots remain stable while a
-     * dialog is being shown.
-     */
-    val currentRoute: StateFlow<Route?> = _currentRoute.asStateFlow()
-
     private val _activeRoute = MutableStateFlow<Route?>(null)
 
     /**
-     * A [StateFlow] representing the currently active route path, including [DialogRoute]s.
+     * A [StateFlow] representing the currently active route, which is the "topmost" destination on
+     * the navigation backstack.
      *
-     * Unlike [currentRoute], this flow updates even when a dialog is shown, allowing dialog-aware
-     * logic (like resolving dialog content) to function correctly.
+     * Unlike [primaryRoute], this flow updates whenever any route is navigated to, including
+     * [DialogRoute]s. Logic that needs to react to the presence of a dialog (e.g., resolving dialog
+     * content or tracking exact user focus) should observe this flow.
      */
     val activeRoute: StateFlow<Route?> = _activeRoute.asStateFlow()
+
+    /**
+     * A [StateFlow] representing the current "primary" content route (e.g., Home, Recents, or a
+     * specific Directory).
+     *
+     * This route remains stable even when a [DialogRoute] is active. UI components that represent
+     * the main application state or background content should observe this flow to avoid
+     * unnecessary re-compositions or state resets when dialogs are shown or dismissed.
+     *
+     * Dialogs are typically scrim overlays on top of the primary route content. If we were to
+     * update the primaryRoute state when a dialog is shown, it would cause the background content
+     * (which is route-aware) to change or disappear. By filtering out dialog routes, we ensure the
+     * background slots remain on the previous primary route while the dialog is visible.
+     */
+    val primaryRoute: StateFlow<Route?> =
+        _activeRoute
+            .filter { it !is DialogRoute }
+            .stateIn(
+                scope = scope,
+                started = SharingStarted.Eagerly,
+                initialValue = _activeRoute.value,
+            )
 
     private var navController: NavController? = null
     private var syncJob: Job? = null
@@ -87,19 +104,7 @@ class Navigator @Inject constructor(@param:ActivityMain private val scope: Corou
         syncJob =
             coroutineScope.launch {
                 navController.currentBackStackEntryFlow.collect { entry ->
-                    val nextRoute = Route.from(entry, routes)
-                    _activeRoute.value = nextRoute
-
-                    // Dialogs are typically scrim overlays on top of the current route. If we were
-                    // to update the currentRoute state when a dialog is shown, it would cause the
-                    // background content (which is route-aware) to change or disappear.
-                    //
-                    // By filtering out dialog routes, we ensure the background slots remain on the
-                    // previous route while the dialog is visible. This allows the backstack to stay
-                    // intact (e.g., back swipe works) while the underlying UI stays consistent.
-                    if (nextRoute !is DialogRoute) {
-                        _currentRoute.value = nextRoute
-                    }
+                    _activeRoute.value = Route.from(entry, routes)
                 }
             }
     }

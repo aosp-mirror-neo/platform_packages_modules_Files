@@ -73,7 +73,7 @@ class UserSwitchViewModelTest {
                 allProfiles = listOf(personalProfile, workProfile),
             )
         )
-    private val currentRoute = MutableStateFlow<Route?>(null)
+    private val primaryRoute = MutableStateFlow<Route?>(null)
     private val activeRoute = MutableStateFlow<Route?>(null)
 
     private lateinit var viewModel: UserSwitchViewModel
@@ -82,7 +82,7 @@ class UserSwitchViewModelTest {
     fun setup() {
         Dispatchers.setMain(StandardTestDispatcher())
         whenever(userMonitor.state).thenReturn(userState)
-        whenever(navigator.currentRoute).thenReturn(currentRoute)
+        whenever(navigator.primaryRoute).thenReturn(primaryRoute)
         whenever(navigator.activeRoute).thenReturn(activeRoute)
         viewModel = UserSwitchViewModel(userMonitor, navigator, context)
     }

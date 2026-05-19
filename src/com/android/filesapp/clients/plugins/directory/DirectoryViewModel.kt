@@ -75,7 +75,7 @@ constructor(
 ) : ViewModel() {
 
     private val route: Flow<Route.Directory?> =
-        navigator.currentRoute.map { it as? Route.Directory }.distinctUntilChanged()
+        navigator.primaryRoute.map { it as? Route.Directory }.distinctUntilChanged()
 
     private val _sortColumn = MutableStateFlow(Column.NAME)
     private val _sortDirection = MutableStateFlow(SortDirection.ASCENDING)

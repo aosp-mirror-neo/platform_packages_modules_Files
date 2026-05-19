@@ -60,9 +60,9 @@ fun SidebarItem(@StringRes labelStringResId: Int, icon: ImageVector, route: Rout
 @Composable
 fun SidebarItem(labelText: String, icon: ImageVector, route: Route, modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
-    val currentRoute by navigator.currentRoute.collectAsState()
+    val primaryRoute by navigator.primaryRoute.collectAsState()
 
-    val isSelected = route.matchesSelectedRoute(currentRoute)
+    val isSelected = route.matchesSelectedRoute(primaryRoute)
 
     NavigationDrawerItem(
         label = { Text(labelText) },

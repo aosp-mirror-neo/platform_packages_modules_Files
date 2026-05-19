@@ -48,7 +48,7 @@ class SidebarItemTest {
     @get:Rule val composeTestRule = createComposeRule()
 
     private val navigator = mock<Navigator>()
-    private val currentRouteFlow = MutableStateFlow<Route?>(null)
+    private val primaryRouteFlow = MutableStateFlow<Route?>(null)
 
     private val testLabelRes = R.string.home_root
     private val testRoute = Route.Home
@@ -56,10 +56,10 @@ class SidebarItemTest {
 
     @Before
     fun setup() {
-        // We mock the currentRoute flow to allow tests to simulate navigation state changes
+        // We mock the primaryRoute flow to allow tests to simulate navigation state changes
         // and verify that the SidebarItem responds correctly (e.g., by becoming selected).
         // SidebarItem collects this flow to determine if its assigned route is currently active.
-        whenever(navigator.currentRoute).thenReturn(currentRouteFlow)
+        whenever(navigator.primaryRoute).thenReturn(primaryRouteFlow)
     }
 
     @Test
@@ -97,7 +97,7 @@ class SidebarItemTest {
             SidebarItem(labelStringResId = testLabelRes, icon = testIcon, route = testRoute)
         }
 
-        currentRouteFlow.value = testRoute
+        primaryRouteFlow.value = testRoute
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithStringResId(testLabelRes).assertIsSelected()

@@ -96,7 +96,7 @@ interface SlotRenderer {
      * many plugins return content for a slot, the priority and max items feature will be used to
      * determine which content to return and in what order to render.
      */
-    @Composable fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: Route? = null)
+    @Composable fun contentForSlot(slot: SingleSlot, maxItems: Int, primaryRoute: Route? = null)
 
     /**
      * Retrieves all the plugins that support a given [MultiSlot] and returns a list of composables
@@ -108,6 +108,6 @@ interface SlotRenderer {
     fun generateContentForSlot(
         slot: MultiSlot,
         maxItems: Int,
-        currentRoute: Route? = null,
+        primaryRoute: Route? = null,
     ): List<PluginContent>
 }

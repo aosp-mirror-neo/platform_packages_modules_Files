@@ -77,17 +77,17 @@ constructor(
     }
 
     @Composable
-    override fun contentForSlot(slot: SingleSlot, maxItems: Int, currentRoute: Route?) {
+    override fun contentForSlot(slot: SingleSlot, maxItems: Int, primaryRoute: Route?) {
         val registrations = singleSlotRegistry[slot] ?: return
 
         // Use derivedStateOf to ensure we only notify Compose if the FINAL sorted list actually
         // changes. This prevents the slot from flickering during route changes if the visible
         // plugins remain the same.
         val visibleItems by
-            remember(registrations, currentRoute, maxItems) {
+            remember(registrations, primaryRoute, maxItems) {
                 derivedStateOf {
                     registrations
-                        .filter { isRouteSupported(it.supportedRoutes, currentRoute) }
+                        .filter { isRouteSupported(it.supportedRoutes, primaryRoute) }
                         .mapNotNull { it.content() }
                         .sortedWith(compareBy<PluginContent> { it.priority }.thenBy { it.id })
                         .take(maxItems)
@@ -105,10 +105,10 @@ constructor(
     override fun generateContentForSlot(
         slot: MultiSlot,
         maxItems: Int,
-        currentRoute: Route?,
+        primaryRoute: Route?,
     ): List<PluginContent> {
         val registrations =
-            multiSlotRegistry[slot]?.filter { isRouteSupported(it.supportedRoutes, currentRoute) }
+            multiSlotRegistry[slot]?.filter { isRouteSupported(it.supportedRoutes, primaryRoute) }
                 ?: return emptyList()
 
         val combinedFlow =
@@ -142,9 +142,9 @@ constructor(
      */
     private fun isRouteSupported(
         supportedRoutes: Set<KClass<out Route>>?,
-        currentRoute: Route?,
+        primaryRoute: Route?,
     ): Boolean {
         return supportedRoutes == null ||
-            (currentRoute != null && supportedRoutes.contains(currentRoute::class))
+            (primaryRoute != null && supportedRoutes.contains(primaryRoute::class))
     }
 }

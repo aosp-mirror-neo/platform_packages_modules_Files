@@ -63,7 +63,7 @@ class DirectoryBreadcrumbTest {
         val docsProvider = InMemoryDocumentsProvider(emptyList())
         val fakeLocalService = FakeLocalService(fileSystem, docsProvider, simulatedLatencyMs = 0L)
 
-        whenever(navigator.currentRoute)
+        whenever(navigator.primaryRoute)
             .doReturn(MutableStateFlow<Route?>(Route.Directory("in_memory_fs", "Home", 0)))
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(fakeLocalService))
 

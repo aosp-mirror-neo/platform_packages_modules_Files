@@ -221,13 +221,13 @@ class PluginManagerTest {
         val pluginManager =
             PluginManager(setOf(pluginHomeOnly.toSpec(), pluginUniversal.toSpec()), testSession)
 
-        var currentRoute: Route? by mutableStateOf(Route.Home)
+        var primaryRoute: Route? by mutableStateOf(Route.Home)
 
         composeTestRule.setContent {
             pluginManager.contentForSlot(
                 SingleSlot.PrimaryTopBarSlot,
                 maxItems = 1,
-                currentRoute = currentRoute,
+                primaryRoute = primaryRoute,
             )
         }
 
@@ -236,7 +236,7 @@ class PluginManagerTest {
         composeTestRule.onNodeWithText("Home Content").assertExists()
         composeTestRule.onNodeWithText("Universal Content").assertDoesNotExist()
 
-        composeTestRule.runOnUiThread { currentRoute = Route.Directory("auth", "root", 0) }
+        composeTestRule.runOnUiThread { primaryRoute = Route.Directory("auth", "root", 0) }
 
         // Now we're on the "directory" route, the home content is not registered to show, therefore
         // the universal content should win here.
@@ -271,7 +271,7 @@ class PluginManagerTest {
 
         val pluginManager = PluginManager(setOf(pluginHomeOnly.toSpec()), testSession)
 
-        var currentRoute: Route? by mutableStateOf(Route.Home)
+        var primaryRoute: Route? by mutableStateOf(Route.Home)
         var items: List<PluginContent> = emptyList()
 
         // On "home" route
@@ -280,14 +280,14 @@ class PluginManagerTest {
                 pluginManager.generateContentForSlot(
                     MultiSlot.SidebarItems,
                     maxItems = Int.MAX_VALUE,
-                    currentRoute = currentRoute,
+                    primaryRoute = primaryRoute,
                 )
         }
         composeTestRule.waitForIdle()
         assertThat(items).hasSize(1)
 
         // Navigate to "other" route
-        composeTestRule.runOnUiThread { currentRoute = Route.Recents }
+        composeTestRule.runOnUiThread { primaryRoute = Route.Recents }
         composeTestRule.waitForIdle()
         assertThat(items).isEmpty()
     }
@@ -319,10 +319,10 @@ class PluginManagerTest {
             }
 
         val pluginManager = PluginManager(setOf(stablePlugin.toSpec()), testSession)
-        var currentRoute: Route? by mutableStateOf(Route.Home)
+        var primaryRoute: Route? by mutableStateOf(Route.Home)
 
         composeTestRule.setContent {
-            pluginManager.contentForSlot(SingleSlot.PrimaryTopBarSlot, 1, currentRoute)
+            pluginManager.contentForSlot(SingleSlot.PrimaryTopBarSlot, 1, primaryRoute)
         }
 
         // Initial composition.
@@ -333,7 +333,7 @@ class PluginManagerTest {
         // the content to recompose as the original plugin is still visible. NOTE: recomposition is
         // not blocked here, it's just an optimization to avoid things like the sidebar from
         // recomposing when the route changes iff there's no reason (e.g. intra route navigation)
-        composeTestRule.runOnUiThread { currentRoute = Route.Recents }
+        composeTestRule.runOnUiThread { primaryRoute = Route.Recents }
         composeTestRule.waitForIdle()
 
         // Assert that the content block did not need to re-run (stable).
