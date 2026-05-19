@@ -171,6 +171,15 @@ android_library {
     ],
 }
 
+android_library {
+    name: "FilesAppPluginUserSwitch",
+    defaults: ["filesapp_defaults"],
+    srcs: ["src/com/android/filesapp/clients/plugins/userswitch/**/*.kt"],
+    static_libs: [
+        "FilesAppClientShared",
+    ],
+}
+
 // FilesAppCore serves as the restricted central library for the application's
 // logic. Plugins should be strictly prohibited from depending on this module
 // to ensure a clean hierarchy and prevent circular dependency chains.
@@ -192,6 +201,7 @@ android_library {
         "FilesAppPluginRecents",
         "FilesAppPluginRoots",
         "FilesAppPluginSelectionTitle",
+        "FilesAppPluginUserSwitch",
         // go/keep-sorted end
     ],
     manifest: "AndroidManifest.xml",

@@ -82,4 +82,12 @@
 
   <string name="profile_label_personal">Personal</string>
   <string name="profile_label_work">Work</string>
+  <string name="active_profile_label"><xliff:g id="label" example="Personal">%1$s</xliff:g> (Active)</string>
+  <string name="user_profile_switcher_content_description">Switch User Profile</string>
+
+  <!-- Profile unavailable dialog strings -->
+  <string name="user_profile_unavailable_dialog_title"><xliff:g id="profile_name" example="Personal">%1$s</xliff:g> apps are paused</string>
+  <string name="user_profile_unavailable_dialog_message">To open <xliff:g id="profile_name" example="Personal">%1$s</xliff:g> files turn on your <xliff:g id="profile_name" example="Personal">%1$s</xliff:g> apps, then try again</string>
+  <string name="user_profile_access_blocked_dialog_title">Access blocked by your IT admin</string>
+  <string name="user_profile_contact_admin_dialog_message">Contact them if you have any questions</string>
 </resources>
