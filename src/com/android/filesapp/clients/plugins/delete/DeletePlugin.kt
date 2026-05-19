@@ -19,7 +19,7 @@ package com.android.filesapp.clients.plugins.delete
 import androidx.compose.runtime.Composable
 import com.android.filesapp.clients.plugins.delete.ui.DeleteActionButton
 import com.android.filesapp.clients.plugins.delete.ui.DeleteConfirmationDialog
-import com.android.filesapp.clients.shared.navigation.Delete
+import com.android.filesapp.clients.shared.navigation.DialogRoute.Delete
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration

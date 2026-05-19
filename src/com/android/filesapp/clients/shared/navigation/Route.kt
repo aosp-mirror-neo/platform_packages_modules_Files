@@ -93,14 +93,16 @@ sealed interface Route {
  * When a [DialogRoute] is registered by a plugin, the [FilesScreen] will register it using the
  * `dialog` DSL in the [NavHost], and render content from the [SingleSlot.DialogContent] slot.
  */
-@Serializable sealed interface DialogRoute : Route
+@Serializable
+sealed interface DialogRoute : Route {
 
-@Serializable data object Delete : DialogRoute
+    @Serializable data object Delete : DialogRoute
 
-@Serializable data class ProfileUnavailable(val userId: Int) : DialogRoute
+    @Serializable data class ProfileUnavailable(val userId: Int) : DialogRoute
 
-/**
- * A [DialogRoute] used for testing navigation logic. Defined here to satisfy the sealed interface
- * constraint whilst keeping the navigation graph isolated.
- */
-@VisibleForTesting @Serializable data object TestDialogRoute : DialogRoute
+    /**
+     * A [DialogRoute] used for testing navigation logic. Defined here to satisfy the sealed
+     * interface constraint whilst keeping the navigation graph isolated.
+     */
+    @VisibleForTesting @Serializable data object TestDialogRoute : DialogRoute
+}

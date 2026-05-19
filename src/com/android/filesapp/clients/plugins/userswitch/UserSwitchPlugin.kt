@@ -18,7 +18,7 @@ package com.android.filesapp.clients.plugins.userswitch
 
 import com.android.filesapp.clients.plugins.userswitch.ui.ProfileUnavailableDialogSlot
 import com.android.filesapp.clients.plugins.userswitch.ui.UserSwitchActionButton
-import com.android.filesapp.clients.shared.navigation.ProfileUnavailable
+import com.android.filesapp.clients.shared.navigation.DialogRoute.ProfileUnavailable
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.clients.shared.plugin.Order
