@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
-import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -29,7 +28,6 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,12 +36,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
-import com.android.filesapp.clients.shared.glide.MimeType
+import com.android.filesapp.shared.MimeType
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideSubcomposition
 import com.bumptech.glide.integration.compose.RequestState
 import com.bumptech.glide.load.engine.DiskCacheStrategy
-import java.util.Locale
 
 /**
  * Thumbnail renders a visual representation of an item, either a MIME type icon or a generic
@@ -52,7 +49,7 @@ import java.util.Locale
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun Thumbnail(
-    mimeType: String?,
+    mimeType: MimeType,
     selectionState: RowSelectionState = RowSelectionState.None,
     modifier: Modifier = Modifier,
 ) {
@@ -77,19 +74,17 @@ fun Thumbnail(
             return@Box
         }
 
-        val normalizedMimeType = remember(mimeType) { mimeType?.lowercase(Locale.ROOT) }
-        val isDirectory = normalizedMimeType == MIME_TYPE_DIR
-
-        if (normalizedMimeType.isNullOrBlank() || isDirectory) {
-            val fallbackIcon = if (isDirectory) Icons.Filled.Folder else Icons.Filled.Description
+        if (mimeType is MimeType.File.Unknown || mimeType is MimeType.Dir) {
+            val fallbackIcon =
+                if (mimeType is MimeType.Dir) Icons.Filled.Folder else Icons.Filled.Description
             val iconTint =
-                if (isDirectory) MaterialTheme.colorScheme.primary
+                if (mimeType is MimeType.Dir) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.outline
 
             FallbackIcon(imageVector = fallbackIcon, tint = iconTint)
         } else {
             GlideSubcomposition(
-                model = MimeType(normalizedMimeType),
+                model = mimeType,
                 modifier = Modifier.size(24.dp).testTag("thumbnail_image"),
                 requestBuilderTransform = {
                     // MIME icons are resolved from the local system registry. Since they are small

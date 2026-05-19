@@ -18,7 +18,6 @@ package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
 import android.content.Context
 import android.content.res.Configuration
-import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
@@ -28,6 +27,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.ui.LocalClock
+import com.android.filesapp.shared.MimeType
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
 import java.time.Instant
@@ -63,21 +63,21 @@ class ItemFormattersTest {
     @Test
     fun formatType_directory_returnsFolderType() {
         var result = ""
-        setContentWithLocale { result = formatType(MIME_TYPE_DIR) }
+        setContentWithLocale { result = formatType(MimeType.Dir) }
         assertThat(result).isEqualTo(context.getString(R.string.folder_type))
     }
 
     @Test
     fun formatType_standardType_returnsExtension() {
         var result = ""
-        setContentWithLocale { result = formatType("text/plain") }
+        setContentWithLocale { result = formatType(MimeType.File.Type("text", "plain")) }
         assertThat(result).isEqualTo("txt")
     }
 
     @Test
     fun formatType_nullType_returnsEmptyString() {
         var result = ""
-        setContentWithLocale { result = formatType(null) }
+        setContentWithLocale { result = formatType(MimeType.File.Unknown) }
         assertThat(result).isEmpty()
     }
 

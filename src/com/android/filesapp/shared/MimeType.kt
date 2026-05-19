@@ -1,0 +1,62 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.filesapp.shared
+
+import android.provider.DocumentsContract
+import java.util.Locale
+
+/** A strong type representing a MIME type. */
+sealed class MimeType {
+    object Dir : MimeType() {
+        val value: String = DocumentsContract.Document.MIME_TYPE_DIR
+
+        override fun toString() = "MIME($value)"
+
+        override fun hashCode(): Int = 1
+    }
+
+    sealed class File : MimeType() {
+        data class Type(val major: String, val minor: String) : File() {
+            override fun toString() = "MIME($value)"
+
+            val value: String
+                get() = "$major/$minor"
+        }
+
+        object Unknown : File() {
+            override fun toString() = "MIME(unknown)"
+
+            override fun hashCode(): Int = 0
+        }
+
+        companion object {
+            operator fun invoke(value: String?): File {
+                if (value.isNullOrBlank()) return Unknown
+                val parts = value.lowercase(Locale.ROOT).split("/", limit = 2)
+                if (parts.size != 2 || parts[0].isBlank() || parts[1].isBlank()) return Unknown
+                return Type(parts[0], parts[1])
+            }
+        }
+    }
+
+    companion object {
+        operator fun invoke(value: String?): MimeType {
+            if (value == DocumentsContract.Document.MIME_TYPE_DIR) return Dir
+            return File(value)
+        }
+    }
+}

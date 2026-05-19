@@ -40,6 +40,7 @@ import com.android.filesapp.clients.shared.selection.SelectionImpl
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
@@ -61,7 +62,7 @@ class AdaptableFileListTest {
         createTestFile(
             id = "1",
             displayName = "test_file.txt",
-            mimeType = "text/plain",
+            mimeType = MimeType.File.Type("text", "plain"),
             size = 1024L,
             lastModifiedMs = 123456789L,
         )

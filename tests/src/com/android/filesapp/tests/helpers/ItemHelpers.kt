@@ -21,6 +21,7 @@ import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Root
 
@@ -41,7 +42,7 @@ fun createTestFile(
     lastModifiedMs: Long = 0L,
     capabilities: ItemCapabilities = ItemCapabilities(),
     parent: Container = DEFAULT_TEST_ROOT,
-    mimeType: String? = "text/plain",
+    mimeType: MimeType.File = MimeType.File.Type("text", "plain"),
     size: Long = 1024L,
     source: String = "test",
     userId: Int = 0,

@@ -33,6 +33,7 @@ import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Correspondence.from
@@ -378,7 +379,7 @@ class DocumentsDataSourceTest {
             assertThat(item).isInstanceOf(File::class.java)
             assertThat(item.displayName).isEqualTo("Document 1")
             assertThat(item.id).isEqualTo(itemId)
-            assertThat((item as File).mimeType).isEqualTo("text/plain")
+            assertThat((item as File).mimeType).isEqualTo(MimeType.File.Type("text", "plain"))
         }
 
     @Test
@@ -391,13 +392,7 @@ class DocumentsDataSourceTest {
             val itemId = ItemId(DocumentsDataSource.SOURCE_NAME, uri.toString(), 0)
 
             fakeDocuments[uri] =
-                listOf(
-                    FakeDocument(
-                        docId,
-                        "Directory 1",
-                        mimeType = DocumentsContract.Document.MIME_TYPE_DIR,
-                    )
-                )
+                listOf(FakeDocument(docId, "Directory 1", mimeType = MimeType.Dir.value))
 
             val item =
                 dataSource
@@ -457,11 +452,7 @@ class DocumentsDataSourceTest {
             fakeDocuments[childrenUri] =
                 listOf(
                     FakeDocument("file1", "File 1"),
-                    FakeDocument(
-                        "dir2",
-                        "Directory 2",
-                        mimeType = DocumentsContract.Document.MIME_TYPE_DIR,
-                    ),
+                    FakeDocument("dir2", "Directory 2", mimeType = MimeType.Dir.value),
                 )
 
             fakeDocuments[dir2ChildrenUri] = listOf(FakeDocument("file3", "File 3"))

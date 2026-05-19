@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
-import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import android.text.format.Formatter
 import android.webkit.MimeTypeMap
 import androidx.compose.runtime.Composable
@@ -25,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.ui.LocalClock
+import com.android.filesapp.shared.MimeType
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -39,11 +39,12 @@ fun formatSize(sizeBytes: Long?): String {
 }
 
 @Composable
-fun formatType(mimeType: String?): String {
+fun formatType(mimeType: MimeType): String {
     return when (mimeType) {
-        MIME_TYPE_DIR -> stringResource(R.string.folder_type)
-        null -> ""
-        else -> MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: ""
+        is MimeType.Dir -> stringResource(R.string.folder_type)
+        is MimeType.File.Unknown -> ""
+        is MimeType.File.Type ->
+            MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType.value) ?: ""
     }
 }
 

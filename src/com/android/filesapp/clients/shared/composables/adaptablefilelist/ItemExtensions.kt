@@ -16,10 +16,10 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
-import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.MimeType
 
 /**
  * The display mime type for the [Item].
@@ -27,12 +27,12 @@ import com.android.filesapp.shared.Item
  * This maps the [Item] to its specific implementation ([File] or [Directory]) to resolve the mime
  * type for UI display purposes.
  */
-val Item.displayMimeType: String?
+val Item.displayMimeType: MimeType
     get() =
         when (this) {
             is File -> mimeType
-            is Directory -> MIME_TYPE_DIR
-            else -> null
+            is Directory -> MimeType.Dir
+            else -> MimeType.File.Unknown
         }
 
 /**

@@ -25,6 +25,7 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Queryable
 
@@ -51,7 +52,7 @@ class EndlessPagingSource(
                         ),
                     displayName = "Endless File $fileNumber.txt",
                     lastModifiedMs = System.currentTimeMillis(),
-                    mimeType = "text/plain",
+                    mimeType = MimeType.File.Type("text", "plain"),
                     size = 1024L,
                     capabilities = ItemCapabilities(parentQueryable = { parent }),
                 )
@@ -88,36 +89,37 @@ class StaticPagingSource(
         val itemsToTake = minOf(loadSize, children.size - startOffset)
         val pagedConfigs = children.subList(startOffset, startOffset + itemsToTake)
 
-        val items = pagedConfigs.map { config ->
-            val itemId =
-                ItemId(
-                    sourceId,
-                    "${parent.id.internalId}/${config.name}".trim('/'),
-                    userHandle.identifier,
-                )
-            when (config) {
-                is FakeFileConfig ->
-                    File(
-                        id = itemId,
-                        displayName = config.name,
-                        lastModifiedMs = System.currentTimeMillis(),
-                        mimeType = config.mimeType,
-                        size = config.bytes,
-                        capabilities = ItemCapabilities(parentQueryable = { parent }),
+        val items =
+            pagedConfigs.map { config ->
+                val itemId =
+                    ItemId(
+                        sourceId,
+                        "${parent.id.internalId}/${config.name}".trim('/'),
+                        userHandle.identifier,
                     )
-                else ->
-                    Directory(
-                        id = itemId,
-                        displayName = config.name,
-                        lastModifiedMs = System.currentTimeMillis(),
-                        capabilities =
-                            ItemCapabilities(
-                                queryable = queryableFactory(config, itemId),
-                                parentQueryable = { parent },
-                            ),
-                    )
+                when (config) {
+                    is FakeFileConfig ->
+                        File(
+                            id = itemId,
+                            displayName = config.name,
+                            lastModifiedMs = System.currentTimeMillis(),
+                            mimeType = config.mimeType,
+                            size = config.bytes,
+                            capabilities = ItemCapabilities(parentQueryable = { parent }),
+                        )
+                    else ->
+                        Directory(
+                            id = itemId,
+                            displayName = config.name,
+                            lastModifiedMs = System.currentTimeMillis(),
+                            capabilities =
+                                ItemCapabilities(
+                                    queryable = queryableFactory(config, itemId),
+                                    parentQueryable = { parent },
+                                ),
+                        )
+                }
             }
-        }
 
         return LoadResult.Page(
             data = items,
@@ -160,7 +162,7 @@ class SizedPagingSource(
                         ),
                     displayName = "Generated File $fileNumber.txt",
                     lastModifiedMs = System.currentTimeMillis(),
-                    mimeType = "text/plain",
+                    mimeType = MimeType.File.Type("text", "plain"),
                     size = 512L,
                     capabilities = ItemCapabilities(parentQueryable = ParentQueryable { parent }),
                 )

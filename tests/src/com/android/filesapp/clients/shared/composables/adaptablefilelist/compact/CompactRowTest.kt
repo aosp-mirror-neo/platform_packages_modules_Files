@@ -40,6 +40,7 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.ParentQueryable
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
@@ -67,7 +68,7 @@ class CompactRowTest {
             displayName = "test_file.txt",
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
-            mimeType = "text/plain",
+            mimeType = MimeType.File.Type("text", "plain"),
             capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
         )
 

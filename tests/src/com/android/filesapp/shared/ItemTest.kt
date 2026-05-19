@@ -67,7 +67,7 @@ class ItemTest {
             createTestFile(
                 id = "1",
                 displayName = "test.pdf",
-                mimeType = "application/pdf",
+                mimeType = MimeType.File.Type("application", "pdf"),
                 size = 1024 * 1024,
                 lastModifiedMs = fixedNow.epochMillis,
             )

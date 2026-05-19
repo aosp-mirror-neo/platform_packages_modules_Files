@@ -24,6 +24,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
 import androidx.core.database.getLongOrNull
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import java.io.IOException
@@ -159,7 +160,7 @@ fun loadDocuments(
             displayName = cursor.getString(index.displayName),
             size = index.size?.let { cursor.getLong(it) },
             lastModifiedMs = index.lastModifiedMs?.let { cursor.getLong(it) },
-            mimeType = index.mimeType?.let { cursor.getString(it) },
+            mimeType = MimeType(index.mimeType?.let { cursor.getString(it) }),
         )
     }
 }

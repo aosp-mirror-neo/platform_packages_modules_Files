@@ -24,6 +24,7 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.localservice.LocalService
 import com.android.filesapp.shared.localservice.PagedQueryResult
@@ -71,7 +72,7 @@ class RecentsViewModelTest {
                 id = ItemId("source", "id", 0),
                 displayName = "Test File",
                 lastModifiedMs = 123456789L,
-                mimeType = "text/plain",
+                mimeType = MimeType.File.Type("text", "plain"),
                 size = 1024L,
                 capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
             )

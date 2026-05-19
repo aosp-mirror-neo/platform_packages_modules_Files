@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
@@ -44,10 +45,15 @@ class FilesListSimpleTest {
             createTestFile(
                 id = "1",
                 displayName = "doc.pdf",
-                mimeType = "application/pdf",
+                mimeType = MimeType.File.Type("application", "pdf"),
                 size = 100,
             ),
-            createTestFile(id = "2", displayName = "image.png", mimeType = "image/png", size = 200),
+            createTestFile(
+                id = "2",
+                displayName = "image.png",
+                mimeType = MimeType.File.Type("image", "png"),
+                size = 200,
+            ),
         )
 
     @Test

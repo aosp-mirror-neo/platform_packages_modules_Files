@@ -35,6 +35,7 @@ import com.android.filesapp.clients.shared.ui.icuMessageResource
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
 import java.time.Duration
 import java.time.Instant
@@ -65,7 +66,12 @@ fun Item.IconTint(): Color =
 @Composable
 fun Item.FormattedType(): String =
     when (this) {
-        is File -> MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: ""
+        is File -> {
+            val type = mimeType
+            if (type is MimeType.File.Type)
+                MimeTypeMap.getSingleton().getExtensionFromMimeType(type.value) ?: ""
+            else ""
+        }
         is Directory -> stringResource(R.string.folder_type)
         is Root -> stringResource(R.string.root_type)
     }

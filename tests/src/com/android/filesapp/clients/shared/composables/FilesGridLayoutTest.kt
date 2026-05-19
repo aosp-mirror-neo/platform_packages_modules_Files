@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.tests.helpers.createTestDirectory
 import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
@@ -43,7 +44,7 @@ class FilesGridLayoutTest {
             createTestFile(
                 id = "2",
                 displayName = "report.pdf",
-                mimeType = "application/pdf",
+                mimeType = MimeType.File.Type("application", "pdf"),
                 size = 1500 * 1024,
                 lastModifiedMs = System.currentTimeMillis() - 1000 * 60 * 60 * 24,
             ),

@@ -18,6 +18,7 @@ package com.android.filesapp.clients.shared.glide
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import com.android.filesapp.shared.MimeType
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Registry
 import com.bumptech.glide.annotation.GlideModule

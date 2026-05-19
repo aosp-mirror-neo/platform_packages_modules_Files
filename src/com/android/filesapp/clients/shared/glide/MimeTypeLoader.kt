@@ -18,6 +18,7 @@ package com.android.filesapp.clients.shared.glide
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import com.android.filesapp.shared.MimeType
 import com.bumptech.glide.Priority
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.Options
@@ -26,12 +27,6 @@ import com.bumptech.glide.load.model.ModelLoader
 import com.bumptech.glide.load.model.ModelLoaderFactory
 import com.bumptech.glide.load.model.MultiModelLoaderFactory
 import com.bumptech.glide.signature.ObjectKey
-
-/**
- * A wrapper for a mime type string. Using a data class allows Glide to optimize caching via
- * structural equality, preventing redundant fetches for identical MIME types.
- */
-data class MimeType(val value: String)
 
 /**
  * Resolves a [MimeType] into a [Drawable] by querying the system [ContentResolver]. This ensures we
@@ -50,7 +45,13 @@ internal class MimeTypeLoader(private val context: Context) : ModelLoader<MimeTy
             try {
                 // ContentResolver.getTypeInfo provides access to the global registry of mime types
                 // and their associated system icons.
-                val typeInfo = context.contentResolver.getTypeInfo(model.value)
+                val typeValue =
+                    when (model) {
+                        is MimeType.File.Type -> model.value
+                        is MimeType.Dir -> model.value
+                        is MimeType.File.Unknown -> "application/octet-stream"
+                    }
+                val typeInfo = context.contentResolver.getTypeInfo(typeValue)
                 callback.onDataReady(typeInfo.icon.loadDrawable(context))
             } catch (e: Exception) {
                 callback.onLoadFailed(e)

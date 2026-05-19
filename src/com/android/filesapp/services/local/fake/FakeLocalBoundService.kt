@@ -20,6 +20,7 @@ import android.app.Service
 import android.content.Intent
 import android.os.Binder
 import android.os.IBinder
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.localservice.LocalService
 import com.android.filesapp.shared.localservice.LocalServiceBinder
 
@@ -39,11 +40,25 @@ class FakeLocalBoundService : Service() {
                         StaticDirectoryConfig(
                             "Photos",
                             listOf(
-                                FakeFileConfig("vacation.jpg", "image/jpeg", 1024 * 500),
-                                FakeFileConfig("profile.png", "image/png", 1024 * 200),
+                                FakeFileConfig(
+                                    "vacation.jpg",
+                                    MimeType.File.Type("image", "jpeg"),
+                                    1024 * 500,
+                                ),
+                                FakeFileConfig(
+                                    "profile.png",
+                                    MimeType.File.Type("image", "png"),
+                                    1024 * 200,
+                                ),
                                 StaticDirectoryConfig(
                                     "2025",
-                                    listOf(FakeFileConfig("january.jpg", "image/jpeg", 1024 * 800)),
+                                    listOf(
+                                        FakeFileConfig(
+                                            "january.jpg",
+                                            MimeType.File.Type("image", "jpeg"),
+                                            1024 * 800,
+                                        )
+                                    ),
                                 ),
                             ),
                         ),
@@ -56,10 +71,14 @@ class FakeLocalBoundService : Service() {
                         StaticDirectoryConfig(
                             "Documents",
                             listOf(
-                                FakeFileConfig("resume.pdf", "application/pdf", 1024 * 100),
+                                FakeFileConfig(
+                                    "resume.pdf",
+                                    MimeType.File.Type("application", "pdf"),
+                                    1024 * 100,
+                                ),
                                 FakeFileConfig(
                                     "budget.xlsx",
-                                    "application/vnd.ms-excel",
+                                    MimeType.File.Type("application", "vnd.ms-excel"),
                                     1024 * 300,
                                 ),
                             ),

@@ -20,7 +20,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
-import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -30,7 +29,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
-import com.android.filesapp.clients.shared.glide.MimeType
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.tests.HiltTestActivity
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
@@ -70,14 +69,14 @@ class ThumbnailTest {
 
     @Test
     fun thumbnail_nullMimeType_showsFallback() {
-        composeTestRule.setContent { Thumbnail(mimeType = null) }
+        composeTestRule.setContent { Thumbnail(mimeType = MimeType.File.Unknown) }
 
         composeTestRule.onNodeWithTag("thumbnail_fallback").assertIsDisplayed()
     }
 
     @Test
     fun thumbnail_directoryMimeType_showsFallback() {
-        composeTestRule.setContent { Thumbnail(mimeType = MIME_TYPE_DIR) }
+        composeTestRule.setContent { Thumbnail(mimeType = MimeType.Dir) }
 
         composeTestRule.onNodeWithTag("thumbnail_fallback").assertIsDisplayed()
     }
@@ -85,7 +84,10 @@ class ThumbnailTest {
     @Test
     fun thumbnail_checkSelect_showsCheckIcon() {
         composeTestRule.setContent {
-            Thumbnail(mimeType = "text/plain", selectionState = RowSelectionState.CheckSelect)
+            Thumbnail(
+                mimeType = MimeType.File.Type("text", "plain"),
+                selectionState = RowSelectionState.CheckSelect,
+            )
         }
 
         composeTestRule.onNodeWithTag("thumbnail_check_select").assertIsDisplayed()
@@ -93,7 +95,7 @@ class ThumbnailTest {
 
     @Test
     fun thumbnail_emptyMimeType_showsFallback() {
-        composeTestRule.setContent { Thumbnail(mimeType = "") }
+        composeTestRule.setContent { Thumbnail(mimeType = MimeType.File.Unknown) }
 
         composeTestRule.onNodeWithTag("thumbnail_fallback").assertIsDisplayed()
     }
@@ -101,7 +103,7 @@ class ThumbnailTest {
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun thumbnail_fileMimeType_loadsIcon() {
-        composeTestRule.setContent { Thumbnail(mimeType = "text/plain") }
+        composeTestRule.setContent { Thumbnail(mimeType = MimeType.File.Type("text", "plain")) }
 
         // Wait for the Glide load to complete and show the success image.
         composeTestRule.waitUntilExactlyOneExists(

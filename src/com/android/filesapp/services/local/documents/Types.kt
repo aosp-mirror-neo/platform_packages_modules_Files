@@ -15,6 +15,8 @@
  */
 package com.android.filesapp.services.local.documents
 
+import com.android.filesapp.shared.MimeType
+
 /**
  * Represents a DocumentsProvider root.
  *
@@ -103,6 +105,6 @@ data class Document(
      *
      * @see [android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE]
      */
-    val mimeType: String?,
+    val mimeType: MimeType,
     // TODO(b/505174337): flags
 )

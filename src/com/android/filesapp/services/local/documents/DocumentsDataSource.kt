@@ -29,6 +29,7 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.FlowResult
@@ -303,7 +304,7 @@ class DocumentsDataSource(
                 internalId = DocumentsContract.buildDocumentUri(authority, id).toString(),
                 userId = userHandle.identifier,
             )
-        return if (mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
+        return if (mimeType is MimeType.Dir) {
             Directory(
                 id = itemId,
                 displayName = displayName,
@@ -318,7 +319,7 @@ class DocumentsDataSource(
                 lastModifiedMs = lastModifiedMs,
                 capabilities = ItemCapabilities(),
                 // TODO(b/513042936): Strong type for MIME type.
-                mimeType = mimeType ?: "application/octet-stream",
+                mimeType = mimeType as? MimeType.File ?: MimeType.File.Unknown,
                 // TODO(b/505174337): File.size should be nullable.
                 size = size ?: 0,
             )

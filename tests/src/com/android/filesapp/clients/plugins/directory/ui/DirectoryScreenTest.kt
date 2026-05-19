@@ -42,6 +42,7 @@ import com.android.filesapp.services.local.fake.InMemoryDocumentsProvider
 import com.android.filesapp.services.local.fake.InMemoryFileSystem
 import com.android.filesapp.services.local.fake.StaticDirectoryConfig
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.tests.HiltTestActivity
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import dagger.hilt.android.testing.BindValue
@@ -86,8 +87,16 @@ class DirectoryScreenTest {
                             StaticDirectoryConfig("Documents", emptyList()),
                             StaticDirectoryConfig("Pictures", emptyList()),
                             StaticDirectoryConfig("Music", emptyList()),
-                            FakeFileConfig("vacation.jpg", "image/jpeg", 1024 * 500),
-                            FakeFileConfig("profile.png", "image/png", 1024 * 500),
+                            FakeFileConfig(
+                                "vacation.jpg",
+                                MimeType.File.Type("image", "jpeg"),
+                                1024 * 500,
+                            ),
+                            FakeFileConfig(
+                                "profile.png",
+                                MimeType.File.Type("image", "png"),
+                                1024 * 500,
+                            ),
                         ),
                     )
                 )

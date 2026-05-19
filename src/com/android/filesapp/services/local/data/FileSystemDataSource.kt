@@ -33,6 +33,7 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
@@ -285,7 +286,7 @@ class FileSystemDataSource(
                 id = itemId,
                 displayName = javaFile.name,
                 lastModifiedMs = javaFile.lastModified(),
-                mimeType = mimeType ?: "application/octet-stream",
+                mimeType = MimeType.File(mimeType),
                 size = javaFile.length(),
                 capabilities =
                     ItemCapabilities(
@@ -318,20 +319,21 @@ class FileSystemDataSource(
 
             // Start the backend observation job if it isn't already running
             if (activeJobs[path]?.isActive != true) {
-                activeJobs[path] = serviceScope.launch {
-                    observationManager.observeLocalFile(userHandle, path).collect {
-                        // Observer has notified of a change. (There's no data here it's just an
-                        // empty [Unit].) All the paging sources that are tied to this path
-                        // need to now be invalidated so that they refetch the current data.
-                        Log.d(
-                            TAG,
-                            "FileSystemDataSource: Change detected for $path, pushing invalidation.",
-                        )
-                        // Push invalidation to all active UI components looking at this
-                        // directory
-                        activeFactories[path]?.forEach { it.invalidate() }
+                activeJobs[path] =
+                    serviceScope.launch {
+                        observationManager.observeLocalFile(userHandle, path).collect {
+                            // Observer has notified of a change. (There's no data here it's just an
+                            // empty [Unit].) All the paging sources that are tied to this path
+                            // need to now be invalidated so that they refetch the current data.
+                            Log.d(
+                                TAG,
+                                "FileSystemDataSource: Change detected for $path, pushing invalidation.",
+                            )
+                            // Push invalidation to all active UI components looking at this
+                            // directory
+                            activeFactories[path]?.forEach { it.invalidate() }
+                        }
                     }
-                }
             }
 
             // Attach the lifecycle observer to the UI's scope, to ensure that the underlying

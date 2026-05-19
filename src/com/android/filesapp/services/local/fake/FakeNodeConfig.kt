@@ -16,6 +16,8 @@
 
 package com.android.filesapp.services.local.fake
 
+import com.android.filesapp.shared.MimeType
+
 /** Blueprints for fake data generation in the [FakeLocalService]. */
 sealed interface FakeNodeConfig {
     val name: String
@@ -35,7 +37,7 @@ data class RootConfig(
 /** Config for a simple file. */
 data class FakeFileConfig(
     override val name: String,
-    val mimeType: String = "text/plain",
+    val mimeType: MimeType.File = MimeType.File.Type("text", "plain"),
     val bytes: Long = 1024L,
     override val lastModifiedMs: Long = 0L,
 ) : FakeNodeConfig

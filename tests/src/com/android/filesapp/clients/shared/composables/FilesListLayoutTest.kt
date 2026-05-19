@@ -31,6 +31,7 @@ import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.SortDirection
 import com.android.filesapp.tests.helpers.createTestDirectory
 import com.android.filesapp.tests.helpers.createTestFile
@@ -72,7 +73,7 @@ class FilesListLayoutTest {
             createTestFile(
                 id = "2",
                 displayName = "report.pdf",
-                mimeType = "application/pdf",
+                mimeType = MimeType.File.Type("application", "pdf"),
                 size = 1500 * 1024,
                 lastModifiedMs = System.currentTimeMillis() - 1000 * 60 * 60 * 24,
             ),
