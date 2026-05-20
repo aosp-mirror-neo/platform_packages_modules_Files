@@ -145,7 +145,7 @@ class NavigatorTest {
 
     @Test
     fun navigator_filtersDialogRoutes() = runTest {
-        val testRoutes = setOf(Route.Home::class, TestDialogRoute::class)
+        val testRoutes = setOf(Route.Home::class, DialogRoute.TestDialogRoute::class)
         val navigator = Navigator(CoroutineScope(Dispatchers.Main))
         lateinit var navController: NavHostController
 
@@ -156,7 +156,7 @@ class NavigatorTest {
 
             NavHost(navController = navController, startDestination = Route.Home) {
                 composable<Route.Home> {}
-                composable<TestDialogRoute> {}
+                composable<DialogRoute.TestDialogRoute> {}
             }
         }
 
@@ -164,12 +164,12 @@ class NavigatorTest {
         assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
 
         // Navigate to a DialogRoute
-        composeTestRule.runOnUiThread { navigator.navigate(TestDialogRoute) }
+        composeTestRule.runOnUiThread { navigator.navigate(DialogRoute.TestDialogRoute) }
         composeTestRule.waitForIdle()
 
-        // Verify NavController is at TestDialogRoute route
+        // Verify NavController is at DialogRoute.TestDialogRoute route
         assertThat(Route.from(navController.currentBackStackEntry, testRoutes))
-            .isEqualTo(TestDialogRoute)
+            .isEqualTo(DialogRoute.TestDialogRoute)
 
         // Verify Navigator currentRoute RETAINS Home (DialogRoute was filtered)
         assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
@@ -184,7 +184,7 @@ class NavigatorTest {
 
     @Test
     fun navigator_updatesActiveRouteForDialogs() = runTest {
-        val testRoutes = setOf(Route.Home::class, TestDialogRoute::class)
+        val testRoutes = setOf(Route.Home::class, DialogRoute.TestDialogRoute::class)
         val navigator = Navigator(CoroutineScope(Dispatchers.Main))
         lateinit var navController: NavHostController
 
@@ -195,7 +195,7 @@ class NavigatorTest {
 
             NavHost(navController = navController, startDestination = Route.Home) {
                 composable<Route.Home> {}
-                composable<TestDialogRoute> {}
+                composable<DialogRoute.TestDialogRoute> {}
             }
         }
 
@@ -204,12 +204,12 @@ class NavigatorTest {
         assertThat(navigator.activeRoute.value).isEqualTo(Route.Home)
 
         // Navigate to a DialogRoute
-        composeTestRule.runOnUiThread { navigator.navigate(TestDialogRoute) }
+        composeTestRule.runOnUiThread { navigator.navigate(DialogRoute.TestDialogRoute) }
         composeTestRule.waitForIdle()
 
         // Verify Navigator currentRoute RETAINS Home
         assertThat(navigator.currentRoute.value).isEqualTo(Route.Home)
-        // Verify Navigator activeRoute UPDATES to TestDialogRoute
-        assertThat(navigator.activeRoute.value).isEqualTo(TestDialogRoute)
+        // Verify Navigator activeRoute UPDATES to DialogRoute.TestDialogRoute
+        assertThat(navigator.activeRoute.value).isEqualTo(DialogRoute.TestDialogRoute)
     }
 }
