@@ -23,6 +23,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.core.shell.FilesScreen
@@ -31,13 +32,12 @@ import com.android.filesapp.clients.core.shell.ManagerLayout
 import com.android.filesapp.clients.core.shell.PickerLayout
 import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
-import com.android.filesapp.clients.shared.configuration.isPicker
+import com.android.filesapp.clients.shared.configuration.SessionType
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
-import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.user.LocalUserMonitor
 import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.shared.Item
@@ -104,24 +104,40 @@ class MainActivity : Hilt_MainActivity() {
                 LocalUserMonitor provides userMonitor,
             ) {
                 FilesTheme(isDesktop) {
-                    val adaptiveProperties = LocalAdaptiveProperties.current
-                    if (session.state.isPicker && !adaptiveProperties.isDesktop) {
-                        PickerLayout(
-                            onDismiss = {
-                                // TODO(b/507620846): Handle this gracefully ensuring we respond to
-                                // the activity with the correct semantics indicating a pick was
-                                // cancelled
-                                setResult(Activity.RESULT_CANCELED)
-                                finish()
-                            }
-                        ) {
-                            FilesScreen(pluginManager, navigator)
-                        }
-                    } else {
-                        ManagerLayout { FilesScreen(pluginManager, navigator) }
+                    FilesLayout(
+                        type = session.state.type,
+                        onPickerDismiss = {
+                            // TODO(b/507620846): Handle this gracefully ensuring we respond to the
+                            // activity with the correct semantics indicating a pick was cancelled
+                            setResult(Activity.RESULT_CANCELED)
+                            finish()
+                        },
+                    ) {
+                        FilesScreen(pluginManager, navigator)
                     }
                 }
             }
+        }
+    }
+}
+
+/** A top-level layout component that selects the appropriate shell based on the [SessionType]. */
+@Composable
+private fun FilesLayout(
+    type: SessionType,
+    onPickerDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    when (type) {
+        SessionType.OpenDocument,
+        SessionType.CreateDocument,
+        SessionType.GetContent,
+        SessionType.OpenDocumentTree -> {
+            PickerLayout(onDismiss = onPickerDismiss, content = content)
+        }
+        SessionType.Manager,
+        SessionType.Viewer -> {
+            ManagerLayout(content = content)
         }
     }
 }

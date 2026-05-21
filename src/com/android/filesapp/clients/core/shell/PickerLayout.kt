@@ -17,11 +17,11 @@
 package com.android.filesapp.clients.core.shell
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,20 +42,59 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 
 /**
- * A layout that wraps the application content in a modal bottom sheet when in picker mode.
+ * A layout that wraps the application content in an adaptive container when in picker mode.
  *
- * It leverages the Material 3 [ModalBottomSheet] to provide an idiomatic experience. Dragging and
- * dismissal are strictly restricted to the top handle and scrim to prevent accidental closing when
- * interacting with the application content (like scrolling the file list).
+ * On mobile devices, it leverages the Material 3 [ModalBottomSheet] to provide an idiomatic
+ * experience. Dragging and dismissal are strictly restricted to the top handle and scrim to prevent
+ * accidental closing when interacting with the application content.
+ *
+ * On desktop devices, it renders the content within a centered [Dialog] with 5% margins on all
+ * sides, allowing the background application to remain partially visible through the scrim.
  *
  * @param onDismiss Callback invoked when the user dismisses the picker.
- * @param content The main application content to be displayed in the bottom sheet.
+ * @param content The main application content to be displayed in the layout.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PickerLayout(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    val adaptiveProperties = LocalAdaptiveProperties.current
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        if (adaptiveProperties.isDesktop) {
+            DesktopPickerLayout(onDismiss, content)
+        } else {
+            MobilePickerLayout(onDismiss, content)
+        }
+    }
+}
+
+@Composable
+private fun DesktopPickerLayout(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize().testTag("DialogWindow"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize(0.9f).testTag("PickerSheet"),
+                shape = MaterialTheme.shapes.extraLarge,
+                tonalElevation = 6.dp,
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MobilePickerLayout(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     // A NestedScrollConnection that consumes all leftover scroll/velocity. This prevents the
