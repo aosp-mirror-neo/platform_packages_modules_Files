@@ -22,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.RippleDefaults
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -31,7 +30,13 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.android.filesapp.clients.core.shell.typography.TypeScaleTokens
+import com.android.filesapp.clients.core.shell.typography.TypefaceNames
+import com.android.filesapp.clients.core.shell.typography.TypefaceTokens
+import com.android.filesapp.clients.core.shell.typography.TypographyTokens
+import com.android.filesapp.clients.core.shell.typography.createTypography
 import com.android.filesapp.clients.shared.ui.AdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.findActivity
@@ -61,7 +66,16 @@ fun FilesTheme(
 
     val adaptiveProperties = AdaptiveProperties(windowSizeClass, isDesktop)
 
-    MaterialExpressiveTheme(colorScheme = colorScheme, typography = Typography()) {
+    val typography =
+        remember(context) {
+            val names = TypefaceNames.get(context)
+            val typefaceTokens = TypefaceTokens(names)
+            val typeScaleTokens = TypeScaleTokens(typefaceTokens)
+            val typographyTokens = TypographyTokens(typeScaleTokens)
+            createTypography(typographyTokens)
+        }
+
+    MaterialExpressiveTheme(colorScheme = colorScheme, typography = typography) {
         CompositionLocalProvider(
             LocalAdaptiveProperties provides adaptiveProperties,
             // Enable inset double-stroke focus rings
