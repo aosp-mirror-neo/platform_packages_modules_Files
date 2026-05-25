@@ -20,6 +20,7 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
@@ -69,7 +70,7 @@ class RecentsViewModelTest {
     fun uiState_populatedWhenServiceReturnsResults() = runTest {
         val item =
             File(
-                id = ItemId("source", "id", 0),
+                id = ItemId(DataSourceName("source"), "id", 0),
                 displayName = "Test File",
                 lastModifiedMs = 123456789L,
                 mimeType = MimeType.File.Type("text", "plain"),

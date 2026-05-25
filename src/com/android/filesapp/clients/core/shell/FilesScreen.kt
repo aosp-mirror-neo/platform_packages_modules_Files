@@ -47,6 +47,7 @@ import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.navigation.routeTypeMap
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.ui.LocalClock
@@ -132,7 +133,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                 ) {
                     // Dialog routes use a different composable, so treat them separately.
                     pluginManager.dialogRoutes.forEach { routeClass ->
-                        dialog(routeClass) {
+                        dialog(routeClass, typeMap = routeTypeMap) {
                             pluginManager.contentForSlot(
                                 SingleSlot.DialogContent,
                                 maxItems = 1,
@@ -143,7 +144,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
 
                     // The remaining routes are not special, so just implement them normally here.
                     pluginManager.standaloneRoutes.forEach { routeClass ->
-                        composable(routeClass) {
+                        composable(routeClass, typeMap = routeTypeMap) {
                             pluginManager.contentForSlot(
                                 SingleSlot.MainContent,
                                 maxItems = 1,

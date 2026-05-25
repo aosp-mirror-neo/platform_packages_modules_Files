@@ -16,16 +16,41 @@
 
 package com.android.filesapp.clients.shared.navigation
 
+import android.os.Bundle
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavType
 import androidx.navigation.toRoute
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.ItemId
 import kotlin.reflect.KClass
+import kotlin.reflect.typeOf
 import kotlinx.serialization.Serializable
 
 private const val TAG = "Route"
+
+private val dataSourceNameNavType =
+    object : NavType<DataSourceName>(isNullableAllowed = false) {
+        override fun get(bundle: Bundle, key: String): DataSourceName? {
+            return bundle.getString(key)?.let { DataSourceName(it) }
+        }
+
+        override fun parseValue(value: String): DataSourceName {
+            return DataSourceName(value)
+        }
+
+        override fun put(bundle: Bundle, key: String, value: DataSourceName) {
+            bundle.putString(key, value.value)
+        }
+
+        override fun serializeAsValue(value: DataSourceName): String {
+            return value.value
+        }
+    }
+
+val routeTypeMap = mapOf(typeOf<DataSourceName>() to dataSourceNameNavType)
 
 /**
  * Route.* are route objects used across the app by plugins and compose navigation. They are
@@ -49,7 +74,8 @@ sealed interface Route {
     @Serializable data object Recents : Route
 
     @Serializable
-    data class Directory(val source: String, val internalId: String, val userId: Int) : Route {
+    data class Directory(val source: DataSourceName, val internalId: String, val userId: Int) :
+        Route {
         /** Reconstructs an [ItemId] from the flattened route fields. */
         val itemId: ItemId
             get() = ItemId(source, internalId, userId)

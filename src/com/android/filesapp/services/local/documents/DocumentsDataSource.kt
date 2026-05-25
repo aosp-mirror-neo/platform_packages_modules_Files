@@ -24,6 +24,7 @@ import androidx.paging.InvalidatingPagingSourceFactory
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.services.local.data.DataSource
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -83,7 +84,7 @@ class DocumentsDataSource(
     companion object {
         const val TAG = "DocumentsDataSource"
         /** The unique identifier of this backend in [ItemId]s. */
-        const val SOURCE_NAME = "com.android.filesapp.documentsprovider"
+        val SOURCE_NAME = DataSourceName("com.android.filesapp.documentsprovider")
         private const val OBSERVER_TIMEOUT = 5000L
         private const val MAX_ROOTS_PER_AUTHORITY = 10
     }
@@ -95,7 +96,7 @@ class DocumentsDataSource(
     override fun resolveItem(itemId: ItemId): FlowResult<Item> = flow {
         emit(LoadingResponse.Loading(null))
         // TODO(b/513057020): Remove redundant source and user ID checks.
-        if (itemId.source != SOURCE_NAME) {
+        if (itemId.source != sourceName) {
             emit(
                 LoadingResponse.Error(
                     IllegalArgumentException(
@@ -284,7 +285,7 @@ class DocumentsDataSource(
         return Root(
             id =
                 ItemId(
-                    SOURCE_NAME,
+                    sourceName,
                     DocumentsContract.buildRootUri(authority, rootId).toString(),
                     userHandle.identifier,
                 ),
@@ -300,7 +301,7 @@ class DocumentsDataSource(
     private fun Document.toItem(): Item {
         val itemId =
             ItemId(
-                source = SOURCE_NAME,
+                source = sourceName,
                 internalId = DocumentsContract.buildDocumentUri(authority, id).toString(),
                 userId = userHandle.identifier,
             )

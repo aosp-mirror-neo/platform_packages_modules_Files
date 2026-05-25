@@ -22,6 +22,7 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.services.local.data.DataSource
 import com.android.filesapp.services.local.data.DataSourceProvider
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.FlowResult
@@ -56,7 +57,8 @@ class LocalServiceImpl @Inject constructor(private val dataSourceProvider: DataS
     }
 
     // Stores all of the discovered [DataSource]s for a [UserHandle].
-    private val userHandleDataSources = ConcurrentHashMap<UserHandle, Map<String, DataSource>>()
+    private val userHandleDataSources =
+        ConcurrentHashMap<UserHandle, Map<DataSourceName, DataSource>>()
 
     /**
      * Retrieves the cached [DataSource] map for the provided [UserHandle]. If this is not yet
@@ -64,7 +66,7 @@ class LocalServiceImpl @Inject constructor(private val dataSourceProvider: DataS
      *
      * @return The map of {sourceName : DataSource} for the requested [UserHandle]
      */
-    private fun getDataSourcesForUser(userHandle: UserHandle): Map<String, DataSource> {
+    private fun getDataSourcesForUser(userHandle: UserHandle): Map<DataSourceName, DataSource> {
         return userHandleDataSources.getOrPut(userHandle) {
             Log.i(TAG, "Discovering all datasources for user $userHandle")
             dataSourceProvider.createDataSources(userHandle)

@@ -23,6 +23,7 @@ import com.android.filesapp.services.local.ServiceCoroutineScope
 import com.android.filesapp.services.local.documents.DocumentsDataSource
 import com.android.filesapp.services.local.documents.PackageMonitor
 import com.android.filesapp.shared.Background
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.extensions.runInUserContext
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -39,7 +40,7 @@ interface DataSourceProvider {
      * @param userHandle The context identifying the user to discover sources for.
      * @return A map of source names to their corresponding [DataSource] implementations.
      */
-    fun createDataSources(userHandle: UserHandle): Map<String, DataSource>
+    fun createDataSources(userHandle: UserHandle): Map<DataSourceName, DataSource>
 }
 
 /** The default implementation of [DataSourceProvider] that adds local filesystem storage. */
@@ -53,9 +54,9 @@ constructor(
     @param:Background val backgroundDispatcher: CoroutineDispatcher,
 ) : DataSourceProvider {
 
-    override fun createDataSources(userHandle: UserHandle): Map<String, DataSource> {
+    override fun createDataSources(userHandle: UserHandle): Map<DataSourceName, DataSource> {
 
-        val sources = mutableMapOf<String, DataSource>()
+        val sources = mutableMapOf<DataSourceName, DataSource>()
 
         // Switch to the correct user context before building data sources
         context.runInUserContext(userHandle) { userCtx ->

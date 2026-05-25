@@ -16,9 +16,11 @@
 
 package com.android.filesapp.services.local.fake
 
+import com.android.filesapp.shared.DataSourceName
+
 /** Acts as a mock filesystem backend. */
 class InMemoryFileSystem(private val rootConfigs: List<FakeNodeConfig>) {
-    val sourceName = "in_memory_fs"
+    val sourceName = DataSourceName("in_memory_fs")
 
     fun getRoots(): List<FakeNodeConfig> = rootConfigs
 
@@ -29,7 +31,7 @@ class InMemoryFileSystem(private val rootConfigs: List<FakeNodeConfig>) {
 
 /** Acts as a mock DocumentsProvider backend. */
 class InMemoryDocumentsProvider(private val rootConfigs: List<FakeNodeConfig>) {
-    val sourceName = "in_memory_docs"
+    val sourceName = DataSourceName("in_memory_docs")
 
     fun getRoots(): List<FakeNodeConfig> = rootConfigs
 

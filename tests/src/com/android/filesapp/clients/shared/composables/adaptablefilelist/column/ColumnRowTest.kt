@@ -34,6 +34,7 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListIte
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.ui.LocalClock
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
@@ -63,7 +64,7 @@ class ColumnRowTest {
 
     private val testItem =
         File(
-            id = ItemId("source", "1", 0),
+            id = ItemId(DataSourceName("source"), "1", 0),
             displayName = TEST_DISPLAY_NAME,
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),

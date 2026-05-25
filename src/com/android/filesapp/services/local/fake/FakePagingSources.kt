@@ -20,6 +20,7 @@ import android.os.UserHandle
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.shared.Container
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -32,7 +33,7 @@ import com.android.filesapp.shared.Queryable
 /** Generates items infinitely as long as the UI requests them. */
 class EndlessPagingSource(
     private val userHandle: UserHandle,
-    private val sourceId: String,
+    private val sourceName: DataSourceName,
     private val parent: Container,
 ) : PagingSource<Int, Item>() {
 
@@ -46,7 +47,7 @@ class EndlessPagingSource(
                 File(
                     id =
                         ItemId(
-                            sourceId,
+                            sourceName,
                             "${parent.id.internalId}/endless_file_$fileNumber",
                             userHandle.identifier,
                         ),
@@ -71,7 +72,7 @@ class EndlessPagingSource(
 /** Generates items from a static list of configurations. */
 class StaticPagingSource(
     private val userHandle: UserHandle,
-    private val sourceId: String,
+    private val sourceName: DataSourceName,
     private val parent: Container,
     private val children: List<FakeNodeConfig>,
     private val queryableFactory: (FakeNodeConfig, ItemId) -> Queryable?,
@@ -93,7 +94,7 @@ class StaticPagingSource(
             pagedConfigs.map { config ->
                 val itemId =
                     ItemId(
-                        sourceId,
+                        sourceName,
                         "${parent.id.internalId}/${config.name}".trim('/'),
                         userHandle.identifier,
                     )
@@ -134,7 +135,7 @@ class StaticPagingSource(
 /** Generates exactly [maxSize] items. */
 class SizedPagingSource(
     private val userHandle: UserHandle,
-    private val sourceId: String,
+    private val sourceName: DataSourceName,
     private val parent: Container,
     private val maxSize: Int,
 ) : PagingSource<Int, Item>() {
@@ -156,7 +157,7 @@ class SizedPagingSource(
                 File(
                     id =
                         ItemId(
-                            sourceId,
+                            sourceName,
                             "$parentPath/sized_file_$fileNumber",
                             userHandle.identifier,
                         ),
