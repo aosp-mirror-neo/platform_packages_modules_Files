@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients
 
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -26,13 +27,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.core.shell.FilesScreen
 import com.android.filesapp.clients.core.shell.FilesTheme
+import com.android.filesapp.clients.core.shell.ManagerLayout
+import com.android.filesapp.clients.core.shell.PickerLayout
 import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.configuration.isPicker
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.user.LocalUserMonitor
 import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.shared.Item
@@ -98,7 +103,24 @@ class MainActivity : Hilt_MainActivity() {
                 LocalRuntimeConfiguration provides session.state,
                 LocalUserMonitor provides userMonitor,
             ) {
-                FilesTheme(isDesktop = isDesktop) { FilesScreen(pluginManager, navigator) }
+                FilesTheme(isDesktop) {
+                    val adaptiveProperties = LocalAdaptiveProperties.current
+                    if (session.state.isPicker && !adaptiveProperties.isDesktop) {
+                        PickerLayout(
+                            onDismiss = {
+                                // TODO(b/507620846): Handle this gracefully ensuring we respond to
+                                // the activity with the correct semantics indicating a pick was
+                                // cancelled
+                                setResult(Activity.RESULT_CANCELED)
+                                finish()
+                            }
+                        ) {
+                            FilesScreen(pluginManager, navigator)
+                        }
+                    } else {
+                        ManagerLayout { FilesScreen(pluginManager, navigator) }
+                    }
+                }
             }
         }
     }
