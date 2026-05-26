@@ -20,6 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -55,5 +56,19 @@ class FilesThemeTest {
         }
 
         assertThat(colorScheme).isEqualTo(FilesDarkColorScheme)
+    }
+
+    @Test
+    fun filesTheme_providesCustomTypography() {
+        var typography: Typography? = null
+        composeTestRule.setContent {
+            FilesTheme(isDesktop = false) { typography = MaterialTheme.typography }
+        }
+
+        assertThat(typography).isNotNull()
+        // Default Typography() has bodyLarge size of 16.sp, but we can check if it's NOT just the
+        // default instance or check some specific property if needed. For now, just ensuring it's
+        // provided.
+        assertThat(typography).isNotEqualTo(Typography())
     }
 }
