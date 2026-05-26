@@ -49,12 +49,10 @@ import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 /**
  * A layout that wraps the application content in an adaptive container when in picker mode.
  *
- * On mobile devices, it leverages the Material 3 [ModalBottomSheet] to provide an idiomatic
- * experience. Dragging and dismissal are strictly restricted to the top handle and scrim to prevent
- * accidental closing when interacting with the application content.
- *
- * On desktop devices, it renders the content within a centered [Dialog] with 5% margins on all
- * sides, allowing the background application to remain partially visible through the scrim.
+ * It provides two distinct layout strategies based on the environment:
+ * - [BottomSheetLayout]: Used on mobile devices to provide an idiomatic Material 3 bottom sheet
+ *   experience.
+ * - [DialogLayout]: Used on desktop devices to render content within a centered dialog.
  *
  * @param onDismiss Callback invoked when the user dismisses the picker.
  * @param content The main application content to be displayed in the layout.
@@ -64,15 +62,15 @@ fun PickerLayout(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val adaptiveProperties = LocalAdaptiveProperties.current
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (adaptiveProperties.isDesktop) {
-            DesktopPickerLayout(onDismiss, content)
+            DialogLayout(onDismiss, content)
         } else {
-            MobilePickerLayout(onDismiss, content)
+            BottomSheetLayout(onDismiss, content)
         }
     }
 }
 
 @Composable
-private fun DesktopPickerLayout(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+private fun DialogLayout(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -94,7 +92,7 @@ private fun DesktopPickerLayout(onDismiss: () -> Unit, content: @Composable () -
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MobilePickerLayout(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+private fun BottomSheetLayout(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     // A NestedScrollConnection that consumes all leftover scroll/velocity. This prevents the
