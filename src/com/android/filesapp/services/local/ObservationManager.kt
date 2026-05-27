@@ -27,15 +27,13 @@ import com.android.filesapp.services.local.ObservationManager.Companion.OBSERVER
 import com.android.filesapp.shared.extensions.runInUserContext
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ServiceScoped
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.shareIn
 
 /**
  * Manages low-level Android observers for different data sources, ensuring they are ref-counted and
@@ -60,7 +58,7 @@ constructor(
 
     companion object {
         val TAG: String = "FilesAppObservationManager"
-        private val OBSERVER_TIMEOUT = 5000L
+        private val OBSERVER_TIMEOUT = 5.seconds
     }
 
     /** Represents the type of event emitted by an observer. */
@@ -134,7 +132,8 @@ constructor(
      * collection, and a short timeout (see: [OBSERVER_TIMEOUT]) to prevent thrashing observers on
      * the system if a user is navigating quickly around the application.
      */
-    private val activeObservers = ConcurrentHashMap<ObservationKey, Flow<ObservationEvent>>()
+    private val activeObservers =
+        SharedFlowMap<ObservationKey, ObservationEvent>(serviceScope, OBSERVER_TIMEOUT)
 
     /**
      * Observes changes to a local file path using the Linux inotify-based [FileObserver].
@@ -206,22 +205,14 @@ constructor(
         key: ObservationKey,
         createObserver: suspend ProducerScope<ObservationEvent>.() -> ObserverHandle?,
     ): Flow<ObservationEvent> {
-        return activeObservers.computeIfAbsent(key) {
+        return activeObservers.getOrCreateSharedFlow(key) {
             callbackFlow {
-                    // TODO: This quietly skips starting an observer on error, we can do better
-                    // here.
-                    val observer = createObserver()
-                    observer?.start()
-                    awaitClose {
-                        observer?.stop()
-                        activeObservers.remove(key)
-                    }
-                }
-                .shareIn(
-                    scope = serviceScope,
-                    started = SharingStarted.WhileSubscribed(stopTimeoutMillis = OBSERVER_TIMEOUT),
-                    replay = 0,
-                )
+                // TODO: This quietly skips starting an observer on error, we can do better
+                // here.
+                val observer = createObserver()
+                observer?.start()
+                awaitClose { observer?.stop() }
+            }
         }
     }
 }

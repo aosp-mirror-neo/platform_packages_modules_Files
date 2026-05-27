@@ -122,16 +122,6 @@ class ObservationManagerTest {
         }
 
     @Test
-    fun observeContentUri_keyedByUri() {
-        val uri = Uri.parse("content://com.example.provider/items/shared")
-
-        val flow1 = observationManager.observeContentUri(userHandle, uri)
-        val flow2 = observationManager.observeContentUri(userHandle, uri)
-
-        assertThat(flow1).isSameInstanceAs(flow2)
-    }
-
-    @Test
     fun observeBroadcast_emitsOnEvent() =
         runTest(testDispatcher) {
             val type = ObservationManager.BroadcastType.VolumeChanges
@@ -195,60 +185,6 @@ class ObservationManagerTest {
 
             job.cancelAndJoin()
         }
-
-    @Test
-    fun multipleBroadcastSubscribers_shareSameFlow() {
-        val type = ObservationManager.BroadcastType.VolumeChanges
-
-        val flow1 = observationManager.observeBroadcast(userHandle, type)
-        val flow2 = observationManager.observeBroadcast(userHandle, type)
-
-        assertThat(flow1).isSameInstanceAs(flow2)
-    }
-
-    @Test
-    fun multipleSubscribers_shareSameFlow() {
-        val path = "/fake/path"
-
-        val flow1 = observationManager.observeLocalFile(userHandle, path)
-        val flow2 = observationManager.observeLocalFile(userHandle, path)
-
-        // They should be the exact same flow instance since it was cached
-        assertThat(flow1).isSameInstanceAs(flow2)
-    }
-
-    @Test
-    fun observeLocalFile_differentUsers_differentFlows() {
-        val path = "/test/path.txt"
-        val otherUser = UserHandle.of(10)
-
-        val flow1 = observationManager.observeLocalFile(userHandle, path)
-        val flow2 = observationManager.observeLocalFile(otherUser, path)
-
-        assertThat(flow1).isNotSameInstanceAs(flow2)
-    }
-
-    @Test
-    fun observeContentUri_differentUsers_differentFlows() {
-        val uri = Uri.parse("content://com.example.provider/items/1")
-        val otherUser = UserHandle.of(10)
-
-        val flow1 = observationManager.observeContentUri(userHandle, uri)
-        val flow2 = observationManager.observeContentUri(otherUser, uri)
-
-        assertThat(flow1).isNotSameInstanceAs(flow2)
-    }
-
-    @Test
-    fun observeBroadcast_differentUsers_differentFlows() {
-        val type = ObservationManager.BroadcastType.VolumeChanges
-        val otherUser = UserHandle.of(10)
-
-        val flow1 = observationManager.observeBroadcast(userHandle, type)
-        val flow2 = observationManager.observeBroadcast(otherUser, type)
-
-        assertThat(flow1).isNotSameInstanceAs(flow2)
-    }
 
     @Test
     fun observerCleanedUp_afterTimeout() =
