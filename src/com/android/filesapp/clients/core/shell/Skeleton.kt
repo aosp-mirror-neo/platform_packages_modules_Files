@@ -22,35 +22,26 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.PermanentDrawerSheet
-import androidx.compose.material3.PermanentNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
-import kotlinx.coroutines.launch
 
-private enum class NavDrawerType {
+internal enum class NavDrawerType {
     Permanent,
     Modal,
 }
 
-private fun navDrawerType(widthSizeClass: WindowWidthSizeClass): NavDrawerType {
+internal fun navDrawerType(widthSizeClass: WindowWidthSizeClass): NavDrawerType {
     return if (widthSizeClass == WindowWidthSizeClass.Compact) {
         NavDrawerType.Modal
     } else {
@@ -126,63 +117,9 @@ fun Skeleton(
     bottomBar: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val windowSizeClass = LocalAdaptiveProperties.current.windowSizeClass
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        when (navDrawerType(windowSizeClass.widthSizeClass)) {
-            NavDrawerType.Permanent -> {
-                PermanentNavigationDrawer(
-                    drawerContent = {
-                        PermanentDrawerSheet(
-                            modifier = Modifier.width(256.dp),
-                            drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        ) {
-                            rootsList {}
-                        }
-                    }
-                ) {
-                    SkeletonScaffold(
-                        topBar = { topBar(false) {} },
-                        content = content,
-                        bottomBar = bottomBar,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 16.dp, end = 16.dp),
-                        topBarShape =
-                            RoundedCornerShape(
-                                topStart = 16.dp,
-                                topEnd = 16.dp,
-                                bottomStart = 4.dp,
-                                bottomEnd = 4.dp,
-                            ),
-                        bottomBarShape =
-                            RoundedCornerShape(
-                                topStart = 4.dp,
-                                topEnd = 4.dp,
-                                bottomStart = 16.dp,
-                                bottomEnd = 16.dp,
-                            ),
-                    )
-                }
-            }
-            NavDrawerType.Modal -> {
-                val drawerState = rememberDrawerState(DrawerValue.Closed)
-                val scope = rememberCoroutineScope()
-                ModalNavigationDrawer(
-                    drawerState = drawerState,
-                    drawerContent = {
-                        ModalDrawerSheet(
-                            modifier = Modifier.width(256.dp),
-                            drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        ) {
-                            rootsList { scope.launch { drawerState.close() } }
-                        }
-                    },
-                ) {
-                    SkeletonScaffold(
-                        topBar = { topBar(true) { scope.launch { drawerState.open() } } },
-                        content = content,
-                        bottomBar = bottomBar,
-                    )
-                }
-            }
-        }
+    if (LocalAdaptiveProperties.current.isDesktop) {
+        DesktopSkeleton(rootsList, topBar, bottomBar, content)
+    } else {
+        MobileSkeleton(rootsList, topBar, bottomBar, content)
     }
 }

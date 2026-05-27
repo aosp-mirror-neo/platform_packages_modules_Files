@@ -1,0 +1,103 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.filesapp.clients.core.shell
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.PermanentDrawerSheet
+import androidx.compose.material3.PermanentNavigationDrawer
+import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun MobileSkeleton(
+    rootsList: @Composable (onRootClicked: () -> Unit) -> Unit,
+    topBar: @Composable (showNavIcon: Boolean, onNavIconClicked: () -> Unit) -> Unit,
+    bottomBar: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val windowSizeClass = LocalAdaptiveProperties.current.windowSizeClass
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        when (navDrawerType(windowSizeClass.widthSizeClass)) {
+            NavDrawerType.Permanent -> {
+                PermanentNavigationDrawer(
+                    drawerContent = {
+                        PermanentDrawerSheet(
+                            modifier = Modifier.width(256.dp),
+                            drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ) {
+                            rootsList {}
+                        }
+                    }
+                ) {
+                    SkeletonScaffold(
+                        topBar = { topBar(false) {} },
+                        content = content,
+                        bottomBar = bottomBar,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 16.dp, end = 16.dp),
+                        topBarShape =
+                            RoundedCornerShape(
+                                topStart = 16.dp,
+                                topEnd = 16.dp,
+                                bottomStart = 4.dp,
+                                bottomEnd = 4.dp,
+                            ),
+                        bottomBarShape =
+                            RoundedCornerShape(
+                                topStart = 4.dp,
+                                topEnd = 4.dp,
+                                bottomStart = 16.dp,
+                                bottomEnd = 16.dp,
+                            ),
+                    )
+                }
+            }
+            NavDrawerType.Modal -> {
+                val drawerState = rememberDrawerState(DrawerValue.Closed)
+                val scope = rememberCoroutineScope()
+                ModalNavigationDrawer(
+                    drawerState = drawerState,
+                    drawerContent = {
+                        ModalDrawerSheet(
+                            modifier = Modifier.width(256.dp),
+                            drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ) {
+                            rootsList { scope.launch { drawerState.close() } }
+                        }
+                    },
+                ) {
+                    SkeletonScaffold(
+                        topBar = { topBar(true) { scope.launch { drawerState.open() } } },
+                        content = content,
+                        bottomBar = bottomBar,
+                    )
+                }
+            }
+        }
+    }
+}
