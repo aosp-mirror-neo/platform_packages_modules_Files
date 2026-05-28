@@ -1,0 +1,60 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+apex_key {
+    name: "com.android.files.key",
+    public_key: "com.android.files.avbpubkey",
+    private_key: "com.android.files.pem",
+}
+
+// The certificate used for the APEX.
+android_app_certificate {
+    name: "com.android.files.certificate",
+    certificate: "com.android.files",
+}
+
+// The certification used for the APK-in-APEX.
+android_app_certificate {
+    name: "com.android.filesapp.certificate",
+    certificate: "com.android.filesapp",
+}
+
+apex_defaults {
+    name: "com.android.files-defaults",
+    key: "com.android.files.key",
+    certificate: ":com.android.files.certificate",
+    prebuilts: ["current_sdkinfo"],
+    file_contexts: ":com.android.files-file_contexts",
+    defaults: ["d-launched-apex-module"],
+    // Indicates that pre-installed version of this apex can be compressed.
+    // Whether it actually will be compressed is controlled on per-device basis.
+    compressible: true,
+}
+
+apex {
+    name: "com.android.files",
+    defaults: ["com.android.files-defaults"],
+    manifest: "manifest.json",
+    apps: ["FilesApp"],
+    compile_multilib: "both",
+    // Conditionally enable this APEX based on the build flag
+    enabled: select(release_flag("RELEASE_FILES_MODULE"), {
+        true: true,
+        default: false,
+    }),
+}
