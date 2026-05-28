@@ -37,6 +37,12 @@ import com.android.filesapp.clients.core.shell.typography.TypefaceNames
 import com.android.filesapp.clients.core.shell.typography.TypefaceTokens
 import com.android.filesapp.clients.core.shell.typography.TypographyTokens
 import com.android.filesapp.clients.core.shell.typography.createTypography
+import com.android.filesapp.clients.shared.theme.IconSizeTokens
+import com.android.filesapp.clients.shared.theme.LocalIconSizeTokens
+import com.android.filesapp.clients.shared.theme.LocalSizeTokens
+import com.android.filesapp.clients.shared.theme.LocalSpacingTokens
+import com.android.filesapp.clients.shared.theme.SizeTokens
+import com.android.filesapp.clients.shared.theme.SpacingTokens
 import com.android.filesapp.clients.shared.ui.AdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.findActivity
@@ -75,9 +81,16 @@ fun FilesTheme(
             createTypography(typographyTokens)
         }
 
+    val spacing = remember { SpacingTokens() }
+    val iconSizes = remember { IconSizeTokens() }
+    val sizes = remember { SizeTokens() }
+
     MaterialExpressiveTheme(colorScheme = colorScheme, typography = typography) {
         CompositionLocalProvider(
             LocalAdaptiveProperties provides adaptiveProperties,
+            LocalSpacingTokens provides spacing,
+            LocalIconSizeTokens provides iconSizes,
+            LocalSizeTokens provides sizes,
             // Enable inset double-stroke focus rings
             LocalRippleThemeConfiguration provides
                 RippleDefaults.InsetFocusRingRippleThemeConfiguration,

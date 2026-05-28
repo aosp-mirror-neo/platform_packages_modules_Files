@@ -23,6 +23,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.theme.IconSizeTokens
+import com.android.filesapp.clients.shared.theme.SizeTokens
+import com.android.filesapp.clients.shared.theme.SpacingTokens
+import com.android.filesapp.clients.shared.theme.iconSizes
+import com.android.filesapp.clients.shared.theme.sizes
+import com.android.filesapp.clients.shared.theme.spacing
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -70,5 +76,23 @@ class FilesThemeTest {
         // default instance or check some specific property if needed. For now, just ensuring it's
         // provided.
         assertThat(typography).isNotEqualTo(Typography())
+    }
+
+    @Test
+    fun filesTheme_providesDimensionTokens() {
+        var spacing: SpacingTokens? = null
+        var iconSizes: IconSizeTokens? = null
+        var sizes: SizeTokens? = null
+        composeTestRule.setContent {
+            FilesTheme(isDesktop = false) {
+                spacing = MaterialTheme.spacing
+                iconSizes = MaterialTheme.iconSizes
+                sizes = MaterialTheme.sizes
+            }
+        }
+
+        assertThat(spacing).isEqualTo(SpacingTokens())
+        assertThat(iconSizes).isEqualTo(IconSizeTokens())
+        assertThat(sizes).isEqualTo(SizeTokens())
     }
 }
