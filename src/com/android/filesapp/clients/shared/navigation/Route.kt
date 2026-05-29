@@ -86,6 +86,12 @@ sealed interface Route {
 
     @Serializable data object Home : Route
 
+    @NavParent(parent = Home::class) @Serializable data object Suggested : Route
+
+    @NavParent(parent = Home::class, isStartDestination = true)
+    @Serializable
+    data object Browse : Route
+
     @Serializable data object Recents : Route
 
     @Serializable

@@ -44,4 +44,7 @@ sealed class MultiSlot : Slot {
 
     /** Item that appears in the overflow menu of the top bar. */
     data object TopBarOverflowMenuItemsSlot : MultiSlot()
+
+    /** Items that represent tabs for navigating to children. */
+    data object TabGroupItems : MultiSlot()
 }

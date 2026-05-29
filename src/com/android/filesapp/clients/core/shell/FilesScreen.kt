@@ -20,9 +20,11 @@ import android.util.Log
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -47,12 +49,14 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.android.filesapp.R
 import com.android.filesapp.clients.core.PluginManager
+import com.android.filesapp.clients.shared.composables.TabPaneSwitcher
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.navigation.routeTypeMap
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.SingleSlot
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalClock
 import java.time.Clock
 import kotlin.reflect.KClass
@@ -69,7 +73,13 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
         pluginManager.rootRoutes.toSet(),
         parentResolver = pluginManager.parentByChild::get,
     )
-    val startDestination = Route.Recents
+
+    val startDestination =
+        if (LocalAdaptiveProperties.current.isDesktop) {
+            Route.Recents
+        } else {
+            Route.Home
+        }
 
     val clock = Clock.systemDefaultZone()
     val primaryRoute = navigator.primaryRoute.collectAsStateWithLifecycle()
@@ -195,12 +205,28 @@ private fun NavGraphBuilder.addRoutes(
                 // Bind this nested controller to the global Navigator.
                 Navigator.BindNested(innerNavController, navigator, children.toSet())
 
-                Column {
-                    // TODO(b/505227488): Expose the Slot for tab items here.
+                Column(modifier = Modifier.fillMaxSize()) {
+                    val switcherItems =
+                        pluginManager.generateContentForSlot(
+                            MultiSlot.TabGroupItems,
+                            maxItems = 2,
+                            primaryRoute = it.toRoute(routeClass),
+                        )
+                    if (switcherItems.isNotEmpty()) {
+                        TabPaneSwitcher {
+                            switcherItems.forEach { item ->
+                                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                    item.content()
+                                }
+                            }
+                        }
+                    }
+
                     // Render the nested NavHost for the children.
                     NavHost(
                         navController = innerNavController,
                         startDestination = children.first(),
+                        modifier = Modifier.weight(1f),
                     ) {
                         addRoutes(children, pluginManager, navigator, routeTypeMap)
                     }
