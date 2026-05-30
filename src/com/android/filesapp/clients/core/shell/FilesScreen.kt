@@ -47,7 +47,6 @@ import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
-import com.android.filesapp.clients.shared.navigation.Route.DialogRoute
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.ui.LocalClock
@@ -131,23 +130,25 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                     popEnterTransition = { EnterTransition.None },
                     popExitTransition = { ExitTransition.None },
                 ) {
-                    pluginManager.routes.forEach { routeClass ->
-                        if (DialogRoute::class.java.isAssignableFrom(routeClass.java)) {
-                            dialog(routeClass) {
-                                pluginManager.contentForSlot(
-                                    SingleSlot.DialogContent,
-                                    maxItems = 1,
-                                    primaryRoute = it.toRoute(routeClass),
-                                )
-                            }
-                        } else {
-                            composable(routeClass) {
-                                pluginManager.contentForSlot(
-                                    SingleSlot.MainContent,
-                                    maxItems = 1,
-                                    primaryRoute = it.toRoute(routeClass),
-                                )
-                            }
+                    // Dialog routes use a different composable, so treat them separately.
+                    pluginManager.dialogRoutes.forEach { routeClass ->
+                        dialog(routeClass) {
+                            pluginManager.contentForSlot(
+                                SingleSlot.DialogContent,
+                                maxItems = 1,
+                                primaryRoute = it.toRoute(routeClass),
+                            )
+                        }
+                    }
+
+                    // The remaining routes are not special, so just implement them normally here.
+                    pluginManager.standaloneRoutes.forEach { routeClass ->
+                        composable(routeClass) {
+                            pluginManager.contentForSlot(
+                                SingleSlot.MainContent,
+                                maxItems = 1,
+                                primaryRoute = it.toRoute(routeClass),
+                            )
                         }
                     }
                 }
