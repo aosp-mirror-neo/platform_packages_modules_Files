@@ -44,10 +44,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.android.filesapp.R
 import com.android.filesapp.clients.core.PluginManager
-import com.android.filesapp.clients.shared.navigation.DialogRoute
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.navigation.Route.DialogRoute
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.ui.LocalClock

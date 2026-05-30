@@ -17,7 +17,7 @@
 package com.android.filesapp.clients.plugins.delete
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.navigation.DialogRoute.Delete
+import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.Delete
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.selection.Selection

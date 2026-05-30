@@ -22,9 +22,9 @@ import android.os.UserHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
-import com.android.filesapp.clients.shared.navigation.DialogRoute.ProfileUnavailable
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.ProfileUnavailable
 import com.android.filesapp.clients.shared.user.ProfileSwitchOutcome
 import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.clients.shared.user.UserProfile

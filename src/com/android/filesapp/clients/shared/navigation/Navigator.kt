@@ -23,6 +23,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavController
 import androidx.navigation.NavOptionsBuilder
 import com.android.filesapp.clients.shared.ActivityMain
+import com.android.filesapp.clients.shared.navigation.Route.DialogRoute
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
 import kotlin.reflect.KClass
