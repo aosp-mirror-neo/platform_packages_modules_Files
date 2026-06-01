@@ -16,10 +16,12 @@
 
 package com.android.filesapp.clients.shared.navigation
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -28,6 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.navigation.Route.DialogRoute
 import com.android.filesapp.shared.DataSourceName
 import com.google.common.truth.Truth.assertThat
+import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -47,7 +50,7 @@ class NavigatorTest {
     }
 
     @Test
-    fun navigator_bindsNavController_andUpdatesCurrentRoute() = runTest {
+    fun navigator_bindsRootNavController_andUpdatesCurrentRoute() = runTest {
         val testRoutes = setOf(Route.Home::class, Route.Directory::class)
         val navigator = Navigator(CoroutineScope(Dispatchers.Main))
         lateinit var navController: NavHostController
@@ -55,7 +58,7 @@ class NavigatorTest {
         composeTestRule.setContent {
             navController = rememberNavController()
 
-            Navigator.bindNavigator(navController, navigator, testRoutes)
+            Navigator.BindRoot(navController, navigator, testRoutes)
 
             NavHost(navController = navController, startDestination = Route.Home) {
                 composable<Route.Home> {}
@@ -89,7 +92,7 @@ class NavigatorTest {
             navController = rememberNavController()
 
             if (isBound) {
-                Navigator.bindNavigator(navController, navigator, testRoutes)
+                Navigator.BindRoot(navController, navigator, testRoutes)
             }
 
             NavHost(navController = navController, startDestination = Route.Home) {
@@ -124,7 +127,7 @@ class NavigatorTest {
         composeTestRule.setContent {
             navController = rememberNavController()
 
-            Navigator.bindNavigator(navController, navigator, testRoutes)
+            Navigator.BindRoot(navController, navigator, testRoutes)
 
             NavHost(navController = navController, startDestination = Route.Home) {
                 composable<Route.Home> {}
@@ -146,6 +149,52 @@ class NavigatorTest {
     }
 
     @Test
+    fun navigator_recursiveDeferredNavigation_worksAcrossMultipleLevels() = runTest {
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        val parentResolver: (KClass<out Route>) -> KClass<out Route>? = { routeClass ->
+            when (routeClass) {
+                Route.TestChild::class -> Route.TestParent::class
+                else -> null
+            }
+        }
+
+        lateinit var rootController: NavHostController
+        lateinit var nestedController: NavHostController
+
+        composeTestRule.setContent {
+            rootController = rememberNavController()
+            Navigator.BindRoot(
+                rootController,
+                navigator,
+                setOf(Route.Home::class, Route.TestParent::class),
+                parentResolver = parentResolver,
+            )
+
+            NavHost(navController = rootController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                composable<Route.TestParent> {
+                    nestedController = rememberNavController()
+                    Navigator.BindNested(nestedController, navigator, setOf(Route.TestChild::class))
+                    NavHost(navController = nestedController, startDestination = Route.TestChild) {
+                        composable<Route.TestChild> { Text("Nested TestChild contents") }
+                    }
+                }
+            }
+        }
+
+        composeTestRule.waitForIdle()
+
+        // The start route is Home thus the TestParent sub-graph is not attached yet. Navigate to
+        // TestChild and ensure that the nested nav-graph is attached and the route contents are
+        // properly composed.
+        composeTestRule.runOnUiThread { navigator.navigate(Route.TestChild) }
+        composeTestRule.waitForIdle()
+
+        assertThat(navigator.activeRoute.value).isEqualTo(Route.TestChild)
+        composeTestRule.onNodeWithText("Nested TestChild contents").assertExists()
+    }
+
+    @Test
     fun navigator_filtersDialogRoutes() = runTest {
         val testRoutes = setOf(Route.Home::class, DialogRoute.TestDialogRoute::class)
         val navigator = Navigator(CoroutineScope(Dispatchers.Main))
@@ -154,7 +203,7 @@ class NavigatorTest {
         composeTestRule.setContent {
             navController = rememberNavController()
 
-            Navigator.bindNavigator(navController, navigator, testRoutes)
+            Navigator.BindRoot(navController, navigator, testRoutes)
 
             NavHost(navController = navController, startDestination = Route.Home) {
                 composable<Route.Home> {}
@@ -193,7 +242,7 @@ class NavigatorTest {
         composeTestRule.setContent {
             navController = rememberNavController()
 
-            Navigator.bindNavigator(navController, navigator, testRoutes)
+            Navigator.BindRoot(navController, navigator, testRoutes)
 
             NavHost(navController = navController, startDestination = Route.Home) {
                 composable<Route.Home> {}
@@ -213,5 +262,98 @@ class NavigatorTest {
         assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
         // Verify Navigator activeRoute UPDATES to DialogRoute.TestDialogRoute
         assertThat(navigator.activeRoute.value).isEqualTo(DialogRoute.TestDialogRoute)
+    }
+
+    @Test
+    fun navigator_navigate_toRouteWithArguments_preservesArguments() = runTest {
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+
+        // Define a hierarchy: Home -> TestParent -> Directory(arg)
+        val parentResolver: (KClass<out Route>) -> KClass<out Route>? = { routeClass ->
+            when (routeClass) {
+                Route.Directory::class -> Route.TestParent::class
+                else -> null
+            }
+        }
+
+        lateinit var rootController: NavHostController
+        lateinit var nestedController: NavHostController
+        // We include Directory in the set of routes to resolve, but we won't bind it
+        // to a NavController initially.
+        val testRoutes = setOf(Route.Home::class, Route.TestParent::class, Route.Directory::class)
+
+        composeTestRule.setContent {
+            rootController = rememberNavController()
+            Navigator.BindRoot(
+                rootController,
+                navigator,
+                setOf(Route.Home::class, Route.TestParent::class),
+                parentResolver = parentResolver,
+            )
+
+            NavHost(navController = rootController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                composable<Route.TestParent> {
+                    nestedController = rememberNavController()
+                    // Bind Directory (the child route) to the nested controller.
+                    Navigator.BindNested(nestedController, navigator, setOf(Route.Directory::class))
+                    NavHost(
+                        navController = nestedController,
+                        startDestination = Route.Directory(DataSourceName("start"), "start", 0),
+                        typeMap = routeTypeMap,
+                    ) {
+                        composable<Route.Directory>(typeMap = routeTypeMap) {
+                            Text("Nested Directory contents")
+                        }
+                    }
+                }
+            }
+        }
+
+        composeTestRule.waitForIdle()
+
+        // Navigate to Directory with specific arguments. Directory is the final destination and is
+        // managed by nestedController's graph which is not bound as [Route.Home] is the start
+        // destination to the root [NavHost].
+        val targetRoute = Route.Directory(DataSourceName("auth"), "root", 42)
+        composeTestRule.runOnUiThread { navigator.navigate(targetRoute) }
+        composeTestRule.waitForIdle()
+
+        // Verify route updated in NavController with CORRECT arguments.
+        val actualRoute = Route.from(nestedController.currentBackStackEntry, testRoutes)
+        assertThat(actualRoute).isEqualTo(targetRoute)
+        assertThat(navigator.activeRoute.value).isEqualTo(targetRoute)
+        composeTestRule.onNodeWithText("Nested Directory contents").assertExists()
+    }
+
+    @Test
+    fun navigator_navigate_toUnknownRoute_fallsBackToStartDestination() = runTest {
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+
+        lateinit var navController: NavHostController
+        val testRoutes = setOf(Route.Home::class, Route.Recents::class)
+
+        composeTestRule.setContent {
+            navController = rememberNavController()
+            // Bind both routes so they can be resolved by Navigator
+            Navigator.BindRoot(navController, navigator, testRoutes)
+
+            NavHost(navController = navController, startDestination = Route.Home) {
+                composable<Route.Home> { Text("Home Screen") }
+                // Route.Recents is NOT in the NavGraph
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        assertThat(navigator.activeRoute.value).isEqualTo(Route.Home)
+
+        // Navigate to a route (Recents) that is NOT in the NavGraph.
+        // It should fallback to the start destination (Home).
+        composeTestRule.runOnUiThread { navigator.navigate(Route.Recents) }
+        composeTestRule.waitForIdle()
+
+        // Still at Home because Recents was not found in the graph
+        assertThat(navigator.activeRoute.value).isEqualTo(Route.Home)
+        composeTestRule.onNodeWithText("Home Screen").assertExists()
     }
 }

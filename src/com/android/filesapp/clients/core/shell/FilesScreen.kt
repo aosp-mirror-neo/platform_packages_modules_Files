@@ -20,6 +20,7 @@ import android.util.Log
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
@@ -37,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
@@ -52,12 +55,20 @@ import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.ui.LocalClock
 import java.time.Clock
+import kotlin.reflect.KClass
+import kotlin.reflect.KType
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
     val navController = rememberNavController()
-    Navigator.bindNavigator(navController, navigator, pluginManager.routes)
+
+    Navigator.BindRoot(
+        navController,
+        navigator,
+        pluginManager.rootRoutes.toSet(),
+        parentResolver = pluginManager.parentByChild::get,
+    )
     val startDestination = Route.Recents
 
     val clock = Clock.systemDefaultZone()
@@ -131,27 +142,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                     popEnterTransition = { EnterTransition.None },
                     popExitTransition = { ExitTransition.None },
                 ) {
-                    // Dialog routes use a different composable, so treat them separately.
-                    pluginManager.dialogRoutes.forEach { routeClass ->
-                        dialog(routeClass, typeMap = routeTypeMap) {
-                            pluginManager.contentForSlot(
-                                SingleSlot.DialogContent,
-                                maxItems = 1,
-                                primaryRoute = it.toRoute(routeClass),
-                            )
-                        }
-                    }
-
-                    // The remaining routes are not special, so just implement them normally here.
-                    pluginManager.standaloneRoutes.forEach { routeClass ->
-                        composable(routeClass, typeMap = routeTypeMap) {
-                            pluginManager.contentForSlot(
-                                SingleSlot.MainContent,
-                                maxItems = 1,
-                                primaryRoute = it.toRoute(routeClass),
-                            )
-                        }
-                    }
+                    addRoutes(pluginManager.rootRoutes, pluginManager, navigator, routeTypeMap)
                 }
             },
             bottomBar = {
@@ -162,5 +153,67 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                 )
             },
         )
+    }
+}
+
+/**
+ * Recursively adds routes to the [NavGraphBuilder] based on the hierarchy defined in
+ * [PluginManager].
+ *
+ * Parent routes (those with children) are rendered as standard composable leaf nodes that
+ * themselves host a nested [NavHost]. This architecture ensures synchronized animations and
+ * isolated navigation lifecycles for nested UI components, which is critical for maintaining UI
+ * state consistency when performing transitions between root routes.
+ */
+private fun NavGraphBuilder.addRoutes(
+    routes: List<KClass<out Route>>,
+    pluginManager: PluginManager,
+    navigator: Navigator,
+    routeTypeMap: Map<KType, NavType<*>>,
+) {
+    routes.forEach { routeClass ->
+        val children = pluginManager.childrenByGraph[routeClass]
+
+        // Dialog routes are validated and enforced first to ensure consistent UI overlay behavior
+        // even if a plugin inadvertently assigns a child graph to a dialog.
+        if (routeClass in pluginManager.dialogRoutes) {
+            dialog(routeClass, typeMap = routeTypeMap) {
+                pluginManager.contentForSlot(
+                    SingleSlot.DialogContent,
+                    maxItems = 1,
+                    primaryRoute = it.toRoute(routeClass),
+                )
+            }
+        } else if (children != null) {
+            // Parent routes are defined as standard composables that host a nested NavHost. This
+            // allows for the parent route to host navigation controls (e.g. a tabbed navigation)
+            // while the child routes host the content. Having this setup ensures that the UI
+            // transitions are synchronized in a way that the [navigation] DSL does not provide.
+            composable(routeClass, typeMap = routeTypeMap) {
+                val innerNavController = rememberNavController()
+
+                // Bind this nested controller to the global Navigator.
+                Navigator.BindNested(innerNavController, navigator, children.toSet())
+
+                Column {
+                    // TODO(b/505227488): Expose the Slot for tab items here.
+                    // Render the nested NavHost for the children.
+                    NavHost(
+                        navController = innerNavController,
+                        startDestination = children.first(),
+                    ) {
+                        addRoutes(children, pluginManager, navigator, routeTypeMap)
+                    }
+                }
+            }
+        } else {
+            composable(routeClass, typeMap = routeTypeMap) {
+                pluginManager.contentForSlot(
+                    SingleSlot.MainContent,
+                    maxItems = 1,
+                    primaryRoute = it.toRoute(routeClass),
+                )
+            }
+        }
     }
 }

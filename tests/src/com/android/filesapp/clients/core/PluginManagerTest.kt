@@ -26,6 +26,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.navigation.Route.RouteCycleA
+import com.android.filesapp.clients.shared.navigation.Route.RouteCycleB
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.clients.shared.plugin.Order
@@ -555,5 +557,156 @@ class PluginManagerTest {
         val pluginManager = PluginManager(setOf(specEnabled, specDisabled), testSession)
 
         assertThat(pluginManager.routes).containsExactly(Route.Home::class)
+    }
+
+    @Test
+    fun contentForSlot_resolvesParentContent() {
+        val pluginParent =
+            object : Plugin {
+                override val id = "plugin_parent"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PrimaryTopBarSlot,
+                            supportedRoutes = setOf(Route.TestParent::class),
+                            content = {
+                                PluginContent(
+                                    id = "parent_content",
+                                    priority = Order.FIRST,
+                                    content = { Text("Parent Content") },
+                                )
+                            },
+                        )
+                    )
+            }
+        val pluginChild =
+            object : Plugin {
+                override val id = "plugin_parent"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PrimaryTopBarSlot,
+                            supportedRoutes = setOf(Route.TestChild::class),
+                            content = {
+                                PluginContent(
+                                    id = "parent_content",
+                                    priority = Order.FIRST,
+                                    content = { Text("Child Content") },
+                                )
+                            },
+                        )
+                    )
+            }
+
+        val pluginManager =
+            PluginManager(setOf(pluginParent.toSpec(), pluginChild.toSpec()), testSession)
+
+        // Navigate to "TestChild", which is a child of "TestParent"
+        composeTestRule.setContent {
+            pluginManager.contentForSlot(
+                SingleSlot.PrimaryTopBarSlot,
+                maxItems = 2,
+                primaryRoute = Route.TestChild,
+            )
+        }
+
+        // Even though we are on TestChild, TestParent's content should be visible.
+        composeTestRule.onNodeWithText("Parent Content").assertExists()
+    }
+
+    @Test
+    fun routes_buildsHierarchy() {
+        val plugin =
+            object : Plugin {
+                override val id = "plugin"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.MainContent,
+                            supportedRoutes = setOf(Route.TestChild::class),
+                            content = { null },
+                        ),
+                        SlotRegistration(
+                            type = SingleSlot.PrimaryTopBarSlot,
+                            supportedRoutes = setOf(Route.TestParent::class),
+                            content = { null },
+                        ),
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(plugin.toSpec()), testSession)
+
+        // TestChild has TestParent as parent. Both must be supported for the hierarchy to build.
+        assertThat(pluginManager.routes)
+            .containsAtLeast(Route.TestParent::class, Route.TestChild::class)
+        assertThat(pluginManager.rootRoutes).contains(Route.TestParent::class)
+        assertThat(pluginManager.childrenByGraph[Route.TestParent::class])
+            .containsExactly(Route.TestChild::class)
+    }
+
+    @Test
+    fun routes_excludesChildIfHostNotSupported() {
+        val plugin =
+            object : Plugin {
+                override val id = "plugin"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.MainContent,
+                            supportedRoutes = setOf(Route.TestChild::class),
+                            content = { null },
+                        )
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(plugin.toSpec()), testSession)
+
+        // TestChild's host (TestParent) is not supported, so TestChild is excluded.
+        assertThat(pluginManager.routes).isEmpty()
+    }
+
+    @Test
+    fun routes_fallsBackToStandaloneIfChildrenNotSupported() {
+        val plugin =
+            object : Plugin {
+                override val id = "plugin"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.MainContent,
+                            supportedRoutes = setOf(Route.TestParent::class),
+                            content = { null },
+                        )
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(plugin.toSpec()), testSession)
+
+        // TestParent is supported but none of its children are, so it's a standalone route.
+        assertThat(pluginManager.routes).containsExactly(Route.TestParent::class)
+        assertThat(pluginManager.standaloneRoutes).contains(Route.TestParent::class)
+        assertThat(pluginManager.childrenByGraph).doesNotContainKey(Route.TestParent::class)
+    }
+
+    @Test
+    fun routes_handlesCyclesGracefully() {
+        val plugin =
+            object : Plugin {
+                override val id = "plugin"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.MainContent,
+                            supportedRoutes = setOf(RouteCycleA::class, RouteCycleB::class),
+                            content = { null },
+                        )
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(plugin.toSpec()), testSession)
+
+        // The cycle A -> B -> A should be detected. isRouteActive will return false for both
+        // because they never reach a root.
+        assertThat(pluginManager.routes).isEmpty()
     }
 }
