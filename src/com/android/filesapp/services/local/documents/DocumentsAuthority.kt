@@ -18,7 +18,6 @@ package com.android.filesapp.services.local.documents
 import android.content.Context
 import android.os.UserHandle
 import android.provider.DocumentsContract
-import android.util.Log
 import androidx.core.net.toUri
 import androidx.paging.InvalidatingPagingSourceFactory
 import androidx.paging.PagingSource
@@ -43,18 +42,11 @@ import java.io.FileNotFoundException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -67,33 +59,37 @@ import kotlinx.coroutines.withContext
  *
  * @param userContext context specific to the user specified by [userHandle].
  * @param userHandle The user this data source is owned by.
- * @param packageMonitor Service for observing changes to packages to detect changes to
- *   DocumentsProvider authorities.
  * @param serviceScope A coroutine scope tied to the lifecycle of the service owning this data
  *   source, used for long-running observation jobs.
  * @param backgroundDispatcher a dispatcher to run any I/O calls. In this cause it's
  *   DocumentsProvider-related Binder calls.
  * @see [android.provider.DocumentsProvider]
  */
-class DocumentsDataSource(
+class DocumentsAuthority(
     private val userContext: Context,
     override val userHandle: UserHandle,
-    private val packageMonitor: PackageMonitor,
+    override val sourceName: DataSourceName,
+    private val authority: AuthorityId,
     private val serviceScope: CoroutineScope,
     private val backgroundDispatcher: CoroutineDispatcher,
 ) : DataSource {
-    override val sourceName = SOURCE_NAME
-
     companion object {
-        const val TAG = "DocumentsDataSource"
-        /** The unique identifier of this backend in [ItemId]s. */
-        val SOURCE_NAME = DataSourceName("com.android.filesapp.documentsprovider")
+        const val TAG = "DocumentsAuthority"
+
+        fun createSourceName(authority: AuthorityId) =
+            DataSourceName("com.android.filesapp.documentsprovider:${authority.authorityName}")
+
         private val OBSERVER_TIMEOUT = 5.seconds
         private const val MAX_ROOTS_PER_AUTHORITY = 10
     }
 
     override fun observeRoots(): Flow<List<Root>> {
-        return rootsFlow.map { roots -> roots.map { it.toItem() } }
+        return observeRootsInternal().map { response ->
+            when (response) {
+                is LoadingResponse.Success -> response.data.map { it.toItem() }
+                else -> emptyList()
+            }
+        }
     }
 
     override fun resolveItem(itemId: ItemId): FlowResult<Item> = flow {
@@ -120,8 +116,8 @@ class DocumentsDataSource(
             return@flow
         }
         val uri = itemId.internalId.toUri()
-        val authority = uri.authority
-        if (authority == null) {
+        val auth = uri.authority
+        if (auth == null || auth != authority.authorityName) {
             emit(
                 LoadingResponse.Error(
                     IllegalArgumentException("resolveItem: unknown authority, itemId=$itemId")
@@ -131,34 +127,43 @@ class DocumentsDataSource(
         }
         when {
             DocumentsContract.isRootUri(userContext, uri) -> {
-                val id = DocumentsContract.getRootId(uri)!!
+                val rootId = DocumentsContract.getRootId(uri)!!
                 emitAll(
-                    rootsFlow.map { roots ->
-                        roots
-                            .find { root -> root.authority == authority && root.rootId == id }
-                            ?.let { root -> LoadingResponse.Success(root.toItem()) }
-                            ?: LoadingResponse.Error(FileNotFoundException("not found: $itemId"))
+                    observeRootsInternal().map { response ->
+                        when (response) {
+                            is LoadingResponse.Loading -> LoadingResponse.Loading(null)
+                            is LoadingResponse.Success -> {
+                                response.data
+                                    .find { it.rootId == rootId }
+                                    ?.let { LoadingResponse.Success(it.toItem()) }
+                                    ?: LoadingResponse.Error(
+                                        FileNotFoundException("root not found: $rootId")
+                                    )
+                            }
+                            is LoadingResponse.Error -> LoadingResponse.Error(response.error)
+                        }
                     }
                 )
             }
             DocumentsContract.isDocumentUri(userContext, uri) -> {
                 val id = DocumentsContract.getDocumentId(uri)
                 emitAll(
-                    observeDocumentsInternal(DocumentsQuery.Document(authority, id)).map {
-                        when (it) {
-                            is LoadingResponse.Loading -> LoadingResponse.Loading(null)
-                            is LoadingResponse.Success -> {
-                                val docs = it.data
-                                docs.firstOrNull()?.let { doc ->
-                                    LoadingResponse.Success(doc.toItem())
+                    observeDocumentsInternal(DocumentsQuery.Document(authority.authorityName, id))
+                        .map {
+                            when (it) {
+                                is LoadingResponse.Loading -> LoadingResponse.Loading(null)
+                                is LoadingResponse.Success -> {
+                                    val docs = it.data
+                                    docs.firstOrNull()?.let { doc ->
+                                        LoadingResponse.Success(doc.toItem())
+                                    }
+                                        ?: LoadingResponse.Error(
+                                            FileNotFoundException("not found: $itemId")
+                                        )
                                 }
-                                    ?: LoadingResponse.Error(
-                                        FileNotFoundException("not found: $itemId")
-                                    )
+                                is LoadingResponse.Error -> LoadingResponse.Error(it.error)
                             }
-                            is LoadingResponse.Error -> LoadingResponse.Error(it.error)
                         }
-                    }
                 )
             }
             else -> {
@@ -172,101 +177,19 @@ class DocumentsDataSource(
         }
     }
 
-    /** A data-source-scoped singleton flow that observes all DocumentsProvider roots for a user. */
-    private val rootsFlow =
-        observeRootsInternal()
-            .stateIn(
-                scope = serviceScope,
-                started =
-                    SharingStarted.WhileSubscribed(
-                        stopTimeoutMillis = OBSERVER_TIMEOUT.inWholeMilliseconds
-                    ),
-                initialValue = emptyList(),
-            )
-
-    /** Aggregates roots from all authorities for a single user. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observeRootsInternal(): Flow<List<DocumentsRoot>> = channelFlow {
-        val rootUpdates = Channel<Pair<AuthorityId, LoadingResponse<List<DocumentsRoot>>>>()
-
-        // Observes the current set of the user's authorities and in response to changes, either
-        // starts, stops, or restarts observation of changed authorities' roots.
-        var currentAuthoritySet = AuthoritySet()
-
-        val collectJob = launch {
-            val rootMonitorJobs = mutableMapOf<AuthorityId, Job>()
-            packageMonitor.observeDocumentsProviderAuthorities(userHandle).collect { newAuthoritySet
-                ->
-                val authorityDiff = newAuthoritySet.diff(currentAuthoritySet)
-                currentAuthoritySet = newAuthoritySet
-
-                // 1) For each newly discovered authority, start observing its roots.
-                // 2) For each updated authority, restart observation.
-                for (authority in authorityDiff.added + authorityDiff.changed) {
-                    rootMonitorJobs[authority]?.cancel()
-                    rootMonitorJobs[authority] = launch {
-                        observeRootsForAuthority(authority.authorityName).collect { response ->
-                            rootUpdates.send(Pair(authority, response))
-                        }
-                    }
-                }
-                // 3) For each removed authority, remove the flow from the map.
-                for (authority in authorityDiff.removed) {
-                    rootMonitorJobs.remove(authority)?.cancel()
-                    rootUpdates.send(Pair(authority, LoadingResponse.Success(emptyList())))
-                }
-            }
-        }
-
-        // Sequentially process updates to the current set of roots, to ensure that each list of
-        // roots is emitted in the same order as updates to it.
-        val combineJob = launch {
-            val currentRoots = mutableMapOf<AuthorityId, List<DocumentsRoot>>()
-            for ((authority, response) in rootUpdates) {
-                when (response) {
-                    is LoadingResponse.Success -> {
-                        if (response.data.isEmpty()) {
-                            currentRoots.remove(authority)
-                        } else {
-                            currentRoots[authority] = response.data
-                        }
-                    }
-                    is LoadingResponse.Error -> {
-                        // On a single-authority error we just hide it from the list.
-                        val e = response.error
-                        Log.e(TAG, "error loading roots for ${authority.authorityName}: $e")
-                        currentRoots.remove(authority)
-                    }
-                    is LoadingResponse.Loading -> {
-                        // Keep existing roots while reloading.
-                    }
-                }
-                send(currentRoots.values.flatten())
-            }
-        }
-        awaitClose {
-            collectJob.cancel()
-            combineJob.cancel()
-        }
-    }
-
     /**
-     * Observes the roots for a given [authority].
+     * Observes the roots for the authority.
      *
      * Load the initial set f roots, then observe the roots URI for changes and emit a new set or
      * roots any time a change is signalled.
      */
-    private fun observeRootsForAuthority(authority: String): FlowResult<List<DocumentsRoot>> =
-        flow {
-            emitAll(
-                loadRootsForAuthority(
-                    userContext,
-                    backgroundDispatcher,
-                    authority,
-                    MAX_ROOTS_PER_AUTHORITY,
-                )
-            )
-        }
+    private fun observeRootsInternal(): FlowResult<List<DocumentsRoot>> =
+        loadRootsForAuthority(
+            userContext,
+            backgroundDispatcher,
+            authority.authorityName,
+            MAX_ROOTS_PER_AUTHORITY,
+        )
 
     /** A cache of hot flows observing query results. */
     private val documentQueries =
@@ -297,7 +220,7 @@ class DocumentsDataSource(
             displayName = displayName,
             lastModifiedMs = null,
             // TODO(b/505174337): Shared handlers.
-            capabilities = ItemCapabilities(queryable = DocumentsQueryable(authority, documentId)),
+            capabilities = ItemCapabilities(queryable = DocumentsQueryable(documentId)),
             totalBytes = capacityBytes,
             availableBytes = availableBytes,
         )
@@ -316,7 +239,7 @@ class DocumentsDataSource(
                 displayName = displayName,
                 lastModifiedMs = lastModifiedMs,
                 // TODO(b/505174337): Shared handlers.
-                capabilities = ItemCapabilities(queryable = DocumentsQueryable(authority, id)),
+                capabilities = ItemCapabilities(queryable = DocumentsQueryable(id)),
             )
         } else {
             val openable = Openable {
@@ -346,17 +269,15 @@ class DocumentsDataSource(
     /**
      * Lists children of a given document.
      *
-     * @param authority The documents authority to query.
      * @param parentDocumentId The ID of the document to query the children for.
      * @see [android.provider.DocumentsProvider.queryChildDocuments]
      */
-    inner class DocumentsQueryable(val authority: String, val parentDocumentId: String) :
-        Queryable {
+    inner class DocumentsQueryable(val parentDocumentId: String) : Queryable {
         override suspend fun children(
             observeScope: CoroutineScope,
             sortState: SortState,
         ): PagedQueryResult {
-            val query = DocumentsQuery.Children(authority, parentDocumentId)
+            val query = DocumentsQuery.Children(authority.authorityName, parentDocumentId)
             var currentValue: LoadingResponse<out List<Document>> = LoadingResponse.Loading(null)
             val factory = InvalidatingPagingSourceFactory {
                 object : PagingSource<Int, Item>() {

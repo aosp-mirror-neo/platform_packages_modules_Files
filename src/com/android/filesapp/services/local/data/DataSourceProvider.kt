@@ -20,15 +20,21 @@ import android.content.Context
 import android.os.UserHandle
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.services.local.ServiceCoroutineScope
-import com.android.filesapp.services.local.documents.DocumentsDataSource
+import com.android.filesapp.services.local.SharedFlowMap
+import com.android.filesapp.services.local.documents.AuthoritySet
+import com.android.filesapp.services.local.documents.DocumentsAuthority
 import com.android.filesapp.services.local.documents.PackageMonitor
 import com.android.filesapp.shared.Background
 import com.android.filesapp.shared.DataSourceName
+import com.android.filesapp.shared.VersionedMap
 import com.android.filesapp.shared.extensions.runInUserContext
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 /**
  * A provider responsible for discovering and creating all available [DataSource]s for a given user.
@@ -38,9 +44,9 @@ interface DataSourceProvider {
      * Discovers and creates all available [DataSource]s for the given [UserHandle].
      *
      * @param userHandle The context identifying the user to discover sources for.
-     * @return A map of source names to their corresponding [DataSource] implementations.
+     * @return A flow of events indicating data source availability.
      */
-    fun createDataSources(userHandle: UserHandle): Map<DataSourceName, DataSource>
+    fun observeDataSources(userHandle: UserHandle): Flow<VersionedMap<DataSourceName, DataSource>>
 }
 
 /** The default implementation of [DataSourceProvider] that adds local filesystem storage. */
@@ -54,32 +60,58 @@ constructor(
     @param:Background val backgroundDispatcher: CoroutineDispatcher,
 ) : DataSourceProvider {
 
-    override fun createDataSources(userHandle: UserHandle): Map<DataSourceName, DataSource> {
+    /** Stores all the discovered [DataSource]s for a [UserHandle]. */
+    private val userHandleDataSources =
+        SharedFlowMap<UserHandle, VersionedMap<DataSourceName, DataSource>>(serviceScope, 5.seconds)
 
-        val sources = mutableMapOf<DataSourceName, DataSource>()
+    override fun observeDataSources(
+        userHandle: UserHandle
+    ): Flow<VersionedMap<DataSourceName, DataSource>> {
+        return userHandleDataSources.getOrCreateStateFlow(userHandle, VersionedMap()) {
+            flow {
+                // Switch to the correct user context before building data sources
+                context.runInUserContext(userHandle) { userContext ->
+                    val fs =
+                        FileSystemDataSource(
+                            userContext,
+                            userHandle,
+                            observationManager,
+                            serviceScope,
+                            backgroundDispatcher,
+                        )
+                    // Start with a singular filesystem data source that does not change.
+                    var dataSources: VersionedMap<DataSourceName, DataSource> =
+                        VersionedMap.of(fs.sourceName to fs)
+                    emit(dataSources)
 
-        // Switch to the correct user context before building data sources
-        context.runInUserContext(userHandle) { userCtx ->
-            val fileSystemDataSource =
-                FileSystemDataSource(
-                    userCtx,
-                    userHandle,
-                    observationManager,
-                    serviceScope,
-                    backgroundDispatcher,
-                )
-            sources[fileSystemDataSource.sourceName] = fileSystemDataSource
-            val documentsDataSource =
-                DocumentsDataSource(
-                    userCtx,
-                    userHandle,
-                    packageMonitor,
-                    serviceScope,
-                    backgroundDispatcher,
-                )
-            sources[documentsDataSource.sourceName] = documentsDataSource
+                    // Continuously monitor DocumentsProvider authorities.
+                    var documentsAuthorities = AuthoritySet()
+                    packageMonitor.observeDocumentsProviderAuthorities(userHandle).collect {
+                        newAuthorities ->
+                        val diff = newAuthorities.diff(documentsAuthorities)
+                        documentsAuthorities = newAuthorities
+                        val updatedSources =
+                            (diff.added + diff.changed).map { authorityId ->
+                                val sourceName = DocumentsAuthority.createSourceName(authorityId)
+                                val source =
+                                    DocumentsAuthority(
+                                        userContext,
+                                        userHandle,
+                                        sourceName,
+                                        authorityId,
+                                        serviceScope,
+                                        backgroundDispatcher,
+                                    )
+                                Pair(sourceName, source)
+                            }
+                        dataSources =
+                            dataSources.updated(updatedSources).removed {
+                                it in diff.removed.map(DocumentsAuthority::createSourceName)
+                            }
+                        emit(dataSources)
+                    }
+                }
+            }
         }
-
-        return sources
     }
 }
