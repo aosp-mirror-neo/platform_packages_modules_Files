@@ -18,7 +18,6 @@ package com.android.filesapp.clients
 
 import android.app.Activity
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -92,10 +91,6 @@ class MainActivity : Hilt_MainActivity() {
         session.initialize(intent)
         enableEdgeToEdge()
 
-        // TODO(b/507620846): Transition this to the desktop experiences API when it's available in
-        // AndroidX
-        val isDesktop = packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
-
         setContent {
             CompositionLocalProvider(
                 LocalSlotRenderer provides pluginManager,
@@ -103,7 +98,7 @@ class MainActivity : Hilt_MainActivity() {
                 LocalRuntimeConfiguration provides session.state,
                 LocalUserMonitor provides userMonitor,
             ) {
-                FilesTheme(isDesktop) {
+                FilesTheme {
                     FilesLayout(
                         type = session.state.type,
                         onPickerDismiss = {
