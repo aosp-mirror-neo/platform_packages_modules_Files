@@ -27,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,19 +34,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
-
-internal enum class NavDrawerType {
-    Permanent,
-    Modal,
-}
-
-internal fun navDrawerType(widthSizeClass: WindowWidthSizeClass): NavDrawerType {
-    return if (widthSizeClass == WindowWidthSizeClass.Compact) {
-        NavDrawerType.Modal
-    } else {
-        NavDrawerType.Permanent
-    }
-}
 
 /** A scaffold with extra padding, surfaces, and rounded corners (card/list-ish look). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,11 +86,12 @@ fun SkeletonScaffold(
 /**
  * Main skeleton of the app.
  *
- * It includes a roots list which is either a permanent or modal drawer, depending on the screen
- * size. The main content area (SkeletonScaffold) is a Scaffold with extra surfaces and padding.
+ * It may include a roots list which is either a permanent or modal drawer, depending on the screen
+ * size and device type. The main content area (SkeletonScaffold) is a Scaffold with extra surfaces
+ * and padding.
  *
- * @param rootsList The roots list. It takes a callback `onRootClicked` which should be invoked when
- *   a root is selected to close the drawer.
+ * @param rootsList The roots list. If displayed, it takes a callback `onRootClicked` which should
+ *   be invoked when a root is selected to close the drawer.
  * @param topBar The app bar includes the navigation icon which should call the provided callback to
  *   open the drawer.
  * @param content The main content of the screen, usually a file list/grid.
