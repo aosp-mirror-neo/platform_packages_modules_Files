@@ -19,6 +19,8 @@ package com.android.filesapp.clients.plugins.userswitch.ui
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -34,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.R
@@ -146,6 +150,7 @@ private fun ProfileSwitcher(
     val spacing = MaterialTheme.spacing
     val rotation by
         animateFloatAsState(targetValue = if (isExpanded) 180f else 0f, label = "rotation")
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             modifier
@@ -153,9 +158,12 @@ private fun ProfileSwitcher(
                 .size(width = 66.dp, height = 40.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primaryContainer)
+                .indication(interactionSource, ripple())
                 .pointerGestures(
                     touch = TouchInputHandler(onTap = onClick),
                     mouse = MouseInputHandler(onSingleClick = onClick),
+                    interactionSource = interactionSource,
+                    role = Role.Button,
                 )
                 .padding(
                     start = spacing.small1,

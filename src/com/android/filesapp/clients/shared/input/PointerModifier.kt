@@ -19,6 +19,8 @@ package com.android.filesapp.clients.shared.input
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
@@ -29,15 +31,28 @@ import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.SemanticsModifierNode
+import androidx.compose.ui.node.invalidateSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.role
+import kotlinx.coroutines.launch
 
 /**
  * Attaches touch and mouse discrete gesture detection to a Composable. Both primary and secondary
  * mouse buttons are supported, with secondary buttons firing a RightClick gesture.
+ *
+ * @param touch The handler for touch-based gestures.
+ * @param mouse The handler for mouse-based gestures.
+ * @param interactionSource An optional [MutableInteractionSource] to emit [PressInteraction]s.
+ * @param role An optional [Role] to expose for accessibility.
  */
 fun Modifier.pointerGestures(
     touch: TouchInputHandler = TouchInputHandler {},
     mouse: MouseInputHandler = MouseInputHandler {},
-): Modifier = this.then(PointerGesturesElement(touch, mouse))
+    interactionSource: MutableInteractionSource? = null,
+    role: Role? = null,
+): Modifier = this.then(PointerGesturesElement(touch, mouse, interactionSource, role))
 
 /**
  * A modifier element that handles efficient updates of gesture handlers. By using update() to
@@ -49,12 +64,20 @@ fun Modifier.pointerGestures(
 private data class PointerGesturesElement(
     val touch: TouchInputHandler,
     val mouse: MouseInputHandler,
+    val interactionSource: MutableInteractionSource?,
+    val role: Role?,
 ) : ModifierNodeElement<PointerGesturesNode>() {
-    override fun create(): PointerGesturesNode = PointerGesturesNode(touch, mouse)
+    override fun create(): PointerGesturesNode =
+        PointerGesturesNode(touch, mouse, interactionSource, role)
 
     override fun update(node: PointerGesturesNode) {
         node.touch = touch
         node.mouse = mouse
+        node.interactionSource = interactionSource
+        if (node.role != role) {
+            node.role = role
+            node.invalidateSemantics()
+        }
     }
 }
 
@@ -63,8 +86,14 @@ private data class PointerGesturesElement(
  * pointer input node to process events across different input types while correctly handling
  * platform-specific ambiguities like mouse clicks being reported as touch events.
  */
-private class PointerGesturesNode(var touch: TouchInputHandler, var mouse: MouseInputHandler) :
-    DelegatingNode() {
+private class PointerGesturesNode(
+    var touch: TouchInputHandler,
+    var mouse: MouseInputHandler,
+    var interactionSource: MutableInteractionSource?,
+    var role: Role?,
+) : DelegatingNode(), SemanticsModifierNode {
+
+    private var pressInteraction: PressInteraction.Press? = null
 
     private val pointerInput =
         delegate(
@@ -74,15 +103,22 @@ private class PointerGesturesNode(var touch: TouchInputHandler, var mouse: Mouse
 
                 awaitEachGesture {
                     var down = awaitFirstDown()
+                    handlePress(down)
+
                     while (true) {
                         if (isMouse(down)) {
                             if (isRightClick(down)) {
                                 awaitMouseUp(down)
+                                handleRelease()
                                 mouse.handle(PointerGesture.Mouse.RightClick)
                                 break
                             }
 
-                            val up = awaitMouseUp(down) ?: break
+                            val up = awaitMouseUp(down)
+                            if (up == null) {
+                                handleCancel()
+                                break
+                            }
 
                             // Fire single click immediately so callers can apply visual feedback
                             // before potentially receiving a double click.
@@ -91,18 +127,24 @@ private class PointerGesturesNode(var touch: TouchInputHandler, var mouse: Mouse
                             val secondDown =
                                 withTimeoutOrNull(doubleTapTimeout) { awaitFirstDown() }
                             if (secondDown == null) {
+                                handleRelease()
                                 break
                             }
+
+                            handleRelease() // Release previous press before second down
+                            handlePress(secondDown)
 
                             if (isMouse(secondDown)) {
                                 if (isRightClick(secondDown)) {
                                     // A right click arrived instead of a second left click. Handle
                                     // it as a right click and finish.
                                     awaitMouseUp(secondDown)
+                                    handleRelease()
                                     mouse.handle(PointerGesture.Mouse.RightClick)
                                     break
                                 }
                                 awaitMouseUp(secondDown)
+                                handleRelease()
                                 mouse.handle(PointerGesture.Mouse.DoubleClick)
                                 break
                             } else {
@@ -124,14 +166,19 @@ private class PointerGesturesNode(var touch: TouchInputHandler, var mouse: Mouse
                                     // as a scroll container.
                                     if (up != null) {
                                         up.consume()
+                                        handleRelease()
                                         touch.handle(PointerGesture.Touch.Tap)
+                                    } else {
+                                        handleCancel()
                                     }
                                 }
                             } catch (e: PointerEventTimeoutCancellationException) {
                                 touch.handle(PointerGesture.Touch.LongPress)
                                 // Consume the up event to prevent the gesture loop from restarting
                                 // while the pointer is still down.
-                                waitForUpOrCancellation()?.consume()
+                                val up = waitForUpOrCancellation()
+                                up?.consume()
+                                if (up != null) handleRelease() else handleCancel()
                             }
                             break
                         }
@@ -139,6 +186,34 @@ private class PointerGesturesNode(var touch: TouchInputHandler, var mouse: Mouse
                 }
             }
         )
+
+    override fun SemanticsPropertyReceiver.applySemantics() {
+        this@PointerGesturesNode.role?.let { this.role = it }
+    }
+
+    private fun handlePress(down: PointerInputChange) {
+        val press = PressInteraction.Press(down.position)
+        interactionSource?.let { coroutineScope.launch { it.emit(press) } }
+        pressInteraction = press
+    }
+
+    private fun handleRelease() {
+        pressInteraction?.let { press ->
+            interactionSource?.let {
+                coroutineScope.launch { it.emit(PressInteraction.Release(press)) }
+            }
+        }
+        pressInteraction = null
+    }
+
+    private fun handleCancel() {
+        pressInteraction?.let { press ->
+            interactionSource?.let {
+                coroutineScope.launch { it.emit(PressInteraction.Cancel(press)) }
+            }
+        }
+        pressInteraction = null
+    }
 
     private fun AwaitPointerEventScope.isMouse(down: PointerInputChange): Boolean =
         currentEvent.buttons.isPrimaryPressed ||
