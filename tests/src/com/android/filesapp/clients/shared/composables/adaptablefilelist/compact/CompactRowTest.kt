@@ -35,6 +35,7 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListIte
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.ui.LocalClock
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -64,7 +65,7 @@ class CompactRowTest {
 
     private val testItem =
         File(
-            id = ItemId("source", "1", 0),
+            id = ItemId(DataSourceName("source"), "1", 0),
             displayName = "test_file.txt",
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
@@ -118,7 +119,7 @@ class CompactRowTest {
     fun subtitle_directory_showsFolderAndDate() {
         val directoryItem =
             Directory(
-                id = ItemId("source", "2", 0),
+                id = ItemId(DataSourceName("source"), "2", 0),
                 displayName = "test_dir",
                 lastModifiedMs = fixedClock.millis(),
                 capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),

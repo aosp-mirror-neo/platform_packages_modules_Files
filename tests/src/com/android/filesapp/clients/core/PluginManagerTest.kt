@@ -34,6 +34,7 @@ import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.PluginSpec
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.tests.FilesAppTestModule
 import com.android.filesapp.tests.HiltTestActivity
 import com.google.common.truth.Truth.assertThat
@@ -236,7 +237,9 @@ class PluginManagerTest {
         composeTestRule.onNodeWithText("Home Content").assertExists()
         composeTestRule.onNodeWithText("Universal Content").assertDoesNotExist()
 
-        composeTestRule.runOnUiThread { primaryRoute = Route.Directory("auth", "root", 0) }
+        composeTestRule.runOnUiThread {
+            primaryRoute = Route.Directory(DataSourceName("auth"), "root", 0)
+        }
 
         // Now we're on the "directory" route, the home content is not registered to show, therefore
         // the universal content should win here.
@@ -338,6 +341,185 @@ class PluginManagerTest {
 
         // Assert that the content block did not need to re-run (stable).
         assertThat(compositionCount).isEqualTo(initialCount)
+    }
+
+    @Test
+    fun standaloneRoutes_excludesDialogs() {
+        val standalone = Route.Recents::class
+        val dialog = Route.DialogRoute.Delete::class
+
+        val plugin =
+            object : Plugin {
+                override val id = "plugin"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.MainContent,
+                            supportedRoutes = setOf(standalone),
+                            content = { null },
+                        ),
+                        SlotRegistration(
+                            type = SingleSlot.DialogContent,
+                            supportedRoutes = setOf(dialog),
+                            content = { null },
+                        ),
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(plugin.toSpec()), testSession)
+
+        assertThat(pluginManager.standaloneRoutes).containsExactly(standalone)
+        assertThat(pluginManager.dialogRoutes).containsExactly(dialog)
+        assertThat(pluginManager.routes).containsExactly(standalone, dialog)
+    }
+
+    @Test
+    fun routeGraph_collectsFromBothSingleAndMultiSlots() {
+        val standaloneSingle = Route.Home::class
+        val standaloneMulti = Route.Directory::class
+        val dialogSingle = Route.DialogRoute.Delete::class
+        val dialogMulti = Route.DialogRoute.ProfileUnavailable::class
+
+        val plugin =
+            object : Plugin {
+                override val id = "plugin"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.MainContent,
+                            supportedRoutes = setOf(standaloneSingle),
+                            content = { null },
+                        ),
+                        SlotRegistration(
+                            type = SingleSlot.DialogContent,
+                            supportedRoutes = setOf(dialogSingle),
+                            content = { null },
+                        ),
+                    )
+                override val multiSlotRegistrations =
+                    listOf(
+                        MultiSlotRegistration(
+                            type = MultiSlot.SidebarItems,
+                            supportedRoutes = setOf(standaloneMulti),
+                            produceContent = { flowOf(emptyList()) },
+                        ),
+                        MultiSlotRegistration(
+                            type = MultiSlot.TopBarActionItemsSlot,
+                            supportedRoutes = setOf(dialogMulti),
+                            produceContent = { flowOf(emptyList()) },
+                        ),
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(plugin.toSpec()), testSession)
+
+        assertThat(pluginManager.standaloneRoutes)
+            .containsExactly(standaloneSingle, standaloneMulti)
+        assertThat(pluginManager.dialogRoutes).containsExactly(dialogSingle, dialogMulti)
+        assertThat(pluginManager.routes)
+            .containsExactly(standaloneSingle, standaloneMulti, dialogSingle, dialogMulti)
+    }
+
+    @Test
+    fun routeGraph_handlesEmptyRegistrations() {
+        val plugin =
+            object : Plugin {
+                override val id = "empty"
+            }
+        val pluginManager = PluginManager(setOf(plugin.toSpec()), testSession)
+
+        assertThat(pluginManager.standaloneRoutes).isEmpty()
+        assertThat(pluginManager.dialogRoutes).isEmpty()
+        assertThat(pluginManager.routes).isEmpty()
+    }
+
+    @Test
+    fun routeGraph_deduplicatesRoutes() {
+        val route = Route.Home::class
+        val pluginA =
+            object : Plugin {
+                override val id = "a"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.MainContent,
+                            supportedRoutes = setOf(route),
+                            content = { null },
+                        )
+                    )
+            }
+        val pluginB =
+            object : Plugin {
+                override val id = "b"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PrimaryTopBarSlot,
+                            supportedRoutes = setOf(route),
+                            content = { null },
+                        )
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(pluginA.toSpec(), pluginB.toSpec()), testSession)
+
+        assertThat(pluginManager.standaloneRoutes).containsExactly(route)
+        assertThat(pluginManager.routes).containsExactly(route)
+    }
+
+    @Test
+    fun routeGraph_isConsistentAcrossProperties() {
+        val home = Route.Home::class
+        val recents = Route.Recents::class
+        val delete = Route.DialogRoute.Delete::class
+
+        val plugin1 =
+            object : Plugin {
+                override val id = "p1"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.MainContent,
+                            supportedRoutes = setOf(home),
+                            content = { null },
+                        )
+                    )
+            }
+        val plugin2 =
+            object : Plugin {
+                override val id = "p2"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.DialogContent,
+                            supportedRoutes = setOf(delete),
+                            content = { null },
+                        )
+                    )
+                override val multiSlotRegistrations =
+                    listOf(
+                        MultiSlotRegistration(
+                            type = MultiSlot.SidebarItems,
+                            supportedRoutes = setOf(recents),
+                            produceContent = { flowOf(emptyList()) },
+                        )
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(plugin1.toSpec(), plugin2.toSpec()), testSession)
+
+        // All discovered routes
+        assertThat(pluginManager.routes).containsExactly(home, recents, delete)
+
+        // Standalone routes (not dialogs)
+        assertThat(pluginManager.standaloneRoutes).containsExactly(home, recents)
+
+        // Dialog routes
+        assertThat(pluginManager.dialogRoutes).containsExactly(delete)
+
+        // Consistency: routes == standalone + dialog
+        assertThat(pluginManager.routes)
+            .containsExactlyElementsIn(pluginManager.standaloneRoutes + pluginManager.dialogRoutes)
     }
 
     @Test

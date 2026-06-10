@@ -18,6 +18,9 @@ package com.android.filesapp.shared
 
 import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
+
+@Serializable @Parcelize @JvmInline value class DataSourceName(val value: String) : Parcelable
 
 /**
  * A globally unique identifier for any [Item].
@@ -34,7 +37,7 @@ import kotlinx.parcelize.Parcelize
 @Parcelize
 data class ItemId(
     /** The source backend (e.g. "media_provider" or "com.google.android.apps.docs.storage"). */
-    val source: String,
+    val source: DataSourceName,
 
     /** The ID that is unique to the source (e.g. a documentId or relative path). */
     val internalId: String,

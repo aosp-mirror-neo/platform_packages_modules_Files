@@ -27,6 +27,7 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.shared.Container
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Deletable
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
@@ -85,11 +86,11 @@ class FileSystemDataSource(
     private val serviceScope: CoroutineScope,
 ) : DataSource {
 
-    override val sourceName: String = SOURCE_NAME
+    override val sourceName: DataSourceName = SOURCE_NAME
 
     companion object {
         /** The unique source identifier for the local filesystem backend. */
-        const val SOURCE_NAME = "com.android.filesapp.filesystemdatasource"
+        val SOURCE_NAME = DataSourceName("com.android.filesapp.filesystemdatasource")
         private const val TAG = "FileSystemDataSource"
     }
 
@@ -162,7 +163,7 @@ class FileSystemDataSource(
                             )
                             return@mapNotNull null
                         }
-                        val rootId = ItemId(SOURCE_NAME, dir.absolutePath, userHandle.identifier)
+                        val rootId = ItemId(sourceName, dir.absolutePath, userHandle.identifier)
                         Log.d(
                             TAG,
                             "getRoots: Mapping volume ${volume.getDescription(context)} at ${dir.absolutePath}",
@@ -235,7 +236,7 @@ class FileSystemDataSource(
      * @return The resolved [Item], or null if the source is incorrect or the file doesn't exist.
      */
     internal fun getItem(itemId: ItemId): Item? {
-        if (itemId.source != SOURCE_NAME) return null
+        if (itemId.source != sourceName) return null
         val javaFile = JavaFile(itemId.internalId)
         if (!javaFile.exists()) {
             Log.w(TAG, "getItem: File does not exist: ${itemId.internalId}")
@@ -251,7 +252,7 @@ class FileSystemDataSource(
      * context for navigation and breadcrumbs.
      */
     internal fun fileToItem(javaFile: JavaFile): Item {
-        val itemId = ItemId(SOURCE_NAME, javaFile.absolutePath, userHandle.identifier)
+        val itemId = ItemId(sourceName, javaFile.absolutePath, userHandle.identifier)
 
         // Ensure roots are cached for this user
         val knownRoots = rootCache ?: getRoots()
@@ -307,7 +308,7 @@ class FileSystemDataSource(
 
         override suspend fun children(observeScope: CoroutineScope): PagedQueryResult {
             val path = dir.absolutePath
-            val itemId = ItemId(SOURCE_NAME, path, userHandle.identifier)
+            val itemId = ItemId(sourceName, path, userHandle.identifier)
             Log.d(TAG, "FileSystemQueryable: children request for $path")
 
             // Create the factory
@@ -441,7 +442,7 @@ class FileSystemDataSource(
             } else {
                 // Fallback root for the very top of the filesystem.
                 Root(
-                    ItemId(SOURCE_NAME, "/", userHandle.identifier),
+                    ItemId(sourceName, "/", userHandle.identifier),
                     "/",
                     0,
                     ItemCapabilities(),

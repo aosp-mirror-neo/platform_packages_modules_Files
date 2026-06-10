@@ -17,6 +17,7 @@
 package com.android.filesapp.services.local.data
 
 import android.os.UserHandle
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Root
@@ -31,7 +32,7 @@ interface DataSource {
     /** The user this source is owned by. */
     val userHandle: UserHandle
     /** The unique identifier for this data source (e.g., "com.android.filesapp.local"). */
-    val sourceName: String
+    val sourceName: DataSourceName
 
     /** Emits the current set of roots for this source, responding to system changes. */
     fun observeRoots(): Flow<List<Root>>

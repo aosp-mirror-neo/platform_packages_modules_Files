@@ -19,6 +19,7 @@ package com.android.filesapp.services.local.fake
 import android.os.UserHandle
 import androidx.paging.PagingSource
 import com.android.filesapp.shared.Container
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -48,14 +49,14 @@ class FakeLocalService(
     private val simulatedLatencyMs: Long = 500L,
     private val searchParent: Container =
         Root(
-            id = ItemId("fake", "search", 0),
+            id = ItemId(DataSourceName("fake"), "search", 0),
             displayName = "Search",
             totalBytes = 0,
             availableBytes = 0,
         ),
     private val recentsParent: Container =
         Root(
-            id = ItemId("fake", "recents", 0),
+            id = ItemId(DataSourceName("fake"), "recents", 0),
             displayName = "Recents",
             totalBytes = 0,
             availableBytes = 0,
@@ -77,14 +78,14 @@ class FakeLocalService(
             is Query.Search -> {
                 PagedQueryResult(
                     pagingSourceFactory = {
-                        SizedPagingSource(userHandle, "search", searchParent, 0)
+                        SizedPagingSource(userHandle, DataSourceName("search"), searchParent, 0)
                     }
                 )
             }
             is Query.Recents -> {
                 PagedQueryResult(
                     pagingSourceFactory = {
-                        SizedPagingSource(userHandle, "recents", recentsParent, 0)
+                        SizedPagingSource(userHandle, DataSourceName("recents"), recentsParent, 0)
                     }
                 )
             }
@@ -220,7 +221,7 @@ class FakeLocalService(
     private fun mapToRoots(
         userHandle: UserHandle,
         configs: List<FakeNodeConfig>,
-        sourceName: String,
+        sourceName: DataSourceName,
     ): List<Root> {
         return configs.map { config ->
             val rootId = ItemId(sourceName, config.name, userHandle.identifier)
@@ -260,7 +261,7 @@ class FakeLocalService(
     private fun createFakeQueryable(
         userHandle: UserHandle,
         config: FakeNodeConfig,
-        sourceName: String,
+        sourceName: DataSourceName,
         parentContainer: Container,
     ): Queryable =
         object : Queryable {

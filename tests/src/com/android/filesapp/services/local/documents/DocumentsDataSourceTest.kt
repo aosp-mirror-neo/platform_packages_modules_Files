@@ -29,6 +29,7 @@ import android.os.UserHandle
 import android.provider.DocumentsContract
 import androidx.paging.PagingSource
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -410,7 +411,7 @@ class DocumentsDataSourceTest {
     fun testResolveItem_wrongSource() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val itemId = ItemId("other.source", "some-id", 0)
+            val itemId = ItemId(DataSourceName("other.source"), "some-id", 0)
 
             val response =
                 dataSource

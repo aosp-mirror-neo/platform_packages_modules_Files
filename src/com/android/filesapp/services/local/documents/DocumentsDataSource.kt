@@ -23,7 +23,9 @@ import androidx.core.net.toUri
 import androidx.paging.InvalidatingPagingSourceFactory
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.services.local.data.DataSource
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -36,7 +38,7 @@ import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import java.io.FileNotFoundException
-import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,7 +52,6 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -83,8 +84,8 @@ class DocumentsDataSource(
     companion object {
         const val TAG = "DocumentsDataSource"
         /** The unique identifier of this backend in [ItemId]s. */
-        const val SOURCE_NAME = "com.android.filesapp.documentsprovider"
-        private const val OBSERVER_TIMEOUT = 5000L
+        val SOURCE_NAME = DataSourceName("com.android.filesapp.documentsprovider")
+        private val OBSERVER_TIMEOUT = 5.seconds
         private const val MAX_ROOTS_PER_AUTHORITY = 10
     }
 
@@ -95,7 +96,7 @@ class DocumentsDataSource(
     override fun resolveItem(itemId: ItemId): FlowResult<Item> = flow {
         emit(LoadingResponse.Loading(null))
         // TODO(b/513057020): Remove redundant source and user ID checks.
-        if (itemId.source != SOURCE_NAME) {
+        if (itemId.source != sourceName) {
             emit(
                 LoadingResponse.Error(
                     IllegalArgumentException(
@@ -173,7 +174,10 @@ class DocumentsDataSource(
         observeRootsInternal()
             .stateIn(
                 scope = serviceScope,
-                started = SharingStarted.WhileSubscribed(stopTimeoutMillis = OBSERVER_TIMEOUT),
+                started =
+                    SharingStarted.WhileSubscribed(
+                        stopTimeoutMillis = OBSERVER_TIMEOUT.inWholeMilliseconds
+                    ),
                 initialValue = emptyList(),
             )
 
@@ -262,21 +266,20 @@ class DocumentsDataSource(
         }
 
     /** A cache of hot flows observing query results. */
-    private var documentQueries =
-        ConcurrentHashMap<DocumentsQuery, Flow<LoadingResponse<out List<Document>>>>()
+    private val documentQueries =
+        SharedFlowMap<DocumentsQuery, LoadingResponse<out List<Document>>>(
+            serviceScope,
+            OBSERVER_TIMEOUT,
+        )
 
     private fun observeDocumentsInternal(
         query: DocumentsQuery
     ): Flow<LoadingResponse<out List<Document>>> {
-        // TODO(b/505174337): Fix coroutine leak.
-        return documentQueries.computeIfAbsent(query) {
+        return documentQueries.getOrCreateStateFlow(
+            query,
+            /*initialValue=*/ LoadingResponse.Loading(null),
+        ) {
             loadDocuments(userContext, backgroundDispatcher, query)
-                .stateIn(
-                    scope = serviceScope,
-                    started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5000),
-                    initialValue = LoadingResponse.Loading(null),
-                )
-                .onCompletion { documentQueries.remove(query) }
         }
     }
 
@@ -284,7 +287,7 @@ class DocumentsDataSource(
         return Root(
             id =
                 ItemId(
-                    SOURCE_NAME,
+                    sourceName,
                     DocumentsContract.buildRootUri(authority, rootId).toString(),
                     userHandle.identifier,
                 ),
@@ -300,7 +303,7 @@ class DocumentsDataSource(
     private fun Document.toItem(): Item {
         val itemId =
             ItemId(
-                source = SOURCE_NAME,
+                source = sourceName,
                 internalId = DocumentsContract.buildDocumentUri(authority, id).toString(),
                 userId = userHandle.identifier,
             )

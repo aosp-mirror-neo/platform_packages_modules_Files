@@ -67,13 +67,49 @@ constructor(
         enabledPlugins.flatMap { it.multiSlotRegistrations }.groupBy { it.type }
     }
 
+    /** A set of all routes that should be rendered as dialogs. */
+    val dialogRoutes: Set<KClass<out Route>>
+        get() = routeGraph.dialogs
+
+    /** A set of all routes that are not dialogs. */
+    val standaloneRoutes: Set<KClass<out Route>>
+        get() = routeGraph.standalone
+
     /** A list of all routes that are supported by enabled plugins. */
-    val routes: Set<KClass<out Route>> by lazy {
+    val routes: Set<KClass<out Route>>
+        get() = routeGraph.allDiscovered
+
+    /** A private container holding the computed routing graph. */
+    private class RouteGraph(
+        val allDiscovered: Set<KClass<out Route>>,
+        val dialogs: Set<KClass<out Route>>,
+        val standalone: Set<KClass<out Route>>,
+    )
+
+    private val routeGraph by lazy {
         val singleRoutes =
-            singleSlotRegistry.values.flatten().flatMap { it.supportedRoutes ?: emptySet() }
+            singleSlotRegistry.values.asSequence().flatten().flatMap {
+                it.supportedRoutes ?: emptySet()
+            }
         val multiRoutes =
-            multiSlotRegistry.values.flatten().flatMap { it.supportedRoutes ?: emptySet() }
-        (singleRoutes + multiRoutes).toSet()
+            multiSlotRegistry.values.asSequence().flatten().flatMap {
+                it.supportedRoutes ?: emptySet()
+            }
+
+        val allDiscovered = (singleRoutes + multiRoutes).toSet()
+
+        val dialogs = mutableSetOf<KClass<out Route>>()
+        val standalone = mutableSetOf<KClass<out Route>>()
+
+        allDiscovered.forEach { route ->
+            if (Route.DialogRoute::class.java.isAssignableFrom(route.java)) {
+                dialogs.add(route)
+            } else {
+                standalone.add(route)
+            }
+        }
+
+        RouteGraph(allDiscovered, dialogs, standalone)
     }
 
     @Composable

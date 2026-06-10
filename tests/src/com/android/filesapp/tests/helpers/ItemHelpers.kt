@@ -17,6 +17,7 @@
 package com.android.filesapp.tests.helpers
 
 import com.android.filesapp.shared.Container
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.ItemCapabilities
@@ -28,7 +29,7 @@ import com.android.filesapp.shared.Root
 // Shared root instance for testing
 val DEFAULT_TEST_ROOT =
     Root(
-        id = ItemId("test", "root", 0),
+        id = ItemId(DataSourceName("test"), "root", 0),
         displayName = "Test Root",
         lastModifiedMs = 0L,
         totalBytes = 1024L * 1024 * 100,
@@ -44,7 +45,7 @@ fun createTestFile(
     parent: Container = DEFAULT_TEST_ROOT,
     mimeType: MimeType.File = MimeType.File.Type("text", "plain"),
     size: Long = 1024L,
-    source: String = "test",
+    source: DataSourceName = DataSourceName("test"),
     userId: Int = 0,
 ) =
     File(
@@ -63,7 +64,7 @@ fun createTestDirectory(
     lastModifiedMs: Long = 0L,
     parent: Container = DEFAULT_TEST_ROOT,
     capabilities: ItemCapabilities = ItemCapabilities(parentQueryable = ParentQueryable { parent }),
-    source: String = "test",
+    source: DataSourceName = DataSourceName("test"),
     userId: Int = 0,
 ) =
     Directory(
@@ -81,7 +82,7 @@ fun createTestRoot(
     capabilities: ItemCapabilities = ItemCapabilities(),
     totalBytes: Long = 1024L * 1024 * 100,
     availableBytes: Long = 1024L * 1024 * 50,
-    source: String = "test",
+    source: DataSourceName = DataSourceName("test"),
     userId: Int = 0,
 ) =
     Root(

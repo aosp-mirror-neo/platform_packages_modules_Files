@@ -26,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.navigation.Route.DialogRoute
+import com.android.filesapp.shared.DataSourceName
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +59,7 @@ class NavigatorTest {
 
             NavHost(navController = navController, startDestination = Route.Home) {
                 composable<Route.Home> {}
-                composable<Route.Directory> {}
+                composable<Route.Directory>(typeMap = routeTypeMap) {}
             }
         }
 
@@ -68,7 +69,7 @@ class NavigatorTest {
         assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
 
         // Navigate using Navigator
-        val dirRoute = Route.Directory("auth", "root", 0)
+        val dirRoute = Route.Directory(DataSourceName("auth"), "root", 0)
         composeTestRule.runOnUiThread { navigator.navigate(dirRoute) }
         composeTestRule.waitForIdle()
 
@@ -93,7 +94,7 @@ class NavigatorTest {
 
             NavHost(navController = navController, startDestination = Route.Home) {
                 composable<Route.Home> {}
-                composable<Route.Directory> {}
+                composable<Route.Directory>(typeMap = routeTypeMap) {}
                 composable<Route.Recents> {}
             }
         }
