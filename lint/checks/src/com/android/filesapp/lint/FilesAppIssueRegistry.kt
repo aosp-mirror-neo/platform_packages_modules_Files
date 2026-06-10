@@ -31,6 +31,7 @@ class FilesAppIssueRegistry : IssueRegistry() {
             PluralResourceDetector.ISSUE,
             PluginRegistryUsageDetector.REGISTRY_USAGE_ISSUE,
             PluginRegistryUsageDetector.SPEC_REGISTRATION_ISSUE,
+            PointerModifierDetector.ISSUE,
         )
 
     override val api: Int
