@@ -26,10 +26,12 @@ import com.google.auto.service.AutoService
 class FilesAppIssueRegistry : IssueRegistry() {
     override val issues =
         listOf(
+            NavParentDetector.ISSUE,
             ObtainViewModelDetector.ISSUE,
             PluralResourceDetector.ISSUE,
             PluginRegistryUsageDetector.REGISTRY_USAGE_ISSUE,
             PluginRegistryUsageDetector.SPEC_REGISTRATION_ISSUE,
+            PointerModifierDetector.ISSUE,
         )
 
     override val api: Int

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.History
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.recents.ui.RecentsScreen
 import com.android.filesapp.clients.shared.composables.SidebarItem
+import com.android.filesapp.clients.shared.composables.TabButton
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
@@ -48,7 +49,7 @@ class RecentsPlugin @Inject constructor() : Plugin {
         listOf(
             SlotRegistration(
                 type = SingleSlot.MainContent,
-                supportedRoutes = setOf(Route.Recents::class),
+                supportedRoutes = setOf(Route.Recents::class, Route.Suggested::class),
                 content = {
                     PluginContent(
                         id = "recents_content",
@@ -81,6 +82,25 @@ class RecentsPlugin @Inject constructor() : Plugin {
                         )
                     )
                 },
+            ),
+            MultiSlotRegistration(
+                type = MultiSlot.TabGroupItems,
+                supportedRoutes = setOf(Route.Home::class),
+                produceContent = ::produceTabContent,
+            ),
+        )
+
+    /** Provides the tab item for the Suggested content. */
+    private fun produceTabContent() =
+        flowOf(
+            listOf(
+                PluginContent(
+                    id = "suggested_tab",
+                    priority = Order.FIRST,
+                    content = {
+                        TabButton(labelResId = R.string.tab_suggested, route = Route.Suggested)
+                    },
+                )
             )
         )
 }

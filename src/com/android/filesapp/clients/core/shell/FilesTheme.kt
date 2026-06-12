@@ -16,6 +16,8 @@
 
 package com.android.filesapp.clients.core.shell
 
+import android.app.Activity
+import android.content.pm.PackageManager
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -30,8 +32,12 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.layout.WindowEngagementInfo
+import androidx.window.layout.WindowInfoTracker
 import com.android.filesapp.clients.core.shell.typography.TypeScaleTokens
 import com.android.filesapp.clients.core.shell.typography.TypefaceNames
 import com.android.filesapp.clients.core.shell.typography.TypefaceTokens
@@ -53,13 +59,14 @@ import com.android.filesapp.clients.shared.ui.findActivity
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun FilesTheme(
-    isDesktop: Boolean,
+    isDesktopOverride: Boolean? = null,
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    // calculateWindowSizeClass requires the Activity context
+    // calculateWindowSizeClass and WindowInfoTracker require the Activity context
     val context = LocalContext.current
+    val activity = remember(context) { context.findActivity<Activity>() }
     val colorScheme =
         when {
             dynamicColor -> {
@@ -68,9 +75,32 @@ fun FilesTheme(
             darkTheme -> FilesDarkColorScheme
             else -> FilesLightColorScheme
         }
-    val windowSizeClass = calculateWindowSizeClass(context.findActivity())
+    val windowSizeClass = calculateWindowSizeClass(activity)
 
-    val adaptiveProperties = AdaptiveProperties(windowSizeClass, isDesktop)
+    // Dynamically resolve environment if not overridden by tests/previews
+    val resolvedIsDesktop =
+        if (isDesktopOverride != null) {
+            isDesktopOverride
+        } else {
+            val tracker = remember(activity) { WindowInfoTracker.getOrCreate(activity) }
+
+            // FEATURE_PC is a synchronous proxy used to prevent UI flashing during the first frame.
+            // While it may not be perfect, it's safer than defaulting to false (mobile) on desktop.
+            // The true value from WindowEngagementInfo will replace it once the flow emits.
+            val initialIsDesktop =
+                remember(activity) {
+                    activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
+                }
+
+            val engagementInfo by
+                remember(activity, tracker) { tracker.windowEngagementInfo(activity) }
+                    .collectAsStateWithLifecycle(initialValue = null)
+
+            engagementInfo?.hasEngagementMode(WindowEngagementInfo.EngagementMode.PRECISE_POINTER)
+                ?: initialIsDesktop
+        }
+
+    val adaptiveProperties = AdaptiveProperties(windowSizeClass, resolvedIsDesktop)
 
     val typography =
         remember(context) {

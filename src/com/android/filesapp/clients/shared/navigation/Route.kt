@@ -53,6 +53,21 @@ private val dataSourceNameNavType =
 val routeTypeMap = mapOf(typeOf<DataSourceName>() to dataSourceNameNavType)
 
 /**
+ * Annotation used to define a route's parent in the navigation hierarchy.
+ *
+ * @param parent The route class that acts as the host/parent for this route.
+ * @param isStartDestination Whether this route should be used as the start destination when the
+ *   parent is used as a navigation graph. Only one Route should be true for any given parent.
+ */
+@Target(AnnotationTarget.CLASS)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class NavParent(val parent: KClass<out Route>, val isStartDestination: Boolean = false)
+
+/** Returns the [NavParent] annotation for this route, if present. */
+val KClass<out Route>.navParent: NavParent?
+    get() = java.getAnnotation(NavParent::class.java)
+
+/**
  * Route.* are route objects used across the app by plugins and compose navigation. They are
  * automatically serialised when used in [NavController.navigate] and deserialised in
  * [NavBackStackEntry.toRoute].
@@ -71,6 +86,12 @@ sealed interface Route {
 
     @Serializable data object Home : Route
 
+    @NavParent(parent = Home::class) @Serializable data object Suggested : Route
+
+    @NavParent(parent = Home::class, isStartDestination = true)
+    @Serializable
+    data object Browse : Route
+
     @Serializable data object Recents : Route
 
     @Serializable
@@ -86,6 +107,15 @@ sealed interface Route {
             return source == selectedRoute.source && internalId == selectedRoute.internalId
         }
     }
+
+    /** A parent [Route] used for testing hierarchical navigation logic. */
+    @VisibleForTesting @Serializable data object TestParent : Route
+
+    /** A child [Route] used for testing hierarchical navigation logic. */
+    @NavParent(parent = TestParent::class, isStartDestination = true)
+    @VisibleForTesting
+    @Serializable
+    data object TestChild : Route
 
     /**
      * A specialized [Route] that should be rendered as a dialog in the navigation graph.
@@ -106,6 +136,18 @@ sealed interface Route {
          */
         @VisibleForTesting @Serializable data object TestDialogRoute : DialogRoute
     }
+
+    /** [Route] used for testing cycle detection. */
+    @NavParent(parent = RouteCycleB::class)
+    @VisibleForTesting
+    @Serializable
+    data object RouteCycleA : Route
+
+    /** [Route] used for testing cycle detection. */
+    @NavParent(parent = RouteCycleA::class)
+    @VisibleForTesting
+    @Serializable
+    data object RouteCycleB : Route
 
     companion object {
         /**

@@ -44,7 +44,7 @@ class FilesThemeTest {
     fun filesTheme_lightTheme_providesLightColors() {
         var colorScheme: ColorScheme? = null
         composeTestRule.setContent {
-            FilesTheme(isDesktop = false, darkTheme = false, dynamicColor = false) {
+            FilesTheme(isDesktopOverride = false, darkTheme = false, dynamicColor = false) {
                 colorScheme = MaterialTheme.colorScheme
             }
         }
@@ -56,7 +56,7 @@ class FilesThemeTest {
     fun filesTheme_darkTheme_providesDarkColors() {
         var colorScheme: ColorScheme? = null
         composeTestRule.setContent {
-            FilesTheme(isDesktop = false, darkTheme = true, dynamicColor = false) {
+            FilesTheme(isDesktopOverride = false, darkTheme = true, dynamicColor = false) {
                 colorScheme = MaterialTheme.colorScheme
             }
         }
@@ -68,7 +68,7 @@ class FilesThemeTest {
     fun filesTheme_providesCustomTypography() {
         var typography: Typography? = null
         composeTestRule.setContent {
-            FilesTheme(isDesktop = false) { typography = MaterialTheme.typography }
+            FilesTheme(isDesktopOverride = false) { typography = MaterialTheme.typography }
         }
 
         assertThat(typography).isNotNull()
@@ -84,7 +84,7 @@ class FilesThemeTest {
         var iconSizes: IconSizeTokens? = null
         var sizes: SizeTokens? = null
         composeTestRule.setContent {
-            FilesTheme(isDesktop = false) {
+            FilesTheme(isDesktopOverride = false) {
                 spacing = MaterialTheme.spacing
                 iconSizes = MaterialTheme.iconSizes
                 sizes = MaterialTheme.sizes

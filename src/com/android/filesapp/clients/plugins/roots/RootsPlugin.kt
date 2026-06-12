@@ -16,7 +16,9 @@
 
 package com.android.filesapp.clients.plugins.roots
 
+import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.roots.ui.RootsList
+import com.android.filesapp.clients.shared.composables.TabButton
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
@@ -45,8 +47,14 @@ class RootsPlugin @Inject constructor() : Plugin {
         listOf(
             SlotRegistration(
                 type = SingleSlot.MainContent,
-                supportedRoutes = setOf(Route.Home::class),
-                content = { PluginContent(id = "home", priority = Order.FIRST, content = {}) },
+                supportedRoutes = setOf(Route.Browse::class),
+                content = {
+                    PluginContent(
+                        id = "browse_tab_content",
+                        priority = Order.FIRST,
+                        content = { RootsList() },
+                    )
+                },
             )
         )
     override val multiSlotRegistrations =
@@ -54,7 +62,12 @@ class RootsPlugin @Inject constructor() : Plugin {
             MultiSlotRegistration(
                 type = MultiSlot.SidebarItems,
                 produceContent = ::produceSidebarContent,
-            )
+            ),
+            MultiSlotRegistration(
+                type = MultiSlot.TabGroupItems,
+                supportedRoutes = setOf(Route.Home::class),
+                produceContent = ::produceTabContent,
+            ),
         )
 
     /** Provides a single PluginContent that renders the entire list of roots. */
@@ -62,6 +75,18 @@ class RootsPlugin @Inject constructor() : Plugin {
         flowOf(
             listOf(
                 PluginContent(id = "roots_list", priority = Order(10), content = { RootsList() })
+            )
+        )
+
+    /** Provides the tab item for the browse content. */
+    private fun produceTabContent() =
+        flowOf(
+            listOf(
+                PluginContent(
+                    id = "browse_tab",
+                    priority = Order.SECOND,
+                    content = { TabButton(labelResId = R.string.tab_browse, route = Route.Browse) },
+                )
             )
         )
 }

@@ -38,6 +38,7 @@ java_defaults {
         "androidx.lifecycle_lifecycle-viewmodel-compose",
         "androidx.navigation_navigation-compose",
         "androidx.vectordrawable_vectordrawable-animated",
+        "androidx.window_window",
         "glide-prebuilt",
         "glide-ktx-prebuilt",
         "glide-integration-webpdecoder-prebuilt",
