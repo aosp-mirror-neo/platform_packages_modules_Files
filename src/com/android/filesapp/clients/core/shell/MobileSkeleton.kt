@@ -43,6 +43,7 @@ internal fun MobileSkeleton(
                 SkeletonScaffold(
                     topBar = { topBar(false) {} },
                     content = content,
+                    floatingSelectionBar = { FloatingSelectionBar() },
                     bottomBar = bottomBar,
                 )
             }
@@ -61,6 +62,7 @@ internal fun MobileSkeleton(
                         topBar = { topBar(false) {} },
                         content = content,
                         bottomBar = bottomBar,
+                        floatingSelectionBar = { FloatingSelectionBar() },
                         modifier = Modifier.padding(top = 16.dp, bottom = 16.dp, end = 16.dp),
                         topBarShape =
                             RoundedCornerShape(

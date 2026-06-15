@@ -20,6 +20,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
@@ -27,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +39,7 @@ import com.android.filesapp.clients.shared.composables.FloatingActionBar
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.selection.LocalSelection
+import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.icuMessageResource
 
 /**
@@ -46,7 +51,7 @@ import com.android.filesapp.clients.shared.ui.icuMessageResource
  * them within a [FloatingActionBar].
  */
 @Composable
-fun FloatingSelectionBar(modifier: Modifier = Modifier) {
+fun BoxScope.FloatingSelectionBar(modifier: Modifier = Modifier) {
     val selection = LocalSelection.current
     val selectionState by selection.state.collectAsStateWithLifecycle()
     val slotRenderer = LocalSlotRenderer.current
@@ -54,7 +59,12 @@ fun FloatingSelectionBar(modifier: Modifier = Modifier) {
     val showSelectionBar = selectionState.items.isNotEmpty()
 
     AnimatedVisibility(
-        modifier = modifier,
+        modifier =
+            modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = MaterialTheme.spacing.small1)
+                .padding(horizontal = MaterialTheme.spacing.small1)
+                .fillMaxWidth(),
         visible = showSelectionBar,
         enter =
             slideInVertically(

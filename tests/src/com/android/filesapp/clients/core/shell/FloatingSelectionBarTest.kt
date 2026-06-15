@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.core.shell
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -54,7 +55,7 @@ class FloatingSelectionBarTest {
                 LocalSelection provides selection,
                 LocalSlotRenderer provides slotRenderer,
             ) {
-                FloatingSelectionBar()
+                Box { FloatingSelectionBar() }
             }
         }
         block()

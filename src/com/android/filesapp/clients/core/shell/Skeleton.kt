@@ -16,9 +16,12 @@
 
 package com.android.filesapp.clients.core.shell
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -45,6 +48,7 @@ fun SkeletonScaffold(
     modifier: Modifier = Modifier,
     topBarShape: Shape = RectangleShape,
     bottomBarShape: Shape = RectangleShape,
+    floatingSelectionBar: @Composable BoxScope.() -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -59,16 +63,19 @@ fun SkeletonScaffold(
             }
         },
         content = { padding ->
-            Column(modifier = Modifier.padding(padding).fillMaxHeight()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Surface(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    shape = RoundedCornerShape(4.dp),
-                    color = MaterialTheme.colorScheme.surfaceBright,
-                ) {
-                    content()
+            Box(modifier = Modifier.padding(padding).fillMaxSize()) {
+                Column(modifier = Modifier.fillMaxHeight()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Surface(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        shape = RoundedCornerShape(4.dp),
+                        color = MaterialTheme.colorScheme.surfaceBright,
+                    ) {
+                        content()
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
                 }
-                Spacer(modifier = Modifier.height(2.dp))
+                floatingSelectionBar()
             }
         },
         bottomBar = {
