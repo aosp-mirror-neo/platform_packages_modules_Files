@@ -203,7 +203,7 @@ private fun NavGraphBuilder.addRoutes(
                 val innerNavController = rememberNavController()
 
                 // Bind this nested controller to the global Navigator.
-                Navigator.BindNested(innerNavController, navigator, children.toSet())
+                Navigator.BindNested(innerNavController, navigator, children.all.toSet())
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     val switcherItems =
@@ -225,10 +225,10 @@ private fun NavGraphBuilder.addRoutes(
                     // Render the nested NavHost for the children.
                     NavHost(
                         navController = innerNavController,
-                        startDestination = children.first(),
+                        startDestination = children.startDestination,
                         modifier = Modifier.weight(1f),
                     ) {
-                        addRoutes(children, pluginManager, navigator, routeTypeMap)
+                        addRoutes(children.all, pluginManager, navigator, routeTypeMap)
                     }
                 }
             }
