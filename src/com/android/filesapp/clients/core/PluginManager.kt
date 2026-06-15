@@ -85,22 +85,12 @@ constructor(
         get() = routeGraph.rootRoutes
 
     /** A map of navigation graph routes to their ordered children. */
-    val childrenByGraph: Map<KClass<out Route>, List<KClass<out Route>>>
+    val childrenByGraph: Map<KClass<out Route>, ChildrenRoutes>
         get() = routeGraph.childrenByGraph
 
     /** A map of child routes to their parent route classes. */
     val parentByChild: Map<KClass<out Route>, KClass<out Route>>
         get() = routeGraph.parentByChild
-
-    /** A private container holding the computed routing graph. */
-    private class RouteGraph(
-        val allDiscovered: Set<KClass<out Route>>,
-        val dialogs: Set<KClass<out Route>>,
-        val standalone: Set<KClass<out Route>>,
-        val rootRoutes: List<KClass<out Route>>,
-        val childrenByGraph: Map<KClass<out Route>, List<KClass<out Route>>>,
-        val parentByChild: Map<KClass<out Route>, KClass<out Route>>,
-    )
 
     private val routeGraph by lazy {
         // Identify all routes explicitly supported by enabled plugins.
@@ -172,7 +162,8 @@ constructor(
         val finalizedChildrenByGraph =
             childrenByGraph.mapValues { (_, children) ->
                 // Sort children to ensure the start destination comes first
-                children.sortedByDescending { startDestinations.contains(it) }
+                val sortedChildren = children.sortedByDescending { startDestinations.contains(it) }
+                ChildrenRoutes(startDestination = sortedChildren.first(), all = sortedChildren)
             }
 
         // If it acts as a parent, it is a NavGraph, so remove from standalone.
