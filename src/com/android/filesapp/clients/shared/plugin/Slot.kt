@@ -33,6 +33,12 @@ sealed class SingleSlot : Slot {
 
     /** Item that appears as a dialog. */
     data object DialogContent : SingleSlot()
+
+    /** Item that appears as a primary action in the selection bar. */
+    data object PrimarySelectionBarAction : SingleSlot()
+
+    /** Item that appears as a secondary action in the selection bar. */
+    data object SecondarySelectionBarAction : SingleSlot()
 }
 
 sealed class MultiSlot : Slot {

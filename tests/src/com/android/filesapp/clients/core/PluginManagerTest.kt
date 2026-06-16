@@ -640,7 +640,7 @@ class PluginManagerTest {
         assertThat(pluginManager.routes)
             .containsAtLeast(Route.TestParent::class, Route.TestChild::class)
         assertThat(pluginManager.rootRoutes).contains(Route.TestParent::class)
-        assertThat(pluginManager.childrenByGraph[Route.TestParent::class])
+        assertThat(pluginManager.childrenByGraph[Route.TestParent::class]?.all)
             .containsExactly(Route.TestChild::class)
     }
 
