@@ -27,6 +27,7 @@ import androidx.compose.material3.PermanentDrawerSheet
 import androidx.compose.material3.PermanentNavigationDrawer
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -43,8 +44,29 @@ internal fun DesktopSkeleton(
 ) {
     val windowSizeClass = LocalAdaptiveProperties.current.windowSizeClass
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        when (navDrawerType(windowSizeClass.widthSizeClass)) {
-            NavDrawerType.Permanent -> {
+        when (windowSizeClass.widthSizeClass) {
+            WindowWidthSizeClass.Compact -> {
+                val drawerState = rememberDrawerState(DrawerValue.Closed)
+                val scope = rememberCoroutineScope()
+                ModalNavigationDrawer(
+                    drawerState = drawerState,
+                    drawerContent = {
+                        ModalDrawerSheet(
+                            modifier = Modifier.width(256.dp),
+                            drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ) {
+                            rootsList { scope.launch { drawerState.close() } }
+                        }
+                    },
+                ) {
+                    SkeletonScaffold(
+                        topBar = { topBar(true) { scope.launch { drawerState.open() } } },
+                        content = content,
+                        bottomBar = bottomBar,
+                    )
+                }
+            }
+            else -> {
                 PermanentNavigationDrawer(
                     drawerContent = {
                         PermanentDrawerSheet(
@@ -74,27 +96,6 @@ internal fun DesktopSkeleton(
                                 bottomStart = 16.dp,
                                 bottomEnd = 16.dp,
                             ),
-                    )
-                }
-            }
-            NavDrawerType.Modal -> {
-                val drawerState = rememberDrawerState(DrawerValue.Closed)
-                val scope = rememberCoroutineScope()
-                ModalNavigationDrawer(
-                    drawerState = drawerState,
-                    drawerContent = {
-                        ModalDrawerSheet(
-                            modifier = Modifier.width(256.dp),
-                            drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        ) {
-                            rootsList { scope.launch { drawerState.close() } }
-                        }
-                    },
-                ) {
-                    SkeletonScaffold(
-                        topBar = { topBar(true) { scope.launch { drawerState.open() } } },
-                        content = content,
-                        bottomBar = bottomBar,
                     )
                 }
             }
