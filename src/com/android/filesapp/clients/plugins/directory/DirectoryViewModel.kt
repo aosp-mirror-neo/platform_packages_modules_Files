@@ -31,6 +31,7 @@ import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.SortDirection
+import com.android.filesapp.shared.SortState
 import com.android.filesapp.shared.ViewMode
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.ResolveTarget
@@ -51,10 +52,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 data class DirectoryUiState(
-    val sortColumn: Column,
-    val sortDirection: SortDirection,
+    val sortState: SortState,
     val viewMode: ViewMode,
     val breadcrumbItems: List<Item>,
     val listState: ListState,
@@ -77,8 +78,7 @@ constructor(
     private val route: Flow<Route.Directory?> =
         navigator.primaryRoute.map { it as? Route.Directory }.distinctUntilChanged()
 
-    private val _sortColumn = MutableStateFlow(Column.NAME)
-    private val _sortDirection = MutableStateFlow(SortDirection.ASCENDING)
+    private val _sortState = MutableStateFlow(SortState(Column.NAME, SortDirection.ASCENDING))
     private val _viewMode = MutableStateFlow(ViewMode.List)
 
     /** The resolved directory item for the current route. */
@@ -104,10 +104,14 @@ constructor(
     /** Paginated stream of children for the current directory. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val pagedItems: Flow<PagingData<Item>> =
-        directoryItem
-            .map { (it as? LoadingResponse.Success)?.data }
-            .distinctUntilChangedBy { it?.id }
-            .flatMapLatest { item ->
+        combine(
+                directoryItem
+                    .map { (it as? LoadingResponse.Success)?.data }
+                    .distinctUntilChangedBy { it?.id },
+                _sortState,
+                ::Pair, // Combines the latest directory and sort state into a Pair.
+            )
+            .flatMapLatest { (item, sortState) ->
                 if (item == null) {
                     flowOf(PagingData.empty())
                 } else {
@@ -115,7 +119,7 @@ constructor(
                         coroutineScope {
                             val queryable = item.capabilities.queryable
                             if (queryable != null) {
-                                val queryResult = queryable.children(this)
+                                val queryResult = queryable.children(this, sortState)
                                 val pagingFlow =
                                     Pager(PagingConfig(pageSize = 20)) {
                                             queryResult.pagingSourceFactory()
@@ -150,14 +154,9 @@ constructor(
 
     /** The UI StateFlow combines sort and view mode states with the dynamic breadcrumbs. */
     val uiState: StateFlow<DirectoryUiState> =
-        combine(_sortColumn, _sortDirection, _viewMode, breadcrumbItems) {
-                sortColumn,
-                sortDirection,
-                viewMode,
-                breadcrumbs ->
+        combine(_sortState, _viewMode, breadcrumbItems) { sortState, viewMode, breadcrumbs ->
                 DirectoryUiState(
-                    sortColumn = sortColumn,
-                    sortDirection = sortDirection,
+                    sortState = sortState,
                     viewMode = viewMode,
                     breadcrumbItems = breadcrumbs,
                     listState = listState,
@@ -168,8 +167,7 @@ constructor(
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue =
                     DirectoryUiState(
-                        sortColumn = _sortColumn.value,
-                        sortDirection = _sortDirection.value,
+                        sortState = _sortState.value,
                         viewMode = _viewMode.value,
                         breadcrumbItems = emptyList(),
                         listState = listState,
@@ -187,16 +185,18 @@ constructor(
      * direction.
      */
     fun updateSort(column: Column) {
-        if (_sortColumn.value == column) {
-            _sortDirection.value =
-                if (_sortDirection.value == SortDirection.ASCENDING) {
-                    SortDirection.DESCENDING
-                } else {
-                    SortDirection.ASCENDING
-                }
-        } else {
-            _sortColumn.value = column
-            _sortDirection.value = SortDirection.ASCENDING
+        _sortState.update { current ->
+            if (current.dimension == column) {
+                val nextDirection =
+                    if (current.direction == SortDirection.ASCENDING) {
+                        SortDirection.DESCENDING
+                    } else {
+                        SortDirection.ASCENDING
+                    }
+                current.copy(direction = nextDirection)
+            } else {
+                SortState(column, SortDirection.ASCENDING)
+            }
         }
     }
 

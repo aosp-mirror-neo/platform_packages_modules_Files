@@ -71,13 +71,13 @@ class DirectoryViewModelTest {
         }
 
         // Initial state is ASCENDING
-        assertThat(viewModel.uiState.value.sortDirection).isEqualTo(SortDirection.ASCENDING)
+        assertThat(viewModel.uiState.value.sortState.direction).isEqualTo(SortDirection.ASCENDING)
 
         viewModel.updateSort(Column.NAME)
-        assertThat(viewModel.uiState.value.sortDirection).isEqualTo(SortDirection.DESCENDING)
+        assertThat(viewModel.uiState.value.sortState.direction).isEqualTo(SortDirection.DESCENDING)
 
         viewModel.updateSort(Column.NAME)
-        assertThat(viewModel.uiState.value.sortDirection).isEqualTo(SortDirection.ASCENDING)
+        assertThat(viewModel.uiState.value.sortState.direction).isEqualTo(SortDirection.ASCENDING)
     }
 
     @Test
@@ -88,12 +88,12 @@ class DirectoryViewModelTest {
         }
 
         // Initial state is NAME
-        assertThat(viewModel.uiState.value.sortColumn).isEqualTo(Column.NAME)
+        assertThat(viewModel.uiState.value.sortState.dimension).isEqualTo(Column.NAME)
 
         viewModel.updateSort(Column.SIZE)
-        assertThat(viewModel.uiState.value.sortColumn).isEqualTo(Column.SIZE)
+        assertThat(viewModel.uiState.value.sortState.dimension).isEqualTo(Column.SIZE)
         // Changing column resets to ASCENDING
-        assertThat(viewModel.uiState.value.sortDirection).isEqualTo(SortDirection.ASCENDING)
+        assertThat(viewModel.uiState.value.sortState.direction).isEqualTo(SortDirection.ASCENDING)
     }
 
     @Test

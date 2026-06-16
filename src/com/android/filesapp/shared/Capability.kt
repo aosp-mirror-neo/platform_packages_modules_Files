@@ -49,9 +49,10 @@ interface Queryable {
      *
      * @param observeScope A [CoroutineScope] that is used to handle observing changes to this
      *   queryable.
+     * @param sortState The requested sorting criteria for the children.
      * @return A [PagedQueryResult] of the children of this [Queryable].
      */
-    suspend fun children(observeScope: CoroutineScope): PagedQueryResult
+    suspend fun children(observeScope: CoroutineScope, sortState: SortState): PagedQueryResult
 }
 
 /** The logic for querying the parent of an item. */
