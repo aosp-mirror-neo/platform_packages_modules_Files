@@ -36,6 +36,12 @@ interface ListItemScope {
     /** The current selection visual state for this item. */
     val selectionState: State<RowSelectionState>
 
+    /** True if this is the first item in the list. */
+    val isFirst: Boolean
+
+    /** True if this is the last item in the list. */
+    val isLast: Boolean
+
     /** Emits a [RowIntent] signal from this item. */
     val onIntent: (RowIntent) -> Unit
 }

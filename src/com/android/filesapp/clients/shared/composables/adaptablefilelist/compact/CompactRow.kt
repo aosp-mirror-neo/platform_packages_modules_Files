@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -78,7 +77,28 @@ fun ListItemScope.CompactRow() {
         when (selectionState.value) {
             RowSelectionState.Highlighted,
             RowSelectionState.CheckSelect -> MaterialTheme.colorScheme.secondaryContainer
-            RowSelectionState.None -> Color.Transparent
+            RowSelectionState.None -> MaterialTheme.colorScheme.surfaceBright
+        }
+
+    // TODO(b/505228163): Lift these hardcoded sizes to the theme.
+    val cornerShape =
+        when {
+            isFirst && isLast -> RoundedCornerShape(20.dp)
+            isFirst ->
+                RoundedCornerShape(
+                    topStart = 20.dp,
+                    topEnd = 20.dp,
+                    bottomStart = 4.dp,
+                    bottomEnd = 4.dp,
+                )
+            isLast ->
+                RoundedCornerShape(
+                    topStart = 4.dp,
+                    topEnd = 4.dp,
+                    bottomStart = 20.dp,
+                    bottomEnd = 20.dp,
+                )
+            else -> RoundedCornerShape(4.dp)
         }
 
     Row(
@@ -86,7 +106,7 @@ fun ListItemScope.CompactRow() {
         modifier =
             Modifier.fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 1.dp)
-                .clip(RoundedCornerShape(28.dp))
+                .clip(cornerShape)
                 .background(backgroundColor)
                 .rowInteraction(inputModeManager, focusRequester, onIntent)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
