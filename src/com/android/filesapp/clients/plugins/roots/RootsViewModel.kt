@@ -19,7 +19,12 @@ package com.android.filesapp.clients.plugins.roots
 import android.os.UserHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListState
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.LoadingResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,6 +34,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -38,8 +44,12 @@ import kotlinx.coroutines.flow.stateIn
  * device.
  */
 @HiltViewModel
-class RootsViewModel @Inject constructor(private val localServiceConnector: LocalServiceConnector) :
-    ViewModel() {
+class RootsViewModel
+@Inject
+constructor(
+    private val localServiceConnector: LocalServiceConnector,
+    private val navigator: Navigator,
+) : ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val roots: StateFlow<LoadingResponse<List<Root>>> =
@@ -53,4 +63,20 @@ class RootsViewModel @Inject constructor(private val localServiceConnector: Loca
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), LoadingResponse.Loading())
+
+    val listState =
+        ListState(
+            items =
+                roots.map { response ->
+                    if (response is LoadingResponse.Success) {
+                        PagingData.from(response.data.filterIsInstance<Item>())
+                    } else {
+                        PagingData.empty()
+                    }
+                }
+        )
+
+    fun navigateToRoot(item: Item) {
+        navigator.navigate(Route.Directory(item.id.source, item.id.internalId, item.id.userId))
+    }
 }

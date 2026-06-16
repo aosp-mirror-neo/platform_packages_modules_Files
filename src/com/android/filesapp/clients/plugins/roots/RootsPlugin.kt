@@ -18,6 +18,7 @@ package com.android.filesapp.clients.plugins.roots
 
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.roots.ui.RootsList
+import com.android.filesapp.clients.plugins.roots.ui.RootsMainContent
 import com.android.filesapp.clients.shared.composables.TabButton
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.plugin.MultiSlot
@@ -52,7 +53,7 @@ class RootsPlugin @Inject constructor() : Plugin {
                     PluginContent(
                         id = "browse_tab_content",
                         priority = Order.FIRST,
-                        content = { RootsList() },
+                        content = { RootsMainContent() },
                     )
                 },
             )
