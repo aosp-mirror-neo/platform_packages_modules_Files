@@ -75,6 +75,7 @@ class PluginsModuleTest {
                     .containsExactly(
                         "delete_plugin",
                         "directory_plugin",
+                        "preview_plugin",
                         "recents_plugin",
                         "roots_plugin",
                         "selection_title_plugin",

@@ -128,6 +128,8 @@ sealed interface Route {
 
         @Serializable data object Delete : DialogRoute
 
+        @Serializable data object Preview : DialogRoute
+
         @Serializable data class ProfileUnavailable(val userId: Int) : DialogRoute
 
         /**
