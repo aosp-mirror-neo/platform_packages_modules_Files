@@ -83,6 +83,8 @@
   <string name="dialog_cancel_button">Cancel</string>
   <string name="delete_confirmation_message">Are you sure you want to delete?</string>
 
+  <string name="selection_bar_cancel">Clear selection</string>
+
   <string name="profile_label_personal">Personal</string>
   <string name="profile_label_work">Work</string>
   <string name="active_profile_label"><xliff:g id="label" example="Personal">%1$s</xliff:g> (Active)</string>
