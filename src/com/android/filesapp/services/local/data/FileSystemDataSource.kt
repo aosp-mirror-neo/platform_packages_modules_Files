@@ -38,6 +38,7 @@ import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.SortState
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.PagedQueryResult
@@ -306,7 +307,10 @@ class FileSystemDataSource(
      */
     private inner class FileSystemQueryable(private val dir: JavaFile) : Queryable {
 
-        override suspend fun children(observeScope: CoroutineScope): PagedQueryResult {
+        override suspend fun children(
+            observeScope: CoroutineScope,
+            sortState: SortState,
+        ): PagedQueryResult {
             val path = dir.absolutePath
             val itemId = ItemId(sourceName, path, userHandle.identifier)
             Log.d(TAG, "FileSystemQueryable: children request for $path")

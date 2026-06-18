@@ -29,6 +29,7 @@ import android.os.UserHandle
 import android.provider.DocumentsContract
 import androidx.paging.PagingSource
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
@@ -36,6 +37,8 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.SortDirection
+import com.android.filesapp.shared.SortState
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Correspondence.from
 import com.google.common.truth.IterableSubject
@@ -465,7 +468,11 @@ class DocumentsDataSourceTest {
                     .map { it.data }
                     .first()
 
-            val result = root.capabilities.queryable!!.children(backgroundScope)
+            val result =
+                root.capabilities.queryable!!.children(
+                    backgroundScope,
+                    SortState(Column.NAME, SortDirection.ASCENDING),
+                )
             val pagingSource = result.pagingSourceFactory()
             val loadResult = pagingSource.loadRefresh().asPage()
             val items = loadResult.data
@@ -475,7 +482,11 @@ class DocumentsDataSourceTest {
             assertThat(items[1].displayName).isEqualTo("Directory 2")
 
             val dir2 = items[1] as Directory
-            val dir2Result = dir2.capabilities.queryable!!.children(backgroundScope)
+            val dir2Result =
+                dir2.capabilities.queryable!!.children(
+                    backgroundScope,
+                    SortState(Column.NAME, SortDirection.ASCENDING),
+                )
             val dir2PagingSource = dir2Result.pagingSourceFactory()
             val dir2LoadResult = dir2PagingSource.loadRefresh().asPage()
             val dir2Items = dir2LoadResult.data
@@ -496,7 +507,8 @@ class DocumentsDataSourceTest {
             fakeDocuments[childrenUri] = fakeDocs
 
             val queryable = dataSource.DocumentsQueryable(authority, parentId)
-            val result = queryable.children(backgroundScope)
+            val result =
+                queryable.children(backgroundScope, SortState(Column.NAME, SortDirection.ASCENDING))
             val pagingSource = result.pagingSourceFactory()
 
             val loadResult = pagingSource.loadRefresh().asPage()
@@ -520,7 +532,8 @@ class DocumentsDataSourceTest {
             fakeDocuments[childrenUri] = listOf(FakeDocument("file1", "File 1"))
 
             val queryable = dataSource.DocumentsQueryable(authority, parentId)
-            val result = queryable.children(backgroundScope)
+            val result =
+                queryable.children(backgroundScope, SortState(Column.NAME, SortDirection.ASCENDING))
             val pagingSource = result.pagingSourceFactory()
 
             var invalidated = false
@@ -545,7 +558,8 @@ class DocumentsDataSourceTest {
             // the mock returns null, which observeQuery translates to an IOException.
 
             val queryable = dataSource.DocumentsQueryable(authority, parentId)
-            val result = queryable.children(backgroundScope)
+            val result =
+                queryable.children(backgroundScope, SortState(Column.NAME, SortDirection.ASCENDING))
             val pagingSource = result.pagingSourceFactory()
 
             var exception: Throwable? = null

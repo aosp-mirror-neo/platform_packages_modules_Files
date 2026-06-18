@@ -34,6 +34,7 @@ import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.SortState
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.PagedQueryResult
@@ -338,7 +339,10 @@ class DocumentsDataSource(
      */
     inner class DocumentsQueryable(val authority: String, val parentDocumentId: String) :
         Queryable {
-        override suspend fun children(observeScope: CoroutineScope): PagedQueryResult {
+        override suspend fun children(
+            observeScope: CoroutineScope,
+            sortState: SortState,
+        ): PagedQueryResult {
             val query = DocumentsQuery.Children(authority, parentDocumentId)
             var currentValue: LoadingResponse<out List<Document>> = LoadingResponse.Loading(null)
             val factory = InvalidatingPagingSourceFactory {

@@ -61,7 +61,7 @@ class RootsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = RootsViewModel(localServiceConnector)
+    private fun createViewModel() = RootsViewModel(localServiceConnector, mock())
 
     @Test
     fun roots_initiallyLoading() = runTest {

@@ -64,7 +64,7 @@ class RootsListTest {
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(localService))
         whenever(localService.observeRoots(any())).doReturn(rootsFlow)
 
-        viewModel = RootsViewModel(localServiceConnector)
+        viewModel = RootsViewModel(localServiceConnector, navigator)
         hiltRule.inject()
     }
 

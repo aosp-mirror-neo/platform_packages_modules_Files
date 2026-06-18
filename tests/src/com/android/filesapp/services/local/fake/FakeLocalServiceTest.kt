@@ -20,6 +20,9 @@ import android.os.UserHandle
 import androidx.paging.PagingSource.LoadParams
 import androidx.paging.PagingSource.LoadResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.shared.Column
+import com.android.filesapp.shared.SortDirection
+import com.android.filesapp.shared.SortState
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
@@ -68,7 +71,8 @@ class FakeLocalServiceTest {
         val queryable = photosRoot.capabilities.queryable
         assertThat(queryable).isNotNull()
 
-        val pagedResult = queryable!!.children(this)
+        val pagedResult =
+            queryable!!.children(this, SortState(Column.NAME, SortDirection.ASCENDING))
         assertThat(pagedResult).isNotNull()
     }
 
@@ -82,7 +86,8 @@ class FakeLocalServiceTest {
         val brokenRoot = roots.first { it.displayName == "Broken Root" }
         val queryable = brokenRoot.capabilities.queryable
 
-        val pagedResult = queryable!!.children(this)
+        val pagedResult =
+            queryable!!.children(this, SortState(Column.NAME, SortDirection.ASCENDING))
         val pagingSource = pagedResult.pagingSourceFactory()
         val pagedLoadResult = pagingSource.load(LoadParams.Refresh(null, 100, false))
 
