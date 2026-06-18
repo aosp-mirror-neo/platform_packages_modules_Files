@@ -16,6 +16,7 @@
 
 package com.android.filesapp.lint
 
+import com.android.tools.lint.client.api.UElementHandler
 import com.android.tools.lint.detector.api.Category
 import com.android.tools.lint.detector.api.Detector
 import com.android.tools.lint.detector.api.Implementation
@@ -26,35 +27,49 @@ import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
 import com.intellij.psi.PsiMethod
 import org.jetbrains.uast.UCallExpression
+import org.jetbrains.uast.UElement
 
 /** Detector that restricts standard Compose interaction modifiers in favor of pointerGestures. */
 @Suppress("UnstableApiUsage")
 class PointerModifierDetector : Detector(), SourceCodeScanner {
 
-    override fun getApplicableMethodNames(): List<String> =
-        listOf("clickable", "combinedClickable", "pointerInput")
+    override fun getApplicableUastTypes(): List<Class<out UElement>> =
+        listOf(UCallExpression::class.java)
 
-    override fun visitMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
+    override fun createUastHandler(context: JavaContext): UElementHandler =
+        object : UElementHandler() {
+            override fun visitCallExpression(node: UCallExpression) {
+                val method = node.resolve() ?: return
+                checkMethodCall(context, node, method)
+            }
+        }
+
+    private fun checkMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
         // Ignore PointerModifier.kt as it is the source of the only allowed pointerGestures()
         // usage.
         if (context.file.name == "PointerModifier.kt") {
             return
         }
 
-        val evaluator = context.evaluator
         val methodName = method.name
+        val containingClass = method.containingClass?.qualifiedName ?: return
 
         val isRestricted =
-            when (methodName) {
-                "clickable",
-                "combinedClickable" -> evaluator.isMemberInClass(method, COMPOSE_FOUNDATION)
-                "pointerInput" -> evaluator.isMemberInClass(method, COMPOSE_POINTER_INPUT)
+            when {
+                methodName.startsWith("clickable") || methodName.startsWith("combinedClickable") ->
+                    containingClass.startsWith(COMPOSE_FOUNDATION_PACKAGE) &&
+                        containingClass.substringAfterLast('.').startsWith("Clickable")
+                methodName.startsWith("pointerInput") ->
+                    containingClass.startsWith(COMPOSE_POINTER_INPUT_PACKAGE) &&
+                        containingClass
+                            .substringAfterLast('.')
+                            .startsWith("SuspendingPointerInputFilter")
                 else -> false
             }
 
         if (!isRestricted) return
 
-        if (methodName == "pointerInput") {
+        if (methodName.startsWith("pointerInput")) {
             context.report(
                 ISSUE,
                 node,
@@ -72,9 +87,8 @@ class PointerModifierDetector : Detector(), SourceCodeScanner {
     }
 
     companion object {
-        private const val COMPOSE_FOUNDATION = "androidx.compose.foundation.ClickableKt"
-        private const val COMPOSE_POINTER_INPUT =
-            "androidx.compose.ui.input.pointer.SuspendingPointerInputFilterKt"
+        private const val COMPOSE_FOUNDATION_PACKAGE = "androidx.compose.foundation"
+        private const val COMPOSE_POINTER_INPUT_PACKAGE = "androidx.compose.ui.input.pointer"
 
         val ISSUE =
             Issue.create(
