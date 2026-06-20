@@ -119,6 +119,7 @@ private fun BottomSheetLayout(onDismiss: () -> Unit, content: @Composable () -> 
                 .fillMaxWidth()
                 .testTag("PickerSheet"),
         sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         dragHandle = {
             Box(Modifier.fillMaxWidth()) {
                 Surface(

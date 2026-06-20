@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -57,7 +56,7 @@ fun SkeletonScaffold(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = topBarShape,
-                color = MaterialTheme.colorScheme.surfaceBright,
+                color = Color.Transparent,
             ) {
                 topBar()
             }
@@ -69,7 +68,7 @@ fun SkeletonScaffold(
                     Surface(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         shape = RoundedCornerShape(4.dp),
-                        color = MaterialTheme.colorScheme.surfaceBright,
+                        color = Color.Transparent,
                     ) {
                         content()
                     }
@@ -80,7 +79,7 @@ fun SkeletonScaffold(
         },
         bottomBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surfaceBright,
+                color = Color.Transparent,
                 modifier = Modifier.fillMaxWidth(),
                 shape = bottomBarShape,
             ) {
