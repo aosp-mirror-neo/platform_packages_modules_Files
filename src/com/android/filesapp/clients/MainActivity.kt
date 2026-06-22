@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -24,7 +23,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.android.filesapp.clients.core.PluginManager
+import com.android.filesapp.clients.core.configuration.ResultEvent
+import com.android.filesapp.clients.core.configuration.SessionResultDeferred
 import com.android.filesapp.clients.core.shell.FilesScreen
 import com.android.filesapp.clients.core.shell.FilesTheme
 import com.android.filesapp.clients.core.shell.ManagerLayout
@@ -42,6 +46,7 @@ import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.shared.Item
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 /**
  * The main entry point for the Files application.
@@ -70,6 +75,9 @@ class MainActivity : Hilt_MainActivity() {
     /** Global session coordinator. */
     @Inject lateinit var session: Session
 
+    /** Bridge for signaling session completion. */
+    @Inject lateinit var sessionResult: SessionResultDeferred
+
     override fun onStart() {
         super.onStart()
         localServiceConnector.bind()
@@ -91,6 +99,15 @@ class MainActivity : Hilt_MainActivity() {
         session.initialize(intent)
         enableEdgeToEdge()
 
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                val event = sessionResult.awaitResult()
+                when (event) {
+                    ResultEvent.Cancelled -> finishSession()
+                }
+            }
+        }
+
         setContent {
             CompositionLocalProvider(
                 LocalSlotRenderer provides pluginManager,
@@ -99,20 +116,17 @@ class MainActivity : Hilt_MainActivity() {
                 LocalUserMonitor provides userMonitor,
             ) {
                 FilesTheme {
-                    FilesLayout(
-                        type = session.state.type,
-                        onPickerDismiss = {
-                            // TODO(b/507620846): Handle this gracefully ensuring we respond to the
-                            // activity with the correct semantics indicating a pick was cancelled
-                            setResult(Activity.RESULT_CANCELED)
-                            finish()
-                        },
-                    ) {
+                    FilesLayout(type = session.state.type, onPickerDismiss = ::finishSession) {
                         FilesScreen(pluginManager, navigator)
                     }
                 }
             }
         }
+    }
+
+    private fun finishSession() {
+        setResult(RESULT_CANCELED)
+        finish()
     }
 }
 
