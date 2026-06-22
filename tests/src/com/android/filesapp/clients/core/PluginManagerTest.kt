@@ -376,6 +376,37 @@ class PluginManagerTest {
     }
 
     @Test
+    fun routeGraph_categorizesOverlayRoutes() {
+        val standalone = Route.Recents::class
+        val overlay = Route.OverlayRoute.TestOverlayRoute::class
+
+        val plugin =
+            object : Plugin {
+                override val id = "plugin"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.MainContent,
+                            supportedRoutes = setOf(standalone),
+                            content = { null },
+                        ),
+                        SlotRegistration(
+                            type = SingleSlot.OverlayContent,
+                            supportedRoutes = setOf(overlay),
+                            content = { null },
+                        ),
+                    )
+            }
+
+        val pluginManager = PluginManager(setOf(plugin.toSpec()), testSession)
+
+        assertThat(pluginManager.standaloneRoutes).containsExactly(standalone)
+        assertThat(pluginManager.overlayRoutes).containsExactly(overlay)
+        assertThat(pluginManager.dialogRoutes).isEmpty()
+        assertThat(pluginManager.routes).containsExactly(standalone, overlay)
+    }
+
+    @Test
     fun routeGraph_collectsFromBothSingleAndMultiSlots() {
         val standaloneSingle = Route.Home::class
         val standaloneMulti = Route.Directory::class

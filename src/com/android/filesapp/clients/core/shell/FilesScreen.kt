@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
@@ -198,6 +199,20 @@ private fun NavGraphBuilder.addRoutes(
                     maxItems = 1,
                     primaryRoute = it.toRoute(routeClass),
                 )
+            }
+        } else if (routeClass in pluginManager.overlayRoutes) {
+            dialog(
+                routeClass,
+                typeMap = routeTypeMap,
+                dialogProperties = DialogProperties(usePlatformDefaultWidth = false),
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    pluginManager.contentForSlot(
+                        SingleSlot.OverlayContent,
+                        maxItems = 1,
+                        primaryRoute = it.toRoute(routeClass),
+                    )
+                }
             }
         } else if (children != null) {
             // Parent routes are defined as standard composables that host a nested NavHost. This

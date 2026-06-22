@@ -234,6 +234,45 @@ class NavigatorTest {
     }
 
     @Test
+    fun navigator_filtersOverlayRoutes() = runTest {
+        val testRoutes = setOf(Route.Home::class, Route.OverlayRoute.TestOverlayRoute::class)
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        lateinit var navController: NavHostController
+
+        composeTestRule.setContent {
+            navController = rememberNavController()
+
+            Navigator.BindRoot(navController, navigator, testRoutes)
+
+            NavHost(navController = navController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                composable<Route.OverlayRoute.TestOverlayRoute> {}
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
+
+        // Navigate to an OverlayRoute
+        composeTestRule.runOnUiThread { navigator.navigate(Route.OverlayRoute.TestOverlayRoute) }
+        composeTestRule.waitForIdle()
+
+        // Verify NavController is at Route.OverlayRoute.TestOverlayRoute route
+        assertThat(Route.from(navController.currentBackStackEntry, testRoutes))
+            .isEqualTo(Route.OverlayRoute.TestOverlayRoute)
+
+        // Verify Navigator primaryRoute RETAINS Home (OverlayRoute was filtered)
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
+
+        // Pop the overlay
+        composeTestRule.runOnUiThread { navigator.navigateUp() }
+        composeTestRule.waitForIdle()
+
+        // Verify we are back at Home
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
+    }
+
+    @Test
     fun navigator_updatesActiveRouteForDialogs() = runTest {
         val testRoutes = setOf(Route.Home::class, DialogRoute.TestDialogRoute::class)
         val navigator = Navigator(CoroutineScope(Dispatchers.Main))
@@ -262,6 +301,37 @@ class NavigatorTest {
         assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
         // Verify Navigator activeRoute UPDATES to DialogRoute.TestDialogRoute
         assertThat(navigator.activeRoute.value).isEqualTo(DialogRoute.TestDialogRoute)
+    }
+
+    @Test
+    fun navigator_updatesActiveRouteForOverlays() = runTest {
+        val testRoutes = setOf(Route.Home::class, Route.OverlayRoute.TestOverlayRoute::class)
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        lateinit var navController: NavHostController
+
+        composeTestRule.setContent {
+            navController = rememberNavController()
+
+            Navigator.BindRoot(navController, navigator, testRoutes)
+
+            NavHost(navController = navController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                composable<Route.OverlayRoute.TestOverlayRoute> {}
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
+        assertThat(navigator.activeRoute.value).isEqualTo(Route.Home)
+
+        // Navigate to an OverlayRoute
+        composeTestRule.runOnUiThread { navigator.navigate(Route.OverlayRoute.TestOverlayRoute) }
+        composeTestRule.waitForIdle()
+
+        // Verify Navigator primaryRoute RETAINS Home
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
+        // Verify Navigator activeRoute UPDATES to Route.OverlayRoute.TestOverlayRoute
+        assertThat(navigator.activeRoute.value).isEqualTo(Route.OverlayRoute.TestOverlayRoute)
     }
 
     @Test

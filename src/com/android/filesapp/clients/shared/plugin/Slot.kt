@@ -34,6 +34,9 @@ sealed class SingleSlot : Slot {
     /** Item that appears as a dialog. */
     data object DialogContent : SingleSlot()
 
+    /** Item that appears as a full-screen overlay. */
+    data object OverlayContent : SingleSlot()
+
     /** Item that appears as a primary action in the selection bar. */
     data object PrimarySelectionBarAction : SingleSlot()
 

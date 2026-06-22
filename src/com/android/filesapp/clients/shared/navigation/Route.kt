@@ -139,6 +139,19 @@ sealed interface Route {
         @VisibleForTesting @Serializable data object TestDialogRoute : DialogRoute
     }
 
+    /**
+     * A specialized [Route] that should be rendered as a full-screen overlay in the navigation
+     * graph.
+     */
+    @Serializable
+    sealed interface OverlayRoute : Route {
+        /**
+         * An [OverlayRoute] used for testing navigation logic. Defined here to satisfy the sealed
+         * interface constraint whilst keeping the navigation graph isolated.
+         */
+        @VisibleForTesting @Serializable data object TestOverlayRoute : OverlayRoute
+    }
+
     /** [Route] used for testing cycle detection. */
     @NavParent(parent = RouteCycleB::class)
     @VisibleForTesting
