@@ -18,6 +18,7 @@ package com.android.filesapp.clients.core
 
 import com.android.filesapp.clients.plugins.delete.DeletePlugin
 import com.android.filesapp.clients.plugins.directory.DirectoryPlugin
+import com.android.filesapp.clients.plugins.preview.PreviewPlugin
 import com.android.filesapp.clients.plugins.recents.RecentsPlugin
 import com.android.filesapp.clients.plugins.roots.RootsPlugin
 import com.android.filesapp.clients.plugins.selectiontitle.SelectionTitlePlugin
@@ -67,6 +68,17 @@ object PluginsModule {
     fun provideDirectoryPluginSpec(lazyPlugin: Lazy<DirectoryPlugin>): PluginSpec =
         PluginSpec(
             id = "directory_plugin",
+            isEnabled = { it.isManagerOrPicker },
+            lazyPlugin = lazyPlugin,
+        )
+
+    /** Provides the [PluginSpec] for the [PreviewPlugin]. */
+    @Provides
+    @IntoSet
+    @PluginRegistry
+    fun providePreviewPluginSpec(lazyPlugin: Lazy<PreviewPlugin>): PluginSpec =
+        PluginSpec(
+            id = "preview_plugin",
             isEnabled = { it.isManagerOrPicker },
             lazyPlugin = lazyPlugin,
         )

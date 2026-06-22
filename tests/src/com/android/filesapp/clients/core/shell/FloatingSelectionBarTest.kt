@@ -21,6 +21,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.navigation.LocalNavigator
+import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
 import com.android.filesapp.clients.shared.plugin.SlotRenderer
 import com.android.filesapp.clients.shared.selection.LocalSelection
@@ -40,6 +42,7 @@ class FloatingSelectionBarTest {
 
     private val selection = SelectionImpl<Item>()
     private val slotRenderer = mock<SlotRenderer>()
+    private val navigator = mock<Navigator>()
 
     /**
      * A test helper that abstracts the setup for [FloatingSelectionBar] including the necessary
@@ -48,12 +51,14 @@ class FloatingSelectionBarTest {
     private fun withFloatingSelectionBar(
         selection: Selection<Item> = this.selection,
         slotRenderer: SlotRenderer = this.slotRenderer,
+        navigator: Navigator = this.navigator,
         block: () -> Unit,
     ) {
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalSelection provides selection,
                 LocalSlotRenderer provides slotRenderer,
+                LocalNavigator provides navigator,
             ) {
                 Box { FloatingSelectionBar() }
             }
