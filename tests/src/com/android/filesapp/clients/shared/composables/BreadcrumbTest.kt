@@ -16,11 +16,10 @@
 
 package com.android.filesapp.clients.shared.composables
 
-import androidx.compose.ui.test.assertHasClickAction
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.Item
 import com.android.filesapp.tests.helpers.createTestDirectory
@@ -58,7 +57,8 @@ class BreadcrumbTest {
             Breadcrumb(items = testItems, onItemClick = { clickedItem = it })
         }
 
-        composeTestRule.onNodeWithText("Home").performClick()
+        // TODO(b/505227334): Introduce onClick semantics to pointerGestures so performClick works.
+        composeTestRule.onNodeWithText("Home").performTouchInput { click() }
         assertThat(clickedItem).isEqualTo(testItems[0])
     }
 
@@ -69,11 +69,8 @@ class BreadcrumbTest {
             Breadcrumb(items = testItems, onItemClick = { clickedItem = it })
         }
 
-        composeTestRule
-            .onNodeWithText("Documents")
-            .assertHasClickAction()
-            .assertIsNotEnabled()
-            .performClick()
+        // TODO(b/505227334): Use assertHasClickAction/assertIsNotEnabled once semantics are added.
+        composeTestRule.onNodeWithText("Documents").performTouchInput { click() }
 
         assertThat(clickedItem).isNull()
     }

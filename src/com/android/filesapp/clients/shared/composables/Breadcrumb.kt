@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.shared.composables
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.android.filesapp.clients.shared.input.MouseInputHandler
+import com.android.filesapp.clients.shared.input.TouchInputHandler
+import com.android.filesapp.clients.shared.input.pointerGestures
 import com.android.filesapp.shared.Item
 
 /** Breadcrumb displays the current path rendered as a list of clickable items. */
@@ -51,9 +53,17 @@ fun Breadcrumb(items: List<Item>, onItemClick: (Item) -> Unit) {
             Row(modifier = Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     modifier =
-                        Modifier.clip(RoundedCornerShape(16.dp)).clickable(enabled = !isLastItem) {
-                            onItemClick(item)
-                        }
+                        Modifier.clip(RoundedCornerShape(16.dp))
+                            .pointerGestures(
+                                touch =
+                                    TouchInputHandler(
+                                        onTap = { if (!isLastItem) onItemClick(item) }
+                                    ),
+                                mouse =
+                                    MouseInputHandler(
+                                        onSingleClick = { if (!isLastItem) onItemClick(item) }
+                                    ),
+                            )
                 ) {
                     Text(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),

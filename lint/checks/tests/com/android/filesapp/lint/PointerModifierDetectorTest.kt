@@ -99,6 +99,77 @@ class PointerModifierDetectorTest : LintDetectorTest() {
     }
 
     @Test
+    fun testClickableUsage_androidPlatform_reportsError() {
+        filesappLint()
+            .files(
+                MODIFIER_STUB,
+                COMPOSE_FOUNDATION_ANDROID_STUB,
+                kotlin(
+                        """
+                package test.pkg
+                import androidx.compose.ui.Modifier
+                import androidx.compose.foundation.clickable
+
+                fun Test() {
+                    val m = Modifier.clickable { }
+                }
+                """
+                    )
+                    .indented(),
+            )
+            .run()
+            .expect(
+                """
+                src/test/pkg/test.kt:6: Error: Use pointerGestures() instead of clickable() to ensure consistent mouse and touch interaction semantics. [PointerModifierUsage]
+                    val m = Modifier.clickable { }
+                            ~~~~~~~~~~~~~~~~~~~~~~
+                1 errors, 0 warnings
+                """
+                    .trimIndent()
+            )
+    }
+
+    @Test
+    fun testClickableUsage_mangledName_reportsError() {
+        // Simulates how Kotlin mangles names for internal implementation details or inline classes.
+        filesappLint()
+            .files(
+                MODIFIER_STUB,
+                kotlin(
+                        "src/androidx/compose/foundation/Clickable.kt",
+                        """
+                package androidx.compose.foundation
+                import androidx.compose.ui.Modifier
+                fun Modifier.`clickable-oSLSa3U`(onClick: () -> Unit): Modifier = this
+                """,
+                    )
+                    .indented(),
+                kotlin(
+                        """
+                package test.pkg
+                import androidx.compose.ui.Modifier
+                import androidx.compose.foundation.`clickable-oSLSa3U`
+
+                fun Test() {
+                    val m = Modifier.`clickable-oSLSa3U` { }
+                }
+                """
+                    )
+                    .indented(),
+            )
+            .run()
+            .expect(
+                """
+                src/test/pkg/test.kt:6: Error: Use pointerGestures() instead of clickable-oSLSa3U() to ensure consistent mouse and touch interaction semantics. [PointerModifierUsage]
+                    val m = Modifier.`clickable-oSLSa3U` { }
+                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                1 errors, 0 warnings
+                """
+                    .trimIndent()
+            )
+    }
+
+    @Test
     fun testPointerModifierFile_isExempt() {
         filesappLint()
             .files(
@@ -142,6 +213,17 @@ class PointerModifierDetectorTest : LintDetectorTest() {
                 import androidx.compose.ui.Modifier
                 fun Modifier.clickable(onClick: () -> Unit): Modifier = this
                 fun Modifier.combinedClickable(onClick: () -> Unit): Modifier = this
+                """,
+                )
+                .indented()
+
+        private val COMPOSE_FOUNDATION_ANDROID_STUB =
+            kotlin(
+                    "src/androidx/compose/foundation/Clickable_android.kt",
+                    """
+                package androidx.compose.foundation
+                import androidx.compose.ui.Modifier
+                fun Modifier.clickable(onClick: () -> Unit): Modifier = this
                 """,
                 )
                 .indented()
