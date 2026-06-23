@@ -25,8 +25,11 @@ import android.content.pm.ResolveInfo
 import android.database.ContentObserver
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.os.UserHandle
 import android.provider.DocumentsContract
+import android.system.Os
+import android.system.OsConstants
 import androidx.paging.PagingSource
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.Column
@@ -45,6 +48,7 @@ import com.google.common.truth.IterableSubject
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
@@ -384,6 +388,55 @@ class DocumentsDataSourceTest {
             assertThat(item.displayName).isEqualTo("Document 1")
             assertThat(item.id).isEqualTo(itemId)
             assertThat((item as File).mimeType).isEqualTo(MimeType.File.Type("text", "plain"))
+        }
+
+    @Test
+    fun testOpenFile() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val authority = "org.example.a.documents"
+            val docId = "doc1"
+            val uri = DocumentsContract.buildDocumentUri(authority, docId)
+            val itemId = ItemId(DocumentsDataSource.SOURCE_NAME, uri.toString(), 0)
+
+            fakeDocuments[uri] = listOf(FakeDocument(docId, "Document 1"))
+
+            // Create an in-memory file.
+            val fd = Os.memfd_create("test_open", 0)
+            val pfd =
+                FileOutputStream(fd).use { fos ->
+                    val bytes = "hello world".encodeToByteArray()
+                    fos.write(bytes)
+                    Os.lseek(fd, 0L, OsConstants.SEEK_SET)
+                    ParcelFileDescriptor.dup(fd)
+                }
+
+            whenever(mockContentResolver.openFileDescriptor(eq(uri), eq("r"))).thenReturn(pfd)
+
+            val item =
+                dataSource
+                    .resolveItem(itemId)
+                    .filterIsInstance<LoadingResponse.Success<Item>>()
+                    .first()
+                    .data
+
+            assertThat(item).isInstanceOf(File::class.java)
+            val fileItem = item as File
+            val openable = fileItem.capabilities.openable
+            assertThat(openable).isNotNull()
+
+            val result = openable!!.open()
+            assertThat(result.isSuccess).isTrue()
+
+            val returnedPfd = result.getOrThrow()
+            assertThat(returnedPfd).isNotNull()
+
+            // Verify we can read from the fd.
+            val content =
+                ParcelFileDescriptor.AutoCloseInputStream(returnedPfd).use { fis ->
+                    fis.readBytes().toString(Charsets.UTF_8)
+                }
+            assertThat(content).isEqualTo("hello world")
         }
 
     @Test

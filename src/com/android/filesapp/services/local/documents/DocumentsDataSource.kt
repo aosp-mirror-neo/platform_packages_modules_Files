@@ -32,6 +32,7 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
+import com.android.filesapp.shared.Openable
 import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortState
@@ -55,6 +56,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Provides access to user's content exposed by apps via the DocumentsProvider API.
@@ -317,11 +319,22 @@ class DocumentsDataSource(
                 capabilities = ItemCapabilities(queryable = DocumentsQueryable(authority, id)),
             )
         } else {
+            val openable = Openable {
+                withContext(backgroundDispatcher) {
+                    runCatching {
+                        val uri = DocumentsContract.buildDocumentUri(authority, id)
+                        userContext.contentResolver.openFileDescriptor(uri, "r")
+                            ?: throw FileNotFoundException(
+                                "openFileDescriptor returned null for $uri"
+                            )
+                    }
+                }
+            }
             File(
                 id = itemId,
                 displayName = displayName,
                 lastModifiedMs = lastModifiedMs,
-                capabilities = ItemCapabilities(),
+                capabilities = ItemCapabilities(openable = openable),
                 // TODO(b/513042936): Strong type for MIME type.
                 mimeType = mimeType as? MimeType.File ?: MimeType.File.Unknown,
                 // TODO(b/505174337): File.size should be nullable.

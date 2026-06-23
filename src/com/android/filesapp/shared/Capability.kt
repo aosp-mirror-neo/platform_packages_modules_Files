@@ -16,6 +16,7 @@
 
 package com.android.filesapp.shared
 
+import android.os.ParcelFileDescriptor
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import kotlinx.coroutines.CoroutineScope
 
@@ -37,6 +38,11 @@ import kotlinx.coroutines.CoroutineScope
  */
 fun interface Deletable {
     suspend fun delete(items: List<Item>)
+}
+
+/** The logic for opening an item. */
+fun interface Openable {
+    suspend fun open(): Result<ParcelFileDescriptor>
 }
 
 /**
@@ -77,6 +83,9 @@ class Capability<T> private constructor(val extract: (ItemCapabilities) -> T?) {
 
         /** Requirement that an item must be queryable for its parent. */
         val PARENT_QUERYABLE = Capability { it.parentQueryable }
+
+        /** Requirement that an item must be openable. */
+        val OPENABLE = Capability { it.openable }
     }
 }
 
@@ -97,6 +106,7 @@ data class ItemCapabilities(
     val deletable: Deletable? = null,
     val queryable: Queryable? = null,
     val parentQueryable: ParentQueryable? = null,
+    val openable: Openable? = null,
 ) {
     /** A list of all capabilities supported by this item, derived from the presence of handlers. */
     val all: List<Capability<*>> =
@@ -104,6 +114,7 @@ data class ItemCapabilities(
             deletable?.let { Capability.DELETABLE },
             queryable?.let { Capability.QUERYABLE },
             parentQueryable?.let { Capability.PARENT_QUERYABLE },
+            openable?.let { Capability.OPENABLE },
         )
 }
 
