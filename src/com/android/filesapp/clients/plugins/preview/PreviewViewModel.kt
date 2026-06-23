@@ -17,22 +17,20 @@
 package com.android.filesapp.clients.plugins.preview
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.shared.Item
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Manages the state and lifecycle of the full-screen Preview Dialog.
+ * Manages the state and lifecycle of the full-screen Preview overlay.
  *
- * It tracks the currently selected item to be previewed and handles user navigation actions (such
- * as dismissing the preview).
+ * This ViewModel captures a stable snapshot of the active selection at initialization to prevent UI
+ * inconsistencies if the background selection state changes during a preview.
  */
 @HiltViewModel
 class PreviewViewModel
@@ -40,15 +38,12 @@ class PreviewViewModel
 constructor(private val selection: Selection<Item>, private val navigator: Navigator) :
     ViewModel() {
 
-    /** Exposes the active file being previewed to the UI, mapping selection state. */
-    val previewedItem: StateFlow<Item?> =
-        selection.state
-            .map { it.items.firstOrNull() }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = selection.state.value.items.firstOrNull(),
-            )
+    // Stable snapshot of all selected items.
+    val previewItems: List<Item> = selection.state.value.items.toList()
+
+    // Exposes only the first item.
+    private val _previewedItem = MutableStateFlow(previewItems.firstOrNull())
+    val previewedItem: StateFlow<Item?> = _previewedItem.asStateFlow()
 
     /** Dismisses the preview overlay by navigating up in the backstack. */
     fun dismiss() {
