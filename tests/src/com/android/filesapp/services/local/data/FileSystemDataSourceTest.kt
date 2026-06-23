@@ -1,0 +1,130 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.filesapp.services.local.data
+
+import android.content.Context
+import android.os.UserHandle
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.services.local.ObservationManager
+import com.android.filesapp.shared.File
+import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.localservice.LoadingResponse
+import com.google.common.truth.Truth.assertThat
+import java.io.FileInputStream
+import java.io.FileNotFoundException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+
+@RunWith(AndroidJUnit4::class)
+@OptIn(ExperimentalCoroutinesApi::class)
+class FileSystemDataSourceTest {
+
+    @get:Rule val tempFolder = TemporaryFolder()
+
+    private val userHandle = UserHandle.of(0)
+    private val testDispatcher = UnconfinedTestDispatcher()
+    private val testScope = TestScope(testDispatcher)
+
+    private val mockContext = mock<Context>()
+    private val mockObservationManager = mock<ObservationManager>()
+
+    private lateinit var dataSource: FileSystemDataSource
+
+    @Before
+    fun setUp() {
+        dataSource =
+            FileSystemDataSource(
+                mockContext,
+                userHandle,
+                mockObservationManager,
+                testScope.backgroundScope,
+                testDispatcher,
+            )
+    }
+
+    suspend fun createTestFile(fileName: String): Pair<java.io.File, Item> {
+        val tempFile = tempFolder.newFile(fileName)
+        tempFile.writeText("Hello, FileSystem!")
+        val itemId =
+            ItemId(FileSystemDataSource.SOURCE_NAME, tempFile.absolutePath, userHandle.identifier)
+        return Pair(
+            tempFile,
+            dataSource
+                .resolveItem(itemId)
+                .filterIsInstance<LoadingResponse.Success<Item>>()
+                .first()
+                .data,
+        )
+    }
+
+    @Test
+    fun testResolveFile_hasOpenableCapability() =
+        runTest(testDispatcher) {
+            val (_, item) = createTestFile("test_file.txt")
+
+            assertThat(item).isInstanceOf(File::class.java)
+            val fileItem = item as File
+            val openable = fileItem.capabilities.openable
+            assertThat(openable).isNotNull()
+        }
+
+    @Test
+    fun testOpenable_success() =
+        runTest(testDispatcher) {
+            val (_, item) = createTestFile("test_file.txt")
+
+            val openable = item.capabilities.openable!!
+
+            val result = openable.open()
+            assertThat(result.isSuccess).isTrue()
+
+            val pfd = result.getOrThrow()
+            assertThat(pfd).isNotNull()
+
+            pfd.use { pfd ->
+                FileInputStream(pfd.fileDescriptor).use { fis ->
+                    val content = fis.readBytes().decodeToString()
+                    assertThat(content).isEqualTo("Hello, FileSystem!")
+                }
+            }
+        }
+
+    @Test
+    fun testOpenable_failure_fileDeletedAfterResolve() =
+        runTest(testDispatcher) {
+            val (tempFile, item) = createTestFile("test_file.txt")
+            val openable = item.capabilities.openable!!
+
+            // Delete the file before opening
+            tempFile.delete()
+
+            val result = openable.open()
+            assertThat(result.isFailure).isTrue()
+            assertThat(result.exceptionOrNull()).isInstanceOf(FileNotFoundException::class.java)
+        }
+}
