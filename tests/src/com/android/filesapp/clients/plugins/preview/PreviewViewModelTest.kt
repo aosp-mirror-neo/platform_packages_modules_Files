@@ -24,7 +24,6 @@ import com.android.filesapp.shared.Item
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -67,37 +66,45 @@ class PreviewViewModelTest {
     }
 
     @Test
-    fun previewedItem_updates_whenSelectionChanges() = runTest {
+    fun previewItems_initiallyEmpty_whenSelectionIsEmpty() = runTest {
+        val viewModel = PreviewViewModel(selection, navigator)
+        assertEquals(emptyList<Item>(), viewModel.previewItems)
+    }
+
+    @Test
+    fun previewedItem_remainsStable_whenLiveSelectionChangesAfterInit() = runTest {
         val item = mock<Item>()
+        // Set the selection BEFORE initializing the ViewModel to capture the snapshot
+        selectionStateFlow.value = SelectionState(items = setOf(item))
         val viewModel = PreviewViewModel(selection, navigator)
 
-        // Start collecting in the background to activate the StateFlow (WhileSubscribed)
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.previewedItem.collect {}
-        }
-
-        // Simulate item selected
-        selectionStateFlow.value = SelectionState(items = setOf(item))
-        assertEquals(item, viewModel.previewedItem.value)
-
-        // Simulate selection cleared
+        // Act: Modify the global selection state in the background
         selectionStateFlow.value = SelectionState(items = emptySet())
-        assertNull(viewModel.previewedItem.value)
+
+        // Assert: Verify that the previewed item remains stable (does not become null)
+        assertEquals(item, viewModel.previewedItem.value)
     }
 
     @Test
     fun previewedItem_takesFirstItem_whenMultipleItemsSelected() = runTest {
         val item1 = mock<Item>()
         val item2 = mock<Item>()
-        val viewModel = PreviewViewModel(selection, navigator)
-
-        // Start collecting in the background to activate the StateFlow (WhileSubscribed)
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.previewedItem.collect {}
-        }
-
+        // Set the selection BEFORE initializing the ViewModel
         selectionStateFlow.value = SelectionState(items = setOf(item1, item2))
+
+        val viewModel = PreviewViewModel(selection, navigator)
         assertEquals(item1, viewModel.previewedItem.value)
+    }
+
+    @Test
+    fun previewItems_capturesAllSelectedItemsAtInit() = runTest {
+        val item1 = mock<Item>()
+        val item2 = mock<Item>()
+        // Set the selection BEFORE initializing the ViewModel
+        selectionStateFlow.value = SelectionState(items = setOf(item1, item2))
+
+        val viewModel = PreviewViewModel(selection, navigator)
+        assertEquals(listOf(item1, item2), viewModel.previewItems)
     }
 
     @Test
