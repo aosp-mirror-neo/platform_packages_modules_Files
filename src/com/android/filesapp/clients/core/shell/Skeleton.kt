@@ -18,14 +18,10 @@ package com.android.filesapp.clients.core.shell
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -43,8 +39,8 @@ import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 fun SkeletonScaffold(
     topBar: @Composable () -> Unit,
     content: @Composable () -> Unit,
-    bottomBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    bottomBar: @Composable () -> Unit = {},
     topBarShape: Shape = RectangleShape,
     bottomBarShape: Shape = RectangleShape,
     floatingSelectionBar: @Composable BoxScope.() -> Unit = {},
@@ -52,6 +48,7 @@ fun SkeletonScaffold(
     Scaffold(
         modifier = modifier,
         containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -63,17 +60,7 @@ fun SkeletonScaffold(
         },
         content = { padding ->
             Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-                Column(modifier = Modifier.fillMaxHeight()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Surface(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        shape = RoundedCornerShape(4.dp),
-                        color = Color.Transparent,
-                    ) {
-                        content()
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
+                content()
                 floatingSelectionBar()
             }
         },

@@ -44,7 +44,6 @@ internal fun MobileSkeleton(
                     topBar = { topBar(false) {} },
                     content = content,
                     floatingSelectionBar = { FloatingSelectionBar() },
-                    bottomBar = bottomBar,
                 )
             }
             else -> {
