@@ -48,7 +48,6 @@ import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import java.io.File as JavaFile
-import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -56,16 +55,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
 /**
@@ -125,29 +121,6 @@ class FileSystemDataSource(
     /** A shared source icon handler for all files in this data source. */
     private val sourceIconHandler = SourceAttributable {
         runCatching { sourceIconDeferred.await() }
-    }
-
-    /** A shared deletable handler for all files in this data source. */
-    private val deletableHandler = Deletable { items ->
-        withContext(Dispatchers.IO) {
-            // TODO(b/500909776): Use the operation service for background execution.
-            items.chunked(10).forEach { batch ->
-                batch
-                    .map { item ->
-                        async {
-                            val file = JavaFile(item.id.internalId)
-                            if (file.exists()) {
-                                Log.d(TAG, "Deleting file: ${file.absolutePath}")
-                                val deleted = runInterruptible { file.deleteRecursively() }
-                                if (!deleted) {
-                                    throw IOException("Failed to delete file: ${file.absolutePath}")
-                                }
-                            }
-                        }
-                    }
-                    .awaitAll()
-            }
-        }
     }
 
     override fun observeRoots(): Flow<List<Root>> =
@@ -290,7 +263,12 @@ class FileSystemDataSource(
 
         val isDeletable =
             javaFile.exists() && javaFile.canWrite() && javaFile.parentFile?.canWrite() == true
-        val deletable = if (isDeletable) deletableHandler else null
+        val deletable =
+            if (isDeletable)
+                object : Deletable {
+                    override val id = itemId
+                }
+            else null
 
         return if (javaFile.isDirectory) {
             Directory(

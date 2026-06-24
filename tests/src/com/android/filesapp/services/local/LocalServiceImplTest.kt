@@ -20,6 +20,7 @@ import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.services.local.data.DataSource
 import com.android.filesapp.services.local.data.DataSourceProvider
+import com.android.filesapp.services.local.operations.FileOperationManager
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
@@ -43,6 +44,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 
 @RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -51,6 +53,7 @@ class LocalServiceImplTest {
     private val userHandle = UserHandle.of(0)
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var dataSourceProvider: FakeDataSourceProvider
+    private val fileOperationManager: FileOperationManager = mock()
 
     @Before
     fun setUp() {
@@ -79,7 +82,8 @@ class LocalServiceImplTest {
     @Test
     fun testObserveRoots_changes() =
         runTest(testDispatcher) {
-            val localService = LocalServiceImpl(dataSourceProvider, backgroundScope)
+            val localService =
+                LocalServiceImpl(dataSourceProvider, backgroundScope, fileOperationManager)
             val rootsChannel = localService.observeRoots(userHandle).produceIn(backgroundScope)
 
             fun receive(): LoadingResponse<List<Root>> {

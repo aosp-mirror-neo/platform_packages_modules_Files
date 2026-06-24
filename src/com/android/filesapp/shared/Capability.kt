@@ -34,11 +34,14 @@ import kotlinx.coroutines.CoroutineScope
  */
 
 /**
- * The logic for deleting items. It handles multiple items at once to avoid the memory overhead of
- * defining individual handlers for every item and to enable optimized bulk operations.
+ * A marker capability indicating that an item is deletable. This is used by the backend service to
+ * create FileManager API requests.
+ *
+ * // TODO(b/505175596): Update this to a method signature that vends out FileOperationRequest
+ * source objects in the future
  */
-fun interface Deletable {
-    suspend fun delete(items: List<Item>)
+interface Deletable {
+    val id: ItemId
 }
 
 /** The logic for opening an item. */

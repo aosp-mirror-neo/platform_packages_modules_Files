@@ -29,7 +29,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
 class SelectionTest {
@@ -138,7 +137,7 @@ class SelectionTest {
 
     @Test
     fun match_reflectsMatch() = runTest {
-        val deletable = Deletable {}
+        val deletable = mock<Deletable>()
         val item = createTestFile("1", capabilities = ItemCapabilities(deletable = deletable))
         val selection = SelectionImpl<Item>()
         val matchFlow = selection.match(Capability.DELETABLE)
@@ -151,7 +150,7 @@ class SelectionTest {
 
     @Test
     fun match_reflectsNoMatchWhenOneMissing() = runTest {
-        val deletable = Deletable {}
+        val deletable = mock<Deletable>()
         val item1 = createTestFile("1", capabilities = ItemCapabilities(deletable = deletable))
         val item2 = createTestFile("2", capabilities = ItemCapabilities(deletable = null))
         val selection = SelectionImpl<Item>()
@@ -164,34 +163,24 @@ class SelectionTest {
     }
 
     @Test
-    fun match_reflectsMatchWithMultipleHandlers_andInvokesThem() = runTest {
-        val handler1 = mock<Deletable>()
-        val handler2 = mock<Deletable>()
+    fun match_reflectsMatchWithMultipleItems() = runTest {
+        val deletable1 = mock<Deletable>()
+        val deletable2 = mock<Deletable>()
 
-        val item1 = createTestFile("1", capabilities = ItemCapabilities(deletable = handler1))
-        val item2 = createTestFile("2", capabilities = ItemCapabilities(deletable = handler1))
-        val item3 = createTestFile("3", capabilities = ItemCapabilities(deletable = handler1))
-        val item4 = createTestFile("4", capabilities = ItemCapabilities(deletable = handler2))
-        val item5 = createTestFile("5", capabilities = ItemCapabilities(deletable = handler2))
+        val item1 = createTestFile("1", capabilities = ItemCapabilities(deletable = deletable1))
+        val item2 = createTestFile("2", capabilities = ItemCapabilities(deletable = deletable2))
 
         val selection = SelectionImpl<Item>()
         val matchFlow = selection.match(Capability.DELETABLE)
 
         selection.toggle(item1)
         selection.toggle(item2)
-        selection.toggle(item3)
-        selection.toggle(item4)
-        selection.toggle(item5)
 
         val match = matchFlow.first { it is CapabilityMatch.Match } as CapabilityMatch.Match
 
-        // Group and execute
-        match.items.groupBy({ it.second }, { it.first }).forEach { (handler, items) ->
-            handler.delete(items)
-        }
+        val mappedHandlers = match.items.map { it.second }
 
         // Assert
-        verify(handler1).delete(listOf(item1, item2, item3))
-        verify(handler2).delete(listOf(item4, item5))
+        assertThat(mappedHandlers).containsExactly(deletable1, deletable2)
     }
 }

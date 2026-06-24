@@ -18,6 +18,7 @@ package com.android.filesapp.clients.plugins.delete
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.shared.Capability
@@ -26,8 +27,10 @@ import com.android.filesapp.shared.Deletable
 import com.android.filesapp.shared.Item
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * DeleteViewModel handles the logic for detecting deletable items in the selection and executing
@@ -36,26 +39,39 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class DeleteViewModel
 @Inject
-constructor(private val selection: Selection<Item>, private val navigator: Navigator) :
-    ViewModel() {
+constructor(
+    private val selection: Selection<Item>,
+    private val navigator: Navigator,
+    private val localServiceConnector: LocalServiceConnector,
+) : ViewModel() {
 
     /**
      * Executes the deletion of all currently selected items.
      *
-     * This method groups items by their specific [Deletable] handler to optimize backend delete
-     * calls. Once deletion is initiated, it clears the selection and navigates back to the previous
-     * screen.
+     * This method routes deletion of type-safe [Deletable] items through the
+     * [LocalServiceConnector]. Once deletion is initiated, it clears the selection and navigates
+     * back to the previous screen.
      */
     fun executeDelete() {
         viewModelScope.launch {
             val match = selection.match(Capability.DELETABLE).first()
             if (match is CapabilityMatch.Match) {
-                // Group items by their referentially equal handlers to optimize bulk deletion.
-                match.items.groupBy({ it.second }, { it.first }).forEach { (handler, items) ->
-                    handler.delete(items)
-                }
+                val deletables = match.items.map { it.second }
 
-                selection.clear()
+                // Observe the service flow and execute the deletion once a non-null service is
+                // emitted. Apply a timeout to prevent hanging indefinitely if the service fails to
+                // connect.
+                val service =
+                    withTimeoutOrNull(3.seconds) {
+                        localServiceConnector.service.first { it != null }
+                    }
+
+                if (service != null) {
+                    service.enqueueDelete(deletables)
+                    selection.clear()
+                } else {
+                    // TODO(b/500909776): Handle the timeout error.
+                }
             }
             navigator.navigateUp()
         }
