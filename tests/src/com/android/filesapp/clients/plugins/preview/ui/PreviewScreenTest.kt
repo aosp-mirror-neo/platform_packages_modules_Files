@@ -18,49 +18,54 @@ package com.android.filesapp.clients.plugins.preview.ui
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.preview.PreviewViewModel
 import com.android.filesapp.shared.Item
-import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
+/** Instrumented tests for [PreviewScreen] verifying layout rendering and scroll gestures. */
 @RunWith(AndroidJUnit4::class)
 class PreviewScreenTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
     private val viewModel = mock<PreviewViewModel>()
-    private val previewedItemFlow = MutableStateFlow<Item?>(null)
+    private val previewItemsList = mutableListOf<Item>()
 
-    private fun setupViewModel() {
-        whenever(viewModel.previewedItem).thenReturn(previewedItemFlow)
+    @Before
+    fun setup() {
+        whenever(viewModel.previewItems).thenReturn(previewItemsList)
     }
 
     @Test
-    fun previewScreen_rendersFallbackText_whenNoItemSelected() {
-        setupViewModel()
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val fallbackText = context.getString(R.string.no_file_selected)
-
-        composeTestRule.setContent { PreviewScreen(viewModel = viewModel) }
-
-        composeTestRule.onNodeWithText(fallbackText).assertExists()
-    }
-
-    @Test
-    fun previewScreen_rendersFileName_whenItemSelected() {
-        setupViewModel()
+    fun previewScreen_rendersFileName_whenSingleItemSelected() {
         val mockItem = mock<Item>().apply { whenever(displayName).thenReturn("test_image.png") }
-        previewedItemFlow.value = mockItem
+        previewItemsList.clear()
+        previewItemsList.add(mockItem)
 
         composeTestRule.setContent { PreviewScreen(viewModel = viewModel) }
 
         composeTestRule.onNodeWithText("test_image.png").assertExists()
+    }
+
+    @Test
+    fun previewScreen_rendersMultipleFileNames_whenSwiped() {
+        val mockItem1 = mock<Item>().apply { whenever(displayName).thenReturn("file1.png") }
+        val mockItem2 = mock<Item>().apply { whenever(displayName).thenReturn("file2.png") }
+        previewItemsList.clear()
+        previewItemsList.addAll(listOf(mockItem1, mockItem2))
+
+        composeTestRule.setContent { PreviewScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithText("file1.png").assertExists()
+        composeTestRule.onNodeWithText("file1.png").performTouchInput { swipeLeft() }
+        composeTestRule.onNodeWithText("file2.png").assertExists()
     }
 }
