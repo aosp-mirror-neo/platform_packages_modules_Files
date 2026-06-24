@@ -61,7 +61,13 @@ constructor(
         // Switch to the correct user context before building data sources
         context.runInUserContext(userHandle) { userCtx ->
             val fileSystemDataSource =
-                FileSystemDataSource(userCtx, userHandle, observationManager, serviceScope)
+                FileSystemDataSource(
+                    userCtx,
+                    userHandle,
+                    observationManager,
+                    serviceScope,
+                    backgroundDispatcher,
+                )
             sources[fileSystemDataSource.sourceName] = fileSystemDataSource
             val documentsDataSource =
                 DocumentsDataSource(

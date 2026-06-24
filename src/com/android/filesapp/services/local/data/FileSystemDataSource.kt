@@ -17,6 +17,7 @@
 package com.android.filesapp.services.local.data
 
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import android.os.UserHandle
 import android.os.storage.StorageManager
 import android.provider.Settings
@@ -35,6 +36,7 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
+import com.android.filesapp.shared.Openable
 import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
@@ -47,6 +49,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -85,6 +88,7 @@ class FileSystemDataSource(
     override val userHandle: UserHandle,
     private val observationManager: ObservationManager,
     private val serviceScope: CoroutineScope,
+    private val backgroundDispatcher: CoroutineDispatcher,
 ) : DataSource {
 
     override val sourceName: DataSourceName = SOURCE_NAME
@@ -284,6 +288,14 @@ class FileSystemDataSource(
             val extension = MimeTypeMap.getFileExtensionFromUrl(javaFile.absolutePath)
             val mimeType =
                 MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase())
+            // TODO(b/526476541): Should be shared.
+            val openable = Openable {
+                withContext(backgroundDispatcher) {
+                    runCatching {
+                        ParcelFileDescriptor.open(javaFile, ParcelFileDescriptor.MODE_READ_ONLY)
+                    }
+                }
+            }
             File(
                 id = itemId,
                 displayName = javaFile.name,
@@ -293,7 +305,9 @@ class FileSystemDataSource(
                 capabilities =
                     ItemCapabilities(
                         deletable = deletable,
+                        // TODO(b/526476541): Should be shared.
                         parentQueryable = FileSystemParentQueryable(javaFile),
+                        openable = openable,
                     ),
             )
         }

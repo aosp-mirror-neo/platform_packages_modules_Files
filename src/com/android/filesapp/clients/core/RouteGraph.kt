@@ -29,6 +29,7 @@ data class ChildrenRoutes(val startDestination: KClass<out Route>, val all: List
 internal class RouteGraph(
     val allDiscovered: Set<KClass<out Route>>,
     val dialogs: Set<KClass<out Route>>,
+    val overlays: Set<KClass<out Route>>,
     val standalone: Set<KClass<out Route>>,
     val rootRoutes: List<KClass<out Route>>,
     val childrenByGraph: Map<KClass<out Route>, ChildrenRoutes>,

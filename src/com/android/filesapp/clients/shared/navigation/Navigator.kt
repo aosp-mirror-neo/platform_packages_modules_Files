@@ -28,6 +28,7 @@ import androidx.navigation.NavGraph
 import androidx.navigation.NavOptionsBuilder
 import com.android.filesapp.clients.shared.ActivityMain
 import com.android.filesapp.clients.shared.navigation.Route.DialogRoute
+import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
 import kotlin.reflect.KClass
@@ -74,18 +75,20 @@ class Navigator @Inject constructor(@param:ActivityMain private val scope: Corou
      * A [StateFlow] representing the current "primary" content route (e.g., Home, Recents, or a
      * specific Directory).
      *
-     * This route remains stable even when a [DialogRoute] is active. UI components that represent
-     * the main application state or background content should observe this flow to avoid
-     * unnecessary re-compositions or state resets when dialogs are shown or dismissed.
+     * This route remains stable even when a [DialogRoute] or [OverlayRoute] is active. UI
+     * components that represent the main application state or background content should observe
+     * this flow to avoid unnecessary re-compositions or state resets when dialogs or overlays are
+     * shown or dismissed.
      *
-     * Dialogs are typically scrim overlays on top of the primary route content. If we were to
-     * update the primaryRoute state when a dialog is shown, it would cause the background content
-     * (which is route-aware) to change or disappear. By filtering out dialog routes, we ensure the
-     * background slots remain on the previous primary route while the dialog is visible.
+     * Dialogs and overlays are typically scrim overlays on top of the primary route content. If we
+     * were to update the primaryRoute state when a dialog or overlay is shown, it would cause the
+     * background content (which is route-aware) to change or disappear. By filtering out dialog and
+     * overlay routes, we ensure the background slots remain on the previous primary route while the
+     * dialog or overlay is visible.
      */
     val primaryRoute: StateFlow<Route?> =
         _activeRoute
-            .filter { it !is DialogRoute }
+            .filter { it !is DialogRoute && it !is OverlayRoute }
             .stateIn(
                 scope = scope,
                 started = SharingStarted.Eagerly,

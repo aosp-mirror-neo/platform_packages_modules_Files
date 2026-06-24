@@ -72,7 +72,11 @@ constructor(
     val dialogRoutes: Set<KClass<out Route>>
         get() = routeGraph.dialogs
 
-    /** A set of all routes that are not dialogs. */
+    /** A set of all routes that should be rendered as full-screen overlays. */
+    val overlayRoutes: Set<KClass<out Route>>
+        get() = routeGraph.overlays
+
+    /** A set of all routes that are not dialogs or overlays. */
     val standaloneRoutes: Set<KClass<out Route>>
         get() = routeGraph.standalone
 
@@ -136,6 +140,7 @@ constructor(
         // Construct the routing graph structures in a single pass over active routes.
         val childrenByGraph = mutableMapOf<KClass<out Route>, MutableList<KClass<out Route>>>()
         val dialogs = mutableSetOf<KClass<out Route>>()
+        val overlays = mutableSetOf<KClass<out Route>>()
         val standalone = mutableSetOf<KClass<out Route>>()
         val rootRoutes = mutableListOf<KClass<out Route>>()
 
@@ -143,6 +148,8 @@ constructor(
             // Categorize Presentation
             if (Route.DialogRoute::class.java.isAssignableFrom(route.java)) {
                 dialogs.add(route)
+            } else if (Route.OverlayRoute::class.java.isAssignableFrom(route.java)) {
+                overlays.add(route)
             } else {
                 standalone.add(route)
             }
@@ -173,6 +180,7 @@ constructor(
         RouteGraph(
             allDiscovered = activeRoutes,
             dialogs = dialogs,
+            overlays = overlays,
             standalone = standalone,
             rootRoutes = rootRoutes,
             childrenByGraph = finalizedChildrenByGraph,

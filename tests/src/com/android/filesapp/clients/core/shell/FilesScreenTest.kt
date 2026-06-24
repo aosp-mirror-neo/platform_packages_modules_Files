@@ -19,6 +19,7 @@ package com.android.filesapp.clients.core.shell
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.core.PluginManager
@@ -38,7 +39,10 @@ import com.android.filesapp.clients.shared.selection.SelectionImpl
 import com.android.filesapp.shared.Item
 import com.android.filesapp.tests.helpers.createTestFile
 import dagger.Lazy
-import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,7 +54,13 @@ class FilesScreenTest {
 
     private val testSession = Session()
     private val selection = SelectionImpl<Item>()
-    private val navigator = Navigator(TestScope())
+    private val navigatorScope = CoroutineScope(Dispatchers.Main)
+    private val navigator = Navigator(navigatorScope)
+
+    @After
+    fun teardown() {
+        navigatorScope.cancel()
+    }
 
     @Test
     fun floatingSelectionBar_rendersSlots_onMobile() {
@@ -116,5 +126,76 @@ class FilesScreenTest {
 
         composeTestRule.onNodeWithText("Primary Action Content").assertExists()
         composeTestRule.onNodeWithText("Secondary Action Content").assertExists()
+    }
+
+    @Test
+    fun overlayRoute_rendersOverlayContent() {
+        val testPlugin =
+            object : Plugin {
+                override val id = "test_plugin"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.MainContent,
+                            supportedRoutes = setOf(Route.Home::class),
+                            content = {
+                                PluginContent(
+                                    id = "home",
+                                    priority = Order.FIRST,
+                                    content = { Text("Home Content") },
+                                )
+                            },
+                        ),
+                        SlotRegistration(
+                            type = SingleSlot.OverlayContent,
+                            supportedRoutes = setOf(Route.OverlayRoute.TestOverlayRoute::class),
+                            content = {
+                                PluginContent(
+                                    id = "test_overlay",
+                                    priority = Order.FIRST,
+                                    content = { Text("Overlay Content") },
+                                )
+                            },
+                        ),
+                    )
+            }
+
+        val pluginManager =
+            PluginManager(
+                setOf(
+                    PluginSpec(
+                        id = testPlugin.id,
+                        isEnabled = { true },
+                        lazyPlugin = Lazy { testPlugin },
+                    )
+                ),
+                testSession,
+            )
+
+        composeTestRule.setContent {
+            FilesTheme(isDesktopOverride = false) {
+                CompositionLocalProvider(
+                    LocalSelection provides selection,
+                    LocalSlotRenderer provides pluginManager,
+                    LocalRuntimeConfiguration provides testSession.state,
+                ) {
+                    FilesScreen(pluginManager = pluginManager, navigator = navigator)
+                }
+            }
+        }
+
+        // Initially shows Home Content
+        composeTestRule.onNodeWithText("Home Content").assertExists()
+
+        // Navigate to Overlay
+        composeTestRule.runOnUiThread { navigator.navigate(Route.OverlayRoute.TestOverlayRoute) }
+
+        // Wait for the overlay to appear (dialogs might take a moment to be composed)
+        composeTestRule.waitUntil(5000) {
+            composeTestRule.onAllNodesWithText("Overlay Content").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Shows Overlay Content
+        composeTestRule.onNodeWithText("Overlay Content").assertExists()
     }
 }
