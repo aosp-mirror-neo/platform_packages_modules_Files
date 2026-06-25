@@ -26,6 +26,7 @@ import android.provider.DocumentsContract
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.services.local.ObservationManager.BroadcastType
+import com.android.filesapp.shared.VersionedMap
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -107,7 +108,7 @@ class PackageMonitorTest {
             val flow = packageMonitor.observeDocumentsProviderAuthorities(userHandle)
             val channel = flow.produceIn(backgroundScope)
             var previousSet = channel.receive()
-            suspend fun receiveNextDiff(): AuthoritySet.Diff {
+            suspend fun receiveNextDiff(): VersionedMap.Diff<AuthorityId> {
                 val newSet = channel.receive()
                 val diff = newSet.diff(previousSet)
                 previousSet = newSet
@@ -115,7 +116,7 @@ class PackageMonitorTest {
             }
 
             // After the initial query.
-            assertThat(previousSet.authorityVersion.keys)
+            assertThat(previousSet.items.keys)
                 .containsExactly(AuthorityId("org.example.init", "org.example.init.a"))
 
             // Add package `a` (authorities: `a1`, `a2`).
