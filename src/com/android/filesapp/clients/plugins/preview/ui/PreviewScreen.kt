@@ -18,36 +18,53 @@ package com.android.filesapp.clients.plugins.preview.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.preview.PreviewViewModel
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /**
- * PreviewScreen renders the media preview content.
+ * A full-screen overlay that displays selected media items in a swipeable horizontal pager.
  *
- * It is completely state-hoisted, platform-agnostic, and decoupled from windowing concerns.
+ * It constrains the preview to the screen bounds, adapting responsively to different device heights.
+ *
+ * @param viewModel the preview state manager.
+ * @param modifier the modifier to be applied to the root full-screen layout.
  */
 @Composable
 fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Modifier = Modifier) {
-    val activeItem by viewModel.previewedItem.collectAsStateWithLifecycle()
-    val fileName = activeItem?.displayName ?: stringResource(R.string.no_file_selected)
+    val items = viewModel.previewItems
+    val pagerState = rememberPagerState(pageCount = { items.size })
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Box(contentAlignment = Alignment.TopCenter) {
-            Text(
-                text = fileName,
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+        // The pager uses wrapContentSize(Alignment.Center) to center itself within the full-screen
+        HorizontalPager(
+            state = pagerState,
+            modifier =
+                Modifier.wrapContentSize(Alignment.Center)
+                    .sizeIn(maxWidth = 412.dp, maxHeight = 667.dp)
+                    .fillMaxSize(),
+        ) { page ->
+            val item = items[page]
+            val fileName = item.displayName
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = fileName,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
     }
 }
