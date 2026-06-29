@@ -18,7 +18,7 @@ package com.android.filesapp.clients.plugins.preview
 
 import com.android.filesapp.clients.plugins.preview.ui.PreviewActionButton
 import com.android.filesapp.clients.plugins.preview.ui.PreviewScreen
-import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.Preview
+import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 import com.android.filesapp.clients.shared.plugin.Order
 import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
@@ -37,9 +37,9 @@ class PreviewPlugin @Inject constructor() : Plugin {
 
     override val slotRegistrations =
         listOf(
-            // Register the main Preview Dialog Content
+            // Register the main Preview Overlay Content
             SlotRegistration(
-                type = SingleSlot.DialogContent,
+                type = SingleSlot.OverlayContent,
                 supportedRoutes = setOf(Preview::class),
                 content = {
                     PluginContent(
