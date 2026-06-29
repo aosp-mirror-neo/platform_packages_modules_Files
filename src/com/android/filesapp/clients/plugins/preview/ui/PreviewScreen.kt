@@ -29,7 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import com.android.filesapp.clients.shared.theme.sizes
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.preview.PreviewViewModel
 import com.android.filesapp.clients.shared.ui.obtainViewModel
@@ -53,7 +53,10 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
             state = pagerState,
             modifier =
                 Modifier.wrapContentSize(Alignment.Center)
-                    .sizeIn(maxWidth = 412.dp, maxHeight = 667.dp)
+                    .sizeIn(
+                        maxWidth = MaterialTheme.sizes.overlayMaxWidth,
+                        maxHeight = MaterialTheme.sizes.overlayMaxHeight
+                    )
                     .fillMaxSize(),
         ) { page ->
             val item = items[page]

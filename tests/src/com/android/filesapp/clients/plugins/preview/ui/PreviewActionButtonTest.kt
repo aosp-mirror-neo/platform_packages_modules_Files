@@ -25,7 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
-import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.Preview
+import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
