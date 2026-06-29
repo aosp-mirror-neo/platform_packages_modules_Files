@@ -22,6 +22,7 @@ import android.provider.DocumentsContract
 import android.util.Log
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.shared.Background
+import com.android.filesapp.shared.VersionedMap
 import com.android.filesapp.shared.extensions.runInUserContext
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ServiceScoped
@@ -34,62 +35,34 @@ import kotlinx.coroutines.withContext
 
 data class AuthorityId(val packageName: String, val authorityName: String)
 
+typealias AuthoritySet = VersionedMap<AuthorityId, Unit>
+
+/** Creates a new snapshot with authorities added/changed. */
+fun AuthoritySet.authoritiesUpdated(authorities: List<AuthorityId>): AuthoritySet {
+    return updated(authorities.map { Pair(it, Unit) })
+}
+
 /**
- * A snapshot of the set of available document provider authorities, with a version per authority to
- * diff between sets.
+ * Creates a new snapshot for a package update, adding/changing authorities and removing stale ones.
  */
-class AuthoritySet(val authorityVersion: Map<AuthorityId, Int> = mapOf()) {
-    data class Diff(
-        val added: Set<AuthorityId> = emptySet(),
-        val changed: Set<AuthorityId> = emptySet(),
-        val removed: Set<AuthorityId> = emptySet(),
-    )
-
-    /** Creates a new snapshot with authorities added/changed. */
-    fun authoritiesUpdated(authorities: List<AuthorityId>): AuthoritySet {
-        val updatedVersions = authorityVersion.toMutableMap()
-        for (authority in authorities) {
-            updatedVersions[authority] = (updatedVersions[authority] ?: 0) + 1
-        }
-        return AuthoritySet(updatedVersions)
+fun AuthoritySet.packageUpdated(
+    updatedPackageName: String,
+    authorities: List<AuthorityId>,
+): AuthoritySet {
+    val updatedVersions = items.toMutableMap()
+    val newSet = authorities.toSet()
+    updatedVersions.keys.removeAll { it.packageName == updatedPackageName && it !in newSet }
+    for (authority in authorities) {
+        val current = updatedVersions[authority]
+        val nextVersion = (current?.version ?: 0) + 1
+        updatedVersions[authority] = VersionedMap.Value(Unit, nextVersion)
     }
+    return VersionedMap(updatedVersions)
+}
 
-    /**
-     * Creates a new snapshot for a package update, adding/changing authorities and removing stale
-     * ones.
-     */
-    fun packageUpdated(updatedPackageName: String, authorities: List<AuthorityId>): AuthoritySet {
-        val updatedVersions = authorityVersion.toMutableMap()
-        val newSet = authorities.toSet()
-        updatedVersions.keys.removeAll { it.packageName == updatedPackageName && it !in newSet }
-        for (authority in authorities) {
-            updatedVersions[authority] = (updatedVersions[authority] ?: 0) + 1
-        }
-        return AuthoritySet(updatedVersions)
-    }
-
-    /** Creates a new snapshot with all authorities of a package removed. */
-    fun packageRemoved(removedPackageName: String): AuthoritySet {
-        val updatedVersions = authorityVersion.filter { it.key.packageName != removedPackageName }
-        return AuthoritySet(updatedVersions)
-    }
-
-    /** Computes the difference between the current set and a [previous] one. */
-    fun diff(previous: AuthoritySet): Diff {
-        val oldSet = previous.authorityVersion.keys.toSet()
-        val newSet = authorityVersion.keys.toSet()
-        return Diff(
-            added = newSet - oldSet,
-            changed =
-                newSet
-                    .intersect(oldSet)
-                    .filter { key -> authorityVersion[key]!! > previous.authorityVersion[key]!! }
-                    .toSet(),
-            removed = oldSet - newSet,
-        )
-    }
-
-    override fun toString() = authorityVersion.toString()
+/** Creates a new snapshot with all authorities of a package removed. */
+fun AuthoritySet.packageRemoved(removedPackageName: String): AuthoritySet {
+    return removed { it.packageName == removedPackageName }
 }
 
 @ServiceScoped
