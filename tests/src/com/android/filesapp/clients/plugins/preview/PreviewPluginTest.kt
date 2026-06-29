@@ -17,7 +17,7 @@
 package com.android.filesapp.clients.plugins.preview
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.Preview
+import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -27,10 +27,10 @@ import org.junit.runner.RunWith
 class PreviewPluginTest {
 
     @Test
-    fun slotRegistrations_containsPreviewDialogContent() {
+    fun slotRegistrations_containsPreviewOverlayContent() {
         val plugin = PreviewPlugin()
 
-        val registration = plugin.slotRegistrations.find { it.type == SingleSlot.DialogContent }
+        val registration = plugin.slotRegistrations.find { it.type == SingleSlot.OverlayContent }
         assertThat(registration).isNotNull()
         assertThat(registration?.supportedRoutes).contains(Preview::class)
     }

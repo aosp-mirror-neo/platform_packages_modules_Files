@@ -24,9 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
-import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.Preview
+import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 
-/** An action button that triggers the Preview Dialog. */
+/** An action button that triggers the Preview Overlay. */
 @Composable
 fun PreviewActionButton(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
