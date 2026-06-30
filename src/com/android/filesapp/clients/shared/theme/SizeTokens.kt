@@ -43,8 +43,6 @@ data class SizeTokens(
     val large4: Dp = 80.dp,
     val large5: Dp = 96.dp,
     val large6: Dp = 108.dp,
-    val overlayMaxWidth: Dp = 412.dp,
-    val overlayMaxHeight: Dp = 667.dp,
 )
 
 val LocalSizeTokens = staticCompositionLocalOf { SizeTokens() }
