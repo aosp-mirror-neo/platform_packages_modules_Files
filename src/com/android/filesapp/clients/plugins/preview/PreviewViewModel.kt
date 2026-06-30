@@ -23,6 +23,9 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Manages the state for the media preview screen.
@@ -35,16 +38,33 @@ import javax.inject.Inject
 @HiltViewModel
 class PreviewViewModel
 @Inject
-constructor(
-    private val selection: Selection<Item>,
-    private val navigator: Navigator
-) : ViewModel() {
+constructor(private val selection: Selection<Item>, private val navigator: Navigator) :
+    ViewModel() {
 
     /** Stable snapshot of all selected files. */
     val previewItems: List<File> = selection.state.value.items.filterIsInstance<File>()
+    private val _localSelection = MutableStateFlow<Set<Item>>(previewItems.toSet())
+    val localSelection: StateFlow<Set<Item>> = _localSelection.asStateFlow()
+
+    fun toggleSelection(item: Item) {
+        val currentSet = _localSelection.value
+        if (currentSet.contains(item)) {
+            _localSelection.value = currentSet - item
+        } else {
+            _localSelection.value = currentSet + item
+        }
+    }
 
     /** Dismisses the preview overlay by navigating up in the backstack. */
     fun dismiss() {
+        val originalSet = previewItems.toSet()
+        val finalSet = _localSelection.value
+        val itemsToDeselect = originalSet - finalSet
+        val itemsToSelect = finalSet - originalSet
+
+        itemsToDeselect.forEach { item -> if (selection.isSelected(item)) selection.toggle(item) }
+        itemsToSelect.forEach { item -> if (!selection.isSelected(item)) selection.toggle(item) }
+
         navigator.navigateUp()
     }
 }
