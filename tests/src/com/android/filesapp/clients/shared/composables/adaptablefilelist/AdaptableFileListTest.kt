@@ -35,6 +35,7 @@ import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnLayout
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactLayout
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
+import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.SelectionImpl
 import com.android.filesapp.clients.shared.ui.LocalClock
@@ -74,7 +75,7 @@ class AdaptableFileListTest {
         selection: SelectionImpl<Item> = SelectionImpl(),
         block: (SelectionImpl<Item>) -> Unit,
     ) {
-        val state = ListState(items = flowOf(PagingData.from(listOf(testFile))))
+        val state = ItemsState(items = flowOf(PagingData.from(listOf(testFile))))
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalSelection provides selection,

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
+package com.android.filesapp.clients.shared.composables.fileview
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,7 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
 import com.android.filesapp.shared.MimeType
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideSubcomposition
@@ -51,7 +51,7 @@ import com.android.filesapp.clients.shared.theme.radii
 @Composable
 fun Thumbnail(
     mimeType: MimeType,
-    selectionState: RowSelectionState = RowSelectionState.None,
+    selectionState: ItemSelectionState = ItemSelectionState.None,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -65,7 +65,7 @@ fun Thumbnail(
                 .clip(RoundedCornerShape(MaterialTheme.radii.small)),
         contentAlignment = Alignment.Center,
     ) {
-        if (selectionState == RowSelectionState.CheckSelect) {
+        if (selectionState == ItemSelectionState.CheckSelect) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,

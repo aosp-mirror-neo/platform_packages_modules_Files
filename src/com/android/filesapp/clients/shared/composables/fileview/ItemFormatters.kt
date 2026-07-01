@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptablefilelist
+package com.android.filesapp.clients.shared.composables.fileview
 
 import android.text.format.Formatter
 import android.webkit.MimeTypeMap

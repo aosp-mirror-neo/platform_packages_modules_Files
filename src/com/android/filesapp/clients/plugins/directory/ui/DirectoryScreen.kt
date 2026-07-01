@@ -40,7 +40,7 @@ fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
             onColumnHeaderClicked = viewModel::updateSort,
         )
     when (uiState.viewMode) {
-        List -> AdaptableFileList(state = uiState.listState, layout = layout)
+        List -> AdaptableFileList(state = uiState.itemsState, layout = layout)
         Grid -> Text("Grid mode")
     }
 }

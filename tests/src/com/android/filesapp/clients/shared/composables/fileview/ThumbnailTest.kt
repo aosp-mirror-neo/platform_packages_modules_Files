@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
+package com.android.filesapp.clients.shared.composables.fileview
 
 import android.content.Context
 import android.graphics.Color
@@ -28,7 +28,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.tests.HiltTestActivity
 import com.bumptech.glide.Glide
@@ -86,7 +85,7 @@ class ThumbnailTest {
         composeTestRule.setContent {
             Thumbnail(
                 mimeType = MimeType.File.Type("text", "plain"),
-                selectionState = RowSelectionState.CheckSelect,
+                selectionState = ItemSelectionState.CheckSelect,
             )
         }
 
