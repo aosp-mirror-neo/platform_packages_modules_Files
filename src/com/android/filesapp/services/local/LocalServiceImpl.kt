@@ -25,6 +25,7 @@ import com.android.filesapp.services.local.data.DataSourceProvider
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.VersionedMap
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.LocalService
@@ -32,12 +33,18 @@ import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.shared.localservice.Query
 import com.android.filesapp.shared.localservice.ResolveTarget
 import dagger.hilt.android.scopes.ServiceScoped
-import java.util.concurrent.ConcurrentHashMap
+import java.io.FileNotFoundException
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 
 /**
  * Concrete implementation of the [LocalService].
@@ -49,50 +56,69 @@ import kotlinx.coroutines.flow.flowOf
  * correctly torn down when the service is destroyed.
  */
 @ServiceScoped
-class LocalServiceImpl @Inject constructor(private val dataSourceProvider: DataSourceProvider) :
-    LocalService {
+class LocalServiceImpl
+@Inject
+constructor(
+    private val dataSourceProvider: DataSourceProvider,
+    @param:ServiceCoroutineScope private val serviceScope: CoroutineScope,
+) : LocalService {
 
     companion object {
         private const val TAG = "LocalServiceImpl"
     }
 
-    // Stores all of the discovered [DataSource]s for a [UserHandle].
-    private val userHandleDataSources =
-        ConcurrentHashMap<UserHandle, Map<DataSourceName, DataSource>>()
+    override fun observeRoots(userHandle: UserHandle): FlowResult<List<Root>> =
+        channelFlow<LoadingResponse<List<Root>>> {
+                val rootUpdates = Channel<Pair<DataSourceName, List<Root>>>()
+                var dataSources = VersionedMap<DataSourceName, DataSource>()
 
-    /**
-     * Retrieves the cached [DataSource] map for the provided [UserHandle]. If this is not yet
-     * cached, this will initiate discovery for that user.
-     *
-     * @return The map of {sourceName : DataSource} for the requested [UserHandle]
-     */
-    private fun getDataSourcesForUser(userHandle: UserHandle): Map<DataSourceName, DataSource> {
-        return userHandleDataSources.getOrPut(userHandle) {
-            Log.i(TAG, "Discovering all datasources for user $userHandle")
-            dataSourceProvider.createDataSources(userHandle)
-        }
-    }
-
-    override fun observeRoots(userHandle: UserHandle): FlowResult<List<Root>> {
-        val dataSources = getDataSourcesForUser(userHandle)
-        val rootFlows = dataSources.values.map { it.observeRoots() }
-        if (rootFlows.isEmpty()) {
-            return flowOf(LoadingResponse.Success(emptyList()))
-        }
-
-        // Strongly type the Flow to be any type of FlowResult, or the compiler will infer it only
-        // returns LoadingResponse.Success
-        val combinedFlow: FlowResult<List<Root>> =
-            combine(rootFlows) { arrays: Array<List<Root>> ->
-                val allRoots = mutableListOf<Root>()
-                for (roots in arrays) {
-                    // Apply protection here! e.g., cap at 50 per source
-                    allRoots.addAll(roots.take(50))
+                launch {
+                    val rootMonitorJobs = mutableMapOf<DataSourceName, Job>()
+                    dataSourceProvider.observeDataSources(userHandle).collect { newDataSources ->
+                        val diff = newDataSources.diff(dataSources)
+                        dataSources = newDataSources
+                        for (sourceName in (diff.added + diff.changed)) {
+                            val source = dataSources[sourceName]!!
+                            rootMonitorJobs[sourceName]?.cancel()
+                            rootMonitorJobs[sourceName] = launch {
+                                source
+                                    .observeRoots()
+                                    .catch { e ->
+                                        Log.e(TAG, "Error observing roots for $sourceName", e)
+                                        emit(emptyList())
+                                    }
+                                    .collect { roots -> rootUpdates.send(Pair(sourceName, roots)) }
+                            }
+                        }
+                        for (sourceName in diff.removed) {
+                            rootMonitorJobs.remove(sourceName)?.cancel()
+                            rootUpdates.send(Pair(sourceName, emptyList()))
+                        }
+                    }
                 }
-                LoadingResponse.Success(allRoots.toList())
+
+                launch {
+                    // Loading state will get cleared the moment the first source reports a set
+                    // of roots.
+                    send(LoadingResponse.Loading(null))
+
+                    val currentRoots = mutableMapOf<DataSourceName, List<Root>>()
+                    for ((sourceName, response) in rootUpdates) {
+                        if (response.isEmpty()) {
+                            currentRoots.remove(sourceName)
+                        } else {
+                            // Apply protection here! e.g., cap at 50 per source
+                            currentRoots[sourceName] = response.take(50)
+                        }
+                        send(LoadingResponse.Success(currentRoots.values.flatten()))
+                    }
+                }
+
+                awaitClose {
+                    // Coroutines are automatically cancelled.
+                }
             }
-        return combinedFlow.catch { e -> emit(LoadingResponse.Error(e)) }
-    }
+            .catch { e -> emit(LoadingResponse.Error(e)) }
 
     /**
      * Executes a unified query against the backend.
@@ -102,7 +128,6 @@ class LocalServiceImpl @Inject constructor(private val dataSourceProvider: DataS
      * @return A [PagedQueryResult] containing a factory for the requested data.
      */
     override suspend fun query(userHandle: UserHandle, query: Query): PagedQueryResult {
-
         // For now just return an empty page to avoid crashing anything.
         return PagedQueryResult(
             pagingSourceFactory = {
@@ -122,33 +147,27 @@ class LocalServiceImpl @Inject constructor(private val dataSourceProvider: DataS
      * This method delegates the resolution to the appropriate registered [DataSource] based on the
      * source identifier of the [ItemId].
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun resolve(userHandle: UserHandle, target: ResolveTarget): FlowResult<Item> {
-        return when (target) {
+        when (target) {
             is ResolveTarget.ItemId -> {
-                val dataSources = getDataSourcesForUser(userHandle)
-                val dataSource = dataSources[target.itemId.source]
-                if (dataSource != null) {
-                    return dataSource.resolveItem(target.itemId)
-                }
-
-                flow {
-                    emit(
-                        LoadingResponse.Error(
-                            IllegalArgumentException(
-                                "Unsupported source or item not found: ${target.itemId}"
+                return dataSourceProvider.observeDataSources(userHandle).flatMapLatest { dataSources
+                    ->
+                    val dataSourceName = target.itemId.source
+                    dataSources[dataSourceName]?.resolveItem(target.itemId)
+                        ?: flowOf(
+                            LoadingResponse.Error(
+                                FileNotFoundException("not found: $dataSourceName")
                             )
                         )
-                    )
                 }
             }
             is ResolveTarget.Uri -> {
-                flow {
-                    emit(
-                        LoadingResponse.Error(
-                            UnsupportedOperationException("resolve Uri not implemented")
-                        )
+                return flowOf(
+                    LoadingResponse.Error(
+                        UnsupportedOperationException("resolve Uri not implemented")
                     )
-                }
+                )
             }
         }
     }

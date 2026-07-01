@@ -46,7 +46,6 @@ import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Correspondence.from
 import com.google.common.truth.IterableSubject
 import com.google.common.truth.Truth.assertThat
-import com.google.common.truth.Truth.assertWithMessage
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,7 +53,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -70,7 +68,7 @@ import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
-class DocumentsDataSourceTest {
+class DocumentsAuthorityTest {
 
     data class FakeRoot(val id: String, val title: String)
 
@@ -84,6 +82,8 @@ class DocumentsDataSourceTest {
     )
 
     fun authId(suffix: String) = AuthorityId("org.example.$suffix", "org.example.$suffix.documents")
+
+    fun sourceName(suffix: String) = DocumentsAuthority.createSourceName(authId(suffix))
 
     private val userHandle = UserHandle.of(0)
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -240,11 +240,12 @@ class DocumentsDataSourceTest {
         return cursor
     }
 
-    private fun TestScope.createDataSource(): DocumentsDataSource {
-        return DocumentsDataSource(
+    private fun TestScope.createDataSource(): DocumentsAuthority {
+        return DocumentsAuthority(
             mockContext,
             userHandle,
-            mockPackageMonitor,
+            sourceName("a"),
+            authId("a"),
             backgroundScope,
             testDispatcher,
         )
@@ -258,13 +259,13 @@ class DocumentsDataSourceTest {
 
             val roots = rootsChannel.first { it.isNotEmpty() }
 
-            assertThat(roots).isRootsList("A1", "A2", "B1", "B2")
+            assertThat(roots).isRootsList("A1", "A2")
             val root = roots.find { it.displayName == "A1" }!!
             assertThat(root.displayName).isEqualTo("A1")
             assertThat(root.id)
                 .isEqualTo(
                     ItemId(
-                        DocumentsDataSource.SOURCE_NAME,
+                        sourceName("a"),
                         DocumentsContract.buildRootUri("org.example.a.documents", "root-a1")
                             .toString(),
                         0,
@@ -275,84 +276,11 @@ class DocumentsDataSourceTest {
         }
 
     @Test
-    fun testRootChanges() =
-        runTest(testDispatcher) {
-            val dataSource = createDataSource()
-            val rootsChannel = dataSource.observeRoots().produceIn(backgroundScope)
-
-            fun receive(): List<Root> {
-                val result = rootsChannel.tryReceive()
-                assertWithMessage("channel not empty").that(result.isSuccess).isTrue()
-                return result.getOrThrow()
-            }
-
-            // Initial state.
-            assertThat(receive()).isEmpty()
-            assertThat(receive()).isRootsList("A1", "A2", "B1", "B2")
-
-            // Add new authority `c`.
-            updatePackages {
-                fakeRoots[authId("c")] = listOf(FakeRoot("root-c1", "C1"))
-                it.authoritiesUpdated(listOf(authId("c")))
-            }
-            assertThat(receive()).isRootsList("A1", "A2", "B1", "B2", "C1")
-
-            // Add new root to authority `c`.
-            updatePackages {
-                fakeRoots[authId("c")] =
-                    listOf(FakeRoot("root-c1", "C1"), FakeRoot("root-c2", "C2"))
-                it.authoritiesUpdated(listOf(authId("c")))
-            }
-            assertThat(receive()).isRootsList("A1", "A2", "B1", "B2", "C1", "C2")
-
-            // Remove root from authority `b`.
-            updatePackages {
-                fakeRoots[authId("b")] = listOf(FakeRoot("root-b1", "B1"))
-                it.authoritiesUpdated(listOf(authId("b")))
-            }
-            assertThat(receive()).isRootsList("A1", "A2", "B1", "C1", "C2")
-
-            // Update authority `b` (only root title).
-            updatePackages {
-                fakeRoots[authId("b")] = listOf(FakeRoot("root-b1", "B1*"))
-                it.authoritiesUpdated(listOf(authId("b")))
-            }
-            assertThat(receive()).isRootsList("A1", "A2", "B1*", "C1", "C2")
-
-            // Update authority `b` without changing anything.
-            updatePackages { it.authoritiesUpdated(listOf(authId("b"))) }
-            assertThat(rootsChannel.tryReceive().getOrNull()).isNull()
-
-            // Remove authority `a`.
-            updatePackages {
-                fakeRoots.remove(authId("a"))
-                it.packageRemoved("org.example.a")
-            }
-            assertThat(receive()).isRootsList("B1*", "C1", "C2")
-
-            // Update roots of authority `c` via roots URI.
-            fakeRoots[authId("c")] = listOf(FakeRoot("root-c1", "C1*"))
-            val rootsUri = DocumentsContract.buildRootsUri("org.example.c.documents")
-            contentObservers[rootsUri]?.onChange(false)
-            assertThat(receive()).isRootsList("B1*", "C1*")
-
-            // Update authority `b` to trigger a reload, but remove it from fakeRoots
-            // so that the query fails (returns null cursor) and emits LoadingResponse.Error.
-            updatePackages {
-                fakeRoots.remove(authId("b"))
-                it.authoritiesUpdated(listOf(authId("b")))
-            }
-
-            // Roots from `b` should be hidden/removed due to the error.
-            assertThat(receive()).isRootsList("C1*")
-        }
-
-    @Test
     fun testResolveRoot() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
             val uri = DocumentsContract.buildRootUri("org.example.a.documents", "root-a1")
-            val itemId = ItemId(DocumentsDataSource.SOURCE_NAME, uri.toString(), 0)
+            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
 
             val item =
                 dataSource
@@ -373,7 +301,7 @@ class DocumentsDataSourceTest {
             val authority = "org.example.a.documents"
             val docId = "doc1"
             val uri = DocumentsContract.buildDocumentUri(authority, docId)
-            val itemId = ItemId(DocumentsDataSource.SOURCE_NAME, uri.toString(), 0)
+            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
 
             fakeDocuments[uri] = listOf(FakeDocument(docId, "Document 1"))
 
@@ -397,7 +325,7 @@ class DocumentsDataSourceTest {
             val authority = "org.example.a.documents"
             val docId = "doc1"
             val uri = DocumentsContract.buildDocumentUri(authority, docId)
-            val itemId = ItemId(DocumentsDataSource.SOURCE_NAME, uri.toString(), 0)
+            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
 
             fakeDocuments[uri] = listOf(FakeDocument(docId, "Document 1"))
 
@@ -446,7 +374,7 @@ class DocumentsDataSourceTest {
             val authority = "org.example.a.documents"
             val docId = "dir1"
             val uri = DocumentsContract.buildDocumentUri(authority, docId)
-            val itemId = ItemId(DocumentsDataSource.SOURCE_NAME, uri.toString(), 0)
+            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
 
             fakeDocuments[uri] =
                 listOf(FakeDocument(docId, "Directory 1", mimeType = MimeType.Dir.value))
@@ -484,7 +412,7 @@ class DocumentsDataSourceTest {
         runTest(testDispatcher) {
             val dataSource = createDataSource()
             val uri = DocumentsContract.buildRootUri("org.example.a.documents", "non-existent")
-            val itemId = ItemId(DocumentsDataSource.SOURCE_NAME, uri.toString(), 0)
+            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
 
             val response =
                 dataSource
@@ -502,7 +430,7 @@ class DocumentsDataSourceTest {
             val authority = "org.example.a.documents"
             val rootId = "root-a1"
             val rootUri = DocumentsContract.buildRootUri(authority, rootId)
-            val rootItemId = ItemId(DocumentsDataSource.SOURCE_NAME, rootUri.toString(), 0)
+            val rootItemId = ItemId(sourceName("a"), rootUri.toString(), 0)
             val childrenUri = DocumentsContract.buildChildDocumentsUri(authority, "doc_$rootId")
             val dir2ChildrenUri = DocumentsContract.buildChildDocumentsUri(authority, "dir2")
 
@@ -559,7 +487,7 @@ class DocumentsDataSourceTest {
             val fakeDocs = (1..15).map { FakeDocument("file$it", "File $it") }
             fakeDocuments[childrenUri] = fakeDocs
 
-            val queryable = dataSource.DocumentsQueryable(authority, parentId)
+            val queryable = dataSource.DocumentsQueryable(parentId)
             val result =
                 queryable.children(backgroundScope, SortState(Column.NAME, SortDirection.ASCENDING))
             val pagingSource = result.pagingSourceFactory()
@@ -584,7 +512,7 @@ class DocumentsDataSourceTest {
 
             fakeDocuments[childrenUri] = listOf(FakeDocument("file1", "File 1"))
 
-            val queryable = dataSource.DocumentsQueryable(authority, parentId)
+            val queryable = dataSource.DocumentsQueryable(parentId)
             val result =
                 queryable.children(backgroundScope, SortState(Column.NAME, SortDirection.ASCENDING))
             val pagingSource = result.pagingSourceFactory()
@@ -610,7 +538,7 @@ class DocumentsDataSourceTest {
             // Query results are driven by fakeDocuments map. If a URI is missing,
             // the mock returns null, which observeQuery translates to an IOException.
 
-            val queryable = dataSource.DocumentsQueryable(authority, parentId)
+            val queryable = dataSource.DocumentsQueryable(parentId)
             val result =
                 queryable.children(backgroundScope, SortState(Column.NAME, SortDirection.ASCENDING))
             val pagingSource = result.pagingSourceFactory()
