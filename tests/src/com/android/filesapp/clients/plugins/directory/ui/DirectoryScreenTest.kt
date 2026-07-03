@@ -44,6 +44,7 @@ import com.android.filesapp.services.local.fake.StaticDirectoryConfig
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.MimeType
+import com.android.filesapp.shared.ViewMode
 import com.android.filesapp.tests.HiltTestActivity
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import dagger.hilt.android.testing.BindValue
@@ -119,12 +120,12 @@ class DirectoryScreenTest {
     }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
-    private fun setDirectoryContent(size: DpSize) {
+    private fun setDirectoryContent(size: DpSize, isDesktop: Boolean = false) {
         composeTestRule.setContent {
             val windowSizeClass = WindowSizeClass.calculateFromSize(size)
             CompositionLocalProvider(
                 LocalAdaptiveProperties provides
-                    AdaptiveProperties(windowSizeClass, isDesktop = false),
+                    AdaptiveProperties(windowSizeClass, isDesktop = isDesktop),
                 LocalNavigator provides navigator,
                 LocalSelection provides selection,
                 LocalClock provides systemClock,
@@ -160,6 +161,30 @@ class DirectoryScreenTest {
         setDirectoryContent(DpSize(900.dp, 800.dp))
 
         // In ColumnLayout, the column header "Name" SHOULD exist.
+        composeTestRule.onNodeWithStringResId(R.string.column_name).assertExists()
+        composeTestRule.onNodeWithText("vacation.jpg").assertExists()
+    }
+
+    @Test
+    fun directoryScreen_viewModeGrid_usesGridLayout() {
+        setDirectoryContent(DpSize(900.dp, 800.dp), isDesktop = true)
+
+        viewModel.updateViewMode(ViewMode.Grid)
+
+        // In GridLayout, the column header "Name" should NOT exist, even on expanded screens.
+        composeTestRule.onNodeWithStringResId(R.string.column_name).assertDoesNotExist()
+        composeTestRule.onNodeWithText("vacation.jpg").assertExists()
+    }
+
+    @Test
+    fun directoryScreen_viewModeGridAndNotDesktop_fallsBackToListLayout() {
+        // Not a desktop, but we set view mode to grid.
+        setDirectoryContent(DpSize(900.dp, 800.dp), isDesktop = false)
+
+        viewModel.updateViewMode(ViewMode.Grid)
+
+        // Since it's not desktop, it should fall back to List view. On expanded width (900.dp),
+        // the List view is a ColumnLayout, so the column header "Name" SHOULD exist.
         composeTestRule.onNodeWithStringResId(R.string.column_name).assertExists()
         composeTestRule.onNodeWithText("vacation.jpg").assertExists()
     }
