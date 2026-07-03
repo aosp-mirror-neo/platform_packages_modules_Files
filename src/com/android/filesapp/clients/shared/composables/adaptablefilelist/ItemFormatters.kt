@@ -20,6 +20,7 @@ import android.text.format.Formatter
 import android.webkit.MimeTypeMap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.android.filesapp.R
@@ -54,13 +55,18 @@ fun formatDate(dateModified: Long?): String {
         return ""
     }
     val clock = LocalClock.current
+    val locale = LocalConfiguration.current.locales[0]
     val lastModifiedTimePattern = stringResource(R.string.last_modified_time)
     val lastModifiedDatePattern = stringResource(R.string.last_modified_date)
 
     val timeFormatter =
-        remember(lastModifiedTimePattern) { DateTimeFormatter.ofPattern(lastModifiedTimePattern) }
+        remember(lastModifiedTimePattern, locale) {
+            DateTimeFormatter.ofPattern(lastModifiedTimePattern).withLocale(locale)
+        }
     val dateFormatter =
-        remember(lastModifiedDatePattern) { DateTimeFormatter.ofPattern(lastModifiedDatePattern) }
+        remember(lastModifiedDatePattern, locale) {
+            DateTimeFormatter.ofPattern(lastModifiedDatePattern).withLocale(locale)
+        }
 
     // Cache the expensive Instant and LocalDateTime conversion to prevent redundant work during
     // recomposition.
