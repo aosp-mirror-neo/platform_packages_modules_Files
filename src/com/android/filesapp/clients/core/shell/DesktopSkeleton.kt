@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.core.shell
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,17 +33,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.SessionType
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun DesktopSkeleton(
+fun DesktopSkeleton(
     rootsList: @Composable (onRootClicked: () -> Unit) -> Unit,
     topBar: @Composable (showNavIcon: Boolean, onNavIconClicked: () -> Unit) -> Unit,
     bottomBar: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
     val windowSizeClass = LocalAdaptiveProperties.current.windowSizeClass
+    val sessionType = LocalRuntimeConfiguration.current.type
+    val isPicker =
+        when (sessionType) {
+            SessionType.OpenDocument,
+            SessionType.CreateDocument,
+            SessionType.GetContent,
+            SessionType.OpenDocumentTree -> true
+            SessionType.Manager,
+            SessionType.Viewer -> false
+        }
+
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         when (windowSizeClass.widthSizeClass) {
             WindowWidthSizeClass.Compact -> {
@@ -62,7 +76,9 @@ internal fun DesktopSkeleton(
                     SkeletonScaffold(
                         topBar = { topBar(true) { scope.launch { drawerState.open() } } },
                         content = content,
-                        bottomBar = bottomBar,
+                        bottomBar = {
+                            AdaptiveBottomBar(isPicker = isPicker, bottomBar = bottomBar)
+                        },
                     )
                 }
             }
@@ -80,7 +96,9 @@ internal fun DesktopSkeleton(
                     SkeletonScaffold(
                         topBar = { topBar(false) {} },
                         content = content,
-                        bottomBar = bottomBar,
+                        bottomBar = {
+                            AdaptiveBottomBar(isPicker = isPicker, bottomBar = bottomBar)
+                        },
                         modifier = Modifier.padding(top = 16.dp, bottom = 16.dp, end = 16.dp),
                         topBarShape =
                             RoundedCornerShape(
@@ -100,5 +118,21 @@ internal fun DesktopSkeleton(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AdaptiveBottomBar(
+    isPicker: Boolean,
+    bottomBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (isPicker) {
+        Column(modifier = modifier) {
+            bottomBar()
+            DesktopPickerFooter()
+        }
+    } else {
+        Surface(modifier = modifier) { bottomBar() }
     }
 }

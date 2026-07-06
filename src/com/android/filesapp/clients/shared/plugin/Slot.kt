@@ -42,6 +42,12 @@ sealed class SingleSlot : Slot {
 
     /** Item that appears as a secondary action in the selection bar. */
     data object SecondarySelectionBarAction : SingleSlot()
+
+    /** Item that appears as a primary action in the picker footer. */
+    data object PickerFooterPrimaryAction : SingleSlot()
+
+    /** Item that appears as a secondary action in the picker footer. */
+    data object PickerFooterSecondaryAction : SingleSlot()
 }
 
 sealed class MultiSlot : Slot {
