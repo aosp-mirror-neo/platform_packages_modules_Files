@@ -211,10 +211,11 @@ class DocumentsAuthorityTest {
                     DocumentsContract.Root.COLUMN_TITLE,
                     DocumentsContract.Root.COLUMN_AVAILABLE_BYTES,
                     DocumentsContract.Root.COLUMN_CAPACITY_BYTES,
+                    DocumentsContract.Root.COLUMN_FLAGS,
                 ),
             )
         for (root in roots) {
-            cursor.addRow(arrayOf<Any>(root.id, "doc_${root.id}", root.title, 123L, 1000L))
+            cursor.addRow(arrayOf<Any>(root.id, "doc_${root.id}", root.title, 123L, 1000L, 0))
         }
         return cursor
     }
@@ -599,6 +600,27 @@ class DocumentsAuthorityTest {
         verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_METADATA, ::DocumentFlags) {
             it.hasMetadata
         }
+    }
+
+    @Test
+    fun testRootFlags() {
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_CREATE, ::RootFlags) { it.supportsCreate }
+        verifyFlag(DocumentsContract.Root.FLAG_LOCAL_ONLY, ::RootFlags) { it.isLocalOnly }
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_RECENTS, ::RootFlags) { it.supportsRecents }
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_SEARCH, ::RootFlags) { it.supportsSearch }
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_IS_CHILD, ::RootFlags) {
+            it.supportsIsChild
+        }
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_EJECT, ::RootFlags) { it.supportsEject }
+        verifyFlag(DocumentsContract.Root.FLAG_EMPTY, ::RootFlags) { it.isEmpty }
+        verifyFlag(DocumentsContract.Root.FLAG_HAS_SETTINGS, ::RootFlags) { it.hasSettings }
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_QUERY_TRASH, ::RootFlags) {
+            it.supportsQueryTrash
+        }
+        verifyFlag(DocumentsContract.Root.FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE, ::RootFlags) {
+            it.isLimitedFunctionalityWhenOffline
+        }
+        verifyFlag(DocumentsContract.Root.FLAG_ADVANCED, ::RootFlags) { it.isAdvanced }
     }
 }
 

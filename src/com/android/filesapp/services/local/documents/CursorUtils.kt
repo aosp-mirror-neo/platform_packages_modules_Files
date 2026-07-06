@@ -76,6 +76,7 @@ fun loadRootsForAuthority(
             DocumentsContract.Root.COLUMN_AVAILABLE_BYTES,
             // TODO(b/504409533): Drive throws when this column is requested (it should not).
             DocumentsContract.Root.COLUMN_CAPACITY_BYTES,
+            DocumentsContract.Root.COLUMN_FLAGS,
         )
     data class Index(
         val rootId: Int,
@@ -83,6 +84,7 @@ fun loadRootsForAuthority(
         val title: Int,
         val capacityBytes: Int?,
         val availableBytes: Int?,
+        val flags: Int,
     )
     var index: Index? = null
     return observeQuery(context, backgroundDispatcher, uri, projection, limit) { cursor ->
@@ -101,6 +103,7 @@ fun loadRootsForAuthority(
                         optional(
                             cursor.getColumnIndex(DocumentsContract.Root.COLUMN_AVAILABLE_BYTES)
                         ),
+                    flags = cursor.getColumnIndexOrThrow(DocumentsContract.Root.COLUMN_FLAGS),
                 )
         }
         DocumentsRoot(
@@ -110,6 +113,7 @@ fun loadRootsForAuthority(
             displayName = cursor.getString(index.title),
             capacityBytes = index.capacityBytes?.let { cursor.getLongOrNull(it) },
             availableBytes = index.availableBytes?.let { cursor.getLongOrNull(it) },
+            flags = RootFlags(cursor.getInt(index.flags)),
         )
     }
 }
