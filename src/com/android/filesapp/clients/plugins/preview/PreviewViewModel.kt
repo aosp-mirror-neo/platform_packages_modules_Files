@@ -19,31 +19,29 @@ package com.android.filesapp.clients.plugins.preview
 import androidx.lifecycle.ViewModel
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Manages the state and lifecycle of the full-screen Preview overlay.
+ * Manages the state for the media preview screen.
  *
- * This ViewModel captures a stable snapshot of the active selection at initialization to prevent UI
- * inconsistencies if the background selection state changes during a preview.
+ * Provides a stable snapshot of the selected files to be previewed and handles navigation.
+ *
+ * @param selection The active selection state provider.
+ * @param navigator The navigator to handle back navigation.
  */
 @HiltViewModel
 class PreviewViewModel
 @Inject
-constructor(private val selection: Selection<Item>, private val navigator: Navigator) :
-    ViewModel() {
+constructor(
+    private val selection: Selection<Item>,
+    private val navigator: Navigator
+) : ViewModel() {
 
-    // Stable snapshot of all selected items.
-    val previewItems: List<Item> = selection.state.value.items.toList()
-
-    // Exposes only the first item.
-    private val _previewedItem = MutableStateFlow(previewItems.firstOrNull())
-    val previewedItem: StateFlow<Item?> = _previewedItem.asStateFlow()
+    /** Stable snapshot of all selected files. */
+    val previewItems: List<File> = selection.state.value.items.filterIsInstance<File>()
 
     /** Dismisses the preview overlay by navigating up in the backstack. */
     fun dismiss() {
