@@ -15,6 +15,7 @@
  */
 package com.android.filesapp.services.local.documents
 
+import android.provider.DocumentsContract
 import com.android.filesapp.shared.MimeType
 
 /**
@@ -106,5 +107,56 @@ data class Document(
      * @see [android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE]
      */
     val mimeType: MimeType,
-    // TODO(b/505174337): flags
+    /**
+     * Flags that apply to the document.
+     *
+     * @see [android.provider.DocumentsContract.Document.COLUMN_FLAGS]
+     */
+    val flags: DocumentFlags,
 )
+
+/**
+ * Wrapper for document flags.
+ *
+ * Unused flags:
+ * - [android.provider.DocumentsContract.Document.FLAG_DIR_PREFERS_GRID]
+ * - [android.provider.DocumentsContract.Document.FLAG_DIR_PREFERS_LAST_MODIFIED]
+ * - [android.provider.DocumentsContract.Document.FLAG_WEB_LINKABLE]
+ *
+ * @see [android.provider.DocumentsContract.Document.COLUMN_FLAGS]
+ */
+@JvmInline
+value class DocumentFlags(val raw: Int) {
+    val supportsWrite: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_WRITE) != 0
+
+    val supportsDelete: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_DELETE) != 0
+
+    val supportsThumbnail: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_THUMBNAIL) != 0
+
+    val dirSupportsCreate: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE) != 0
+
+    val supportsRename: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_RENAME) != 0
+
+    val supportsCopy: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_COPY) != 0
+
+    val supportsMove: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_MOVE) != 0
+
+    val supportsRemove: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_REMOVE) != 0
+
+    val supportsSettings: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_SETTINGS) != 0
+
+    val isPartial: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_PARTIAL) != 0
+
+    val hasMetadata: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_METADATA) != 0
+}

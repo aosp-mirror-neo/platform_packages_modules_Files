@@ -126,6 +126,7 @@ fun loadDocuments(
             DocumentsContract.Document.COLUMN_SIZE,
             DocumentsContract.Document.COLUMN_LAST_MODIFIED,
             DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_FLAGS,
         )
     data class Index(
         val id: Int,
@@ -133,6 +134,7 @@ fun loadDocuments(
         val size: Int?,
         val lastModifiedMs: Int?,
         val mimeType: Int?,
+        val flags: Int,
     )
     var index: Index? = null
     return observeQuery(context, backgroundDispatcher, query.uri, projection, null) { cursor ->
@@ -151,7 +153,10 @@ fun loadDocuments(
                             cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
                         ),
                     mimeType =
-                        optional(cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)),
+                        optional(
+                            cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                        ),
+                    flags = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_FLAGS),
                 )
         }
         Document(
@@ -161,6 +166,7 @@ fun loadDocuments(
             size = index.size?.let { cursor.getLong(it) },
             lastModifiedMs = index.lastModifiedMs?.let { cursor.getLong(it) },
             mimeType = MimeType(index.mimeType?.let { cursor.getString(it) }),
+            flags = DocumentFlags(cursor.getInt(index.flags)),
         )
     }
 }

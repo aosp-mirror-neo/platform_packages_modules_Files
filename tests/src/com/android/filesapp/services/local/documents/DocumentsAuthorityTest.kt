@@ -230,11 +230,12 @@ class DocumentsAuthorityTest {
                     DocumentsContract.Document.COLUMN_SIZE,
                     DocumentsContract.Document.COLUMN_LAST_MODIFIED,
                     DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_FLAGS,
                 ),
             )
         for (doc in docs) {
             cursor.addRow(
-                arrayOf(doc.id, doc.displayName, doc.size, doc.lastModified, doc.mimeType)
+                arrayOf(doc.id, doc.displayName, doc.size, doc.lastModified, doc.mimeType, 0)
             )
         }
         return cursor
@@ -556,6 +557,49 @@ class DocumentsAuthorityTest {
             assertThat(exception).isInstanceOf(java.io.IOException::class.java)
             assertThat(exception?.message).contains("query: null cursor")
         }
+
+    private fun <T> verifyFlag(flagValue: Int, factory: (Int) -> T, accessor: (T) -> Boolean) {
+        val flagsWith = factory(flagValue)
+        assertThat(accessor(flagsWith)).isTrue()
+
+        val flagsWithout = factory(0)
+        assertThat(accessor(flagsWithout)).isFalse()
+    }
+
+    @Test
+    fun testDocumentFlags() {
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_WRITE, ::DocumentFlags) {
+            it.supportsWrite
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_DELETE, ::DocumentFlags) {
+            it.supportsDelete
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_THUMBNAIL, ::DocumentFlags) {
+            it.supportsThumbnail
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE, ::DocumentFlags) {
+            it.dirSupportsCreate
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_RENAME, ::DocumentFlags) {
+            it.supportsRename
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_COPY, ::DocumentFlags) {
+            it.supportsCopy
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_MOVE, ::DocumentFlags) {
+            it.supportsMove
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_REMOVE, ::DocumentFlags) {
+            it.supportsRemove
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_SETTINGS, ::DocumentFlags) {
+            it.supportsSettings
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_PARTIAL, ::DocumentFlags) { it.isPartial }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_METADATA, ::DocumentFlags) {
+            it.hasMetadata
+        }
+    }
 }
 
 private fun IterableSubject.isRootsList(vararg expectedRoots: String) {
