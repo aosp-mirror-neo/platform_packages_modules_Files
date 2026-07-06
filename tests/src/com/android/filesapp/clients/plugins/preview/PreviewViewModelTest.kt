@@ -20,17 +20,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionState
+import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,78 +31,56 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
-@OptIn(ExperimentalCoroutinesApi::class)
+/** Unit tests for [PreviewViewModel]. */
 @RunWith(AndroidJUnit4::class)
 class PreviewViewModelTest {
 
     private val selection = mock<Selection<Item>>()
     private val navigator = mock<Navigator>()
-    private val testDispatcher = UnconfinedTestDispatcher()
-
     private val selectionStateFlow = MutableStateFlow(SelectionState<Item>())
 
     @Before
     fun setup() {
-        Dispatchers.setMain(testDispatcher)
         whenever(selection.state).thenReturn(selectionStateFlow)
     }
 
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
+    private fun createViewModel() = PreviewViewModel(
+        selection = selection,
+        navigator = navigator
+    )
+
+    @Test
+    fun previewItems_initiallyEmpty_whenSelectionIsEmpty() {
+        val viewModel = createViewModel()
+        assertEquals(emptyList<File>(), viewModel.previewItems)
     }
 
     @Test
-    fun previewedItem_initiallyNull_whenSelectionIsEmpty() = runTest {
-        val viewModel = PreviewViewModel(selection, navigator)
-        assertNull(viewModel.previewedItem.value)
+    fun previewItems_capturesAllSelectedFilesAtInit() {
+        val file1 = mock<File>()
+        val file2 = mock<File>()
+        selectionStateFlow.value = SelectionState(items = setOf(file1, file2))
+
+        val viewModel = createViewModel()
+        assertEquals(listOf(file1, file2), viewModel.previewItems)
     }
 
     @Test
-    fun previewItems_initiallyEmpty_whenSelectionIsEmpty() = runTest {
-        val viewModel = PreviewViewModel(selection, navigator)
-        assertEquals(emptyList<Item>(), viewModel.previewItems)
-    }
+    fun previewItems_remainsStable_whenSelectionChangesAfterInit() {
+        val file = mock<File>()
+        selectionStateFlow.value = SelectionState(items = setOf(file))
+        val viewModel = createViewModel()
 
-    @Test
-    fun previewedItem_remainsStable_whenLiveSelectionChangesAfterInit() = runTest {
-        val item = mock<Item>()
-        // Set the selection BEFORE initializing the ViewModel to capture the snapshot
-        selectionStateFlow.value = SelectionState(items = setOf(item))
-        val viewModel = PreviewViewModel(selection, navigator)
-
-        // Act: Modify the global selection state in the background
+        // Modify selection after VM init
         selectionStateFlow.value = SelectionState(items = emptySet())
 
-        // Assert: Verify that the previewed item remains stable (does not become null)
-        assertEquals(item, viewModel.previewedItem.value)
+        // Verify snapshot still contains the file
+        assertEquals(listOf(file), viewModel.previewItems)
     }
 
     @Test
-    fun previewedItem_takesFirstItem_whenMultipleItemsSelected() = runTest {
-        val item1 = mock<Item>()
-        val item2 = mock<Item>()
-        // Set the selection BEFORE initializing the ViewModel
-        selectionStateFlow.value = SelectionState(items = setOf(item1, item2))
-
-        val viewModel = PreviewViewModel(selection, navigator)
-        assertEquals(item1, viewModel.previewedItem.value)
-    }
-
-    @Test
-    fun previewItems_capturesAllSelectedItemsAtInit() = runTest {
-        val item1 = mock<Item>()
-        val item2 = mock<Item>()
-        // Set the selection BEFORE initializing the ViewModel
-        selectionStateFlow.value = SelectionState(items = setOf(item1, item2))
-
-        val viewModel = PreviewViewModel(selection, navigator)
-        assertEquals(listOf(item1, item2), viewModel.previewItems)
-    }
-
-    @Test
-    fun dismiss_navigatesUp() = runTest {
-        val viewModel = PreviewViewModel(selection, navigator)
+    fun dismiss_navigatesUp() {
+        val viewModel = createViewModel()
         viewModel.dismiss()
         verify(navigator).navigateUp()
     }

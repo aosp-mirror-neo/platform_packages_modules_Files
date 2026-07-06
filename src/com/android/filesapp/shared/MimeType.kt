@@ -60,3 +60,19 @@ sealed class MimeType {
         }
     }
 }
+
+/** Returns true if this [MimeType] represents an image. */
+fun MimeType.isImage(): Boolean =
+    this is MimeType.File.Type && major == "image"
+
+/** Returns true if this [MimeType] represents a video. */
+fun MimeType.isVideo(): Boolean =
+    this is MimeType.File.Type && major == "video"
+
+/** Returns true if this [MimeType] represents a PDF document. */
+fun MimeType.isPdf(): Boolean =
+    this is MimeType.File.Type && minor == "pdf"
+
+/** Returns true if this [MimeType] represents an audio file. */
+fun MimeType.isAudio(): Boolean =
+    this is MimeType.File.Type && major == "audio"
