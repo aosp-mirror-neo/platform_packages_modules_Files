@@ -24,9 +24,11 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.theme.IconSizeTokens
+import com.android.filesapp.clients.shared.theme.RadiusTokens
 import com.android.filesapp.clients.shared.theme.SizeTokens
 import com.android.filesapp.clients.shared.theme.SpacingTokens
 import com.android.filesapp.clients.shared.theme.iconSizes
+import com.android.filesapp.clients.shared.theme.radii
 import com.android.filesapp.clients.shared.theme.sizes
 import com.android.filesapp.clients.shared.theme.spacing
 import com.google.common.truth.Truth.assertThat
@@ -83,16 +85,19 @@ class FilesThemeTest {
         var spacing: SpacingTokens? = null
         var iconSizes: IconSizeTokens? = null
         var sizes: SizeTokens? = null
+        var radii: RadiusTokens? = null
         composeTestRule.setContent {
             FilesTheme(isDesktopOverride = false) {
                 spacing = MaterialTheme.spacing
                 iconSizes = MaterialTheme.iconSizes
                 sizes = MaterialTheme.sizes
+                radii = MaterialTheme.radii
             }
         }
 
         assertThat(spacing).isEqualTo(SpacingTokens())
         assertThat(iconSizes).isEqualTo(IconSizeTokens())
         assertThat(sizes).isEqualTo(SizeTokens())
+        assertThat(radii).isEqualTo(RadiusTokens())
     }
 }

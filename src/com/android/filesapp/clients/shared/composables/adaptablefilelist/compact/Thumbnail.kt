@@ -41,6 +41,7 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideSubcomposition
 import com.bumptech.glide.integration.compose.RequestState
 import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.android.filesapp.clients.shared.theme.radii
 
 /**
  * Thumbnail renders a visual representation of an item, either a MIME type icon or a generic
@@ -59,9 +60,9 @@ fun Thumbnail(
                 .size(32.dp)
                 .background(
                     MaterialTheme.colorScheme.surfaceContainerLowest,
-                    RoundedCornerShape(8.dp),
+                    RoundedCornerShape(MaterialTheme.radii.small),
                 )
-                .clip(RoundedCornerShape(8.dp)),
+                .clip(RoundedCornerShape(MaterialTheme.radii.small)),
         contentAlignment = Alignment.Center,
     ) {
         if (selectionState == RowSelectionState.CheckSelect) {
