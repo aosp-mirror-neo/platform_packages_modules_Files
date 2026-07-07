@@ -16,7 +16,9 @@
 
 package com.android.filesapp.services.local.fake
 
+import android.graphics.Color
 import android.os.UserHandle
+import androidx.core.graphics.drawable.toDrawable
 import androidx.paging.PagingSource
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
@@ -28,6 +30,7 @@ import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortState
+import com.android.filesapp.shared.SourceAttributable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.LocalService
@@ -63,6 +66,10 @@ class FakeLocalService(
             availableBytes = 0,
         ),
 ) : LocalService {
+
+    private val fakeSourceIcon = SourceAttributable {
+        Result.success(requireNotNull(Color.GRAY.toDrawable().constantState))
+    }
 
     override fun observeRoots(userHandle: UserHandle): FlowResult<List<Root>> = flow {
         emit(LoadingResponse.Loading())
@@ -166,7 +173,11 @@ class FakeLocalService(
                                 lastModifiedMs = match.lastModifiedMs,
                                 mimeType = match.mimeType,
                                 size = match.bytes,
-                                capabilities = ItemCapabilities(parentQueryable = { currentParent }),
+                                capabilities =
+                                    ItemCapabilities(
+                                        parentQueryable = { currentParent },
+                                        sourceAttributable = fakeSourceIcon,
+                                    ),
                             )
                         } else {
                             lateinit var directory: Directory
@@ -193,6 +204,7 @@ class FakeLocalService(
                                                             .children(observeScope, sortState)
                                                     }
                                                 },
+                                            sourceAttributable = fakeSourceIcon,
                                         ),
                                 )
                             directory
@@ -255,7 +267,8 @@ class FakeLocalService(
                                             )
                                             .children(observeScope, sortState)
                                     }
-                                }
+                                },
+                            sourceAttributable = fakeSourceIcon,
                         ),
                 )
             root
@@ -297,7 +310,10 @@ class FakeLocalService(
                                         displayName = childConfig.name,
                                         lastModifiedMs = childConfig.lastModifiedMs,
                                         capabilities =
-                                            ItemCapabilities(parentQueryable = { parentContainer }),
+                                            ItemCapabilities(
+                                                parentQueryable = { parentContainer },
+                                                sourceAttributable = fakeSourceIcon,
+                                            ),
                                     ),
                                 )
                             }
@@ -317,7 +333,10 @@ class FakeLocalService(
                                         displayName = childConfig.name,
                                         lastModifiedMs = childConfig.lastModifiedMs,
                                         capabilities =
-                                            ItemCapabilities(parentQueryable = { parentContainer }),
+                                            ItemCapabilities(
+                                                parentQueryable = { parentContainer },
+                                                sourceAttributable = fakeSourceIcon,
+                                            ),
                                     ),
                                 )
                             }
