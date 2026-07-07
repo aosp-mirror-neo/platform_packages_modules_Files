@@ -15,6 +15,7 @@
  */
 package com.android.filesapp.services.local.documents
 
+import android.provider.DocumentsContract
 import com.android.filesapp.shared.MimeType
 
 /**
@@ -61,7 +62,12 @@ data class DocumentsRoot(
      * @see [android.provider.DocumentsContract.Root.COLUMN_AVAILABLE_BYTES]
      */
     val availableBytes: Long?,
-    // TODO(b/505174337): flags
+    /**
+     * Flags that apply to the root.
+     *
+     * @see [android.provider.DocumentsContract.Root.COLUMN_FLAGS]
+     */
+    val flags: RootFlags,
 )
 
 /**
@@ -106,5 +112,101 @@ data class Document(
      * @see [android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE]
      */
     val mimeType: MimeType,
-    // TODO(b/505174337): flags
+    /**
+     * Flags that apply to the document.
+     *
+     * @see [android.provider.DocumentsContract.Document.COLUMN_FLAGS]
+     */
+    val flags: DocumentFlags,
 )
+
+/**
+ * Wrapper for document flags.
+ *
+ * Unused flags:
+ * - [android.provider.DocumentsContract.Document.FLAG_DIR_PREFERS_GRID]
+ * - [android.provider.DocumentsContract.Document.FLAG_DIR_PREFERS_LAST_MODIFIED]
+ * - [android.provider.DocumentsContract.Document.FLAG_WEB_LINKABLE]
+ *
+ * @see [android.provider.DocumentsContract.Document.COLUMN_FLAGS]
+ */
+@JvmInline
+value class DocumentFlags(val raw: Int) {
+    val supportsWrite: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_WRITE) != 0
+
+    val supportsDelete: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_DELETE) != 0
+
+    val supportsThumbnail: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_THUMBNAIL) != 0
+
+    val dirSupportsCreate: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE) != 0
+
+    val supportsRename: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_RENAME) != 0
+
+    val supportsCopy: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_COPY) != 0
+
+    val supportsMove: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_MOVE) != 0
+
+    val supportsRemove: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_REMOVE) != 0
+
+    val supportsSettings: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_SETTINGS) != 0
+
+    val isPartial: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_PARTIAL) != 0
+
+    val hasMetadata: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_METADATA) != 0
+}
+
+/**
+ * Wrapper for root flags.
+ *
+ * Unused flags (removable storage is not handled by DocumentsProvider anymore):
+ * - [android.provider.DocumentsContract.Root.FLAG_REMOVABLE_SD]
+ * - [android.provider.DocumentsContract.Root.FLAG_REMOVABLE_USB]
+ *
+ * @see [android.provider.DocumentsContract.Root.COLUMN_FLAGS]
+ */
+@JvmInline
+value class RootFlags(val raw: Int) {
+    val supportsCreate: Boolean
+        get() = (raw and DocumentsContract.Root.FLAG_SUPPORTS_CREATE) != 0
+
+    val isLocalOnly: Boolean
+        get() = (raw and DocumentsContract.Root.FLAG_LOCAL_ONLY) != 0
+
+    val supportsRecents: Boolean
+        get() = (raw and DocumentsContract.Root.FLAG_SUPPORTS_RECENTS) != 0
+
+    val supportsSearch: Boolean
+        get() = (raw and DocumentsContract.Root.FLAG_SUPPORTS_SEARCH) != 0
+
+    val supportsIsChild: Boolean
+        get() = (raw and DocumentsContract.Root.FLAG_SUPPORTS_IS_CHILD) != 0
+
+    val supportsEject: Boolean
+        get() = (raw and DocumentsContract.Root.FLAG_SUPPORTS_EJECT) != 0
+
+    val isEmpty: Boolean
+        get() = (raw and DocumentsContract.Root.FLAG_EMPTY) != 0
+
+    val hasSettings: Boolean
+        get() = (raw and DocumentsContract.Root.FLAG_HAS_SETTINGS) != 0
+
+    val supportsQueryTrash: Boolean
+        get() = (raw and DocumentsContract.Root.FLAG_SUPPORTS_QUERY_TRASH) != 0
+
+    val isLimitedFunctionalityWhenOffline: Boolean
+        get() = (raw and DocumentsContract.Root.FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE) != 0
+
+    val isAdvanced: Boolean
+        get() = (raw and DocumentsContract.Root.FLAG_ADVANCED) != 0
+}
