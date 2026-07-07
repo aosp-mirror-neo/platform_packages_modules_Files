@@ -40,7 +40,6 @@ import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.theme.spacing
-import com.android.filesapp.clients.shared.ui.icuMessageResource
 
 /**
  * A selection-aware floating action bar that coordinates with the global selection state and
@@ -78,11 +77,7 @@ fun BoxScope.FloatingSelectionBar(modifier: Modifier = Modifier) {
             ),
     ) {
         FloatingActionBar(
-            primaryText =
-                icuMessageResource(
-                    R.string.selection_title,
-                    mapOf("count" to selectionState.items.size),
-                ),
+            primaryText = stringResource(R.string.selection_count, selectionState.items.size),
             leadingAction = {
                 IconButton(onClick = { selection.clear() }) {
                     Icon(

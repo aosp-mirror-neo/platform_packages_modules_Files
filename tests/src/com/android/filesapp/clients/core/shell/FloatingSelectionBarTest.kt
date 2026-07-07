@@ -19,6 +19,7 @@ package com.android.filesapp.clients.core.shell
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
@@ -69,7 +70,7 @@ class FloatingSelectionBarTest {
     @Test
     fun hidden_whenSelectionIsEmpty() {
         withFloatingSelectionBar {
-            composeTestRule.onNodeWithText("item selected", substring = true).assertDoesNotExist()
+            composeTestRule.onNodeWithContentDescription("Clear selection").assertDoesNotExist()
         }
     }
 
@@ -78,8 +79,6 @@ class FloatingSelectionBarTest {
         val testFile = createTestFile(id = "1", displayName = "test.txt")
         selection.toggle(testFile)
 
-        withFloatingSelectionBar {
-            composeTestRule.onNodeWithText("1 item selected").assertExists()
-        }
+        withFloatingSelectionBar { composeTestRule.onNodeWithText("1").assertExists() }
     }
 }
