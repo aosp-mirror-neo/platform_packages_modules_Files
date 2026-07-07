@@ -76,6 +76,7 @@ fun loadRootsForAuthority(
             DocumentsContract.Root.COLUMN_AVAILABLE_BYTES,
             // TODO(b/504409533): Drive throws when this column is requested (it should not).
             DocumentsContract.Root.COLUMN_CAPACITY_BYTES,
+            DocumentsContract.Root.COLUMN_FLAGS,
         )
     data class Index(
         val rootId: Int,
@@ -83,6 +84,7 @@ fun loadRootsForAuthority(
         val title: Int,
         val capacityBytes: Int?,
         val availableBytes: Int?,
+        val flags: Int,
     )
     var index: Index? = null
     return observeQuery(context, backgroundDispatcher, uri, projection, limit) { cursor ->
@@ -101,6 +103,7 @@ fun loadRootsForAuthority(
                         optional(
                             cursor.getColumnIndex(DocumentsContract.Root.COLUMN_AVAILABLE_BYTES)
                         ),
+                    flags = cursor.getColumnIndexOrThrow(DocumentsContract.Root.COLUMN_FLAGS),
                 )
         }
         DocumentsRoot(
@@ -110,6 +113,7 @@ fun loadRootsForAuthority(
             displayName = cursor.getString(index.title),
             capacityBytes = index.capacityBytes?.let { cursor.getLongOrNull(it) },
             availableBytes = index.availableBytes?.let { cursor.getLongOrNull(it) },
+            flags = RootFlags(cursor.getInt(index.flags)),
         )
     }
 }
@@ -126,6 +130,7 @@ fun loadDocuments(
             DocumentsContract.Document.COLUMN_SIZE,
             DocumentsContract.Document.COLUMN_LAST_MODIFIED,
             DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_FLAGS,
         )
     data class Index(
         val id: Int,
@@ -133,6 +138,7 @@ fun loadDocuments(
         val size: Int?,
         val lastModifiedMs: Int?,
         val mimeType: Int?,
+        val flags: Int,
     )
     var index: Index? = null
     return observeQuery(context, backgroundDispatcher, query.uri, projection, null) { cursor ->
@@ -151,7 +157,10 @@ fun loadDocuments(
                             cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
                         ),
                     mimeType =
-                        optional(cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)),
+                        optional(
+                            cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                        ),
+                    flags = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_FLAGS),
                 )
         }
         Document(
@@ -161,6 +170,7 @@ fun loadDocuments(
             size = index.size?.let { cursor.getLong(it) },
             lastModifiedMs = index.lastModifiedMs?.let { cursor.getLong(it) },
             mimeType = MimeType(index.mimeType?.let { cursor.getString(it) }),
+            flags = DocumentFlags(cursor.getInt(index.flags)),
         )
     }
 }

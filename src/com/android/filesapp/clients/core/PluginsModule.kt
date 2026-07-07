@@ -18,6 +18,7 @@ package com.android.filesapp.clients.core
 
 import com.android.filesapp.clients.plugins.delete.DeletePlugin
 import com.android.filesapp.clients.plugins.directory.DirectoryPlugin
+import com.android.filesapp.clients.plugins.pickersaver.PickerSaverPlugin
 import com.android.filesapp.clients.plugins.preview.PreviewPlugin
 import com.android.filesapp.clients.plugins.recents.RecentsPlugin
 import com.android.filesapp.clients.plugins.roots.RootsPlugin
@@ -71,6 +72,13 @@ object PluginsModule {
             isEnabled = { it.isManagerOrPicker },
             lazyPlugin = lazyPlugin,
         )
+
+    /** Provides the [PluginSpec] for the [PickerSaverPlugin]. */
+    @Provides
+    @IntoSet
+    @PluginRegistry
+    fun providePickerSaverPluginSpec(lazyPlugin: Lazy<PickerSaverPlugin>): PluginSpec =
+        PluginSpec(id = "picker_saver_plugin", isEnabled = { it.isPicker }, lazyPlugin = lazyPlugin)
 
     /** Provides the [PluginSpec] for the [PreviewPlugin]. */
     @Provides

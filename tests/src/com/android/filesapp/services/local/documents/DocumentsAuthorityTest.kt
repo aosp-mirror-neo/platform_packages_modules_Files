@@ -211,10 +211,11 @@ class DocumentsAuthorityTest {
                     DocumentsContract.Root.COLUMN_TITLE,
                     DocumentsContract.Root.COLUMN_AVAILABLE_BYTES,
                     DocumentsContract.Root.COLUMN_CAPACITY_BYTES,
+                    DocumentsContract.Root.COLUMN_FLAGS,
                 ),
             )
         for (root in roots) {
-            cursor.addRow(arrayOf<Any>(root.id, "doc_${root.id}", root.title, 123L, 1000L))
+            cursor.addRow(arrayOf<Any>(root.id, "doc_${root.id}", root.title, 123L, 1000L, 0))
         }
         return cursor
     }
@@ -230,11 +231,12 @@ class DocumentsAuthorityTest {
                     DocumentsContract.Document.COLUMN_SIZE,
                     DocumentsContract.Document.COLUMN_LAST_MODIFIED,
                     DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_FLAGS,
                 ),
             )
         for (doc in docs) {
             cursor.addRow(
-                arrayOf(doc.id, doc.displayName, doc.size, doc.lastModified, doc.mimeType)
+                arrayOf(doc.id, doc.displayName, doc.size, doc.lastModified, doc.mimeType, 0)
             )
         }
         return cursor
@@ -556,6 +558,70 @@ class DocumentsAuthorityTest {
             assertThat(exception).isInstanceOf(java.io.IOException::class.java)
             assertThat(exception?.message).contains("query: null cursor")
         }
+
+    private fun <T> verifyFlag(flagValue: Int, factory: (Int) -> T, accessor: (T) -> Boolean) {
+        val flagsWith = factory(flagValue)
+        assertThat(accessor(flagsWith)).isTrue()
+
+        val flagsWithout = factory(0)
+        assertThat(accessor(flagsWithout)).isFalse()
+    }
+
+    @Test
+    fun testDocumentFlags() {
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_WRITE, ::DocumentFlags) {
+            it.supportsWrite
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_DELETE, ::DocumentFlags) {
+            it.supportsDelete
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_THUMBNAIL, ::DocumentFlags) {
+            it.supportsThumbnail
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE, ::DocumentFlags) {
+            it.dirSupportsCreate
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_RENAME, ::DocumentFlags) {
+            it.supportsRename
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_COPY, ::DocumentFlags) {
+            it.supportsCopy
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_MOVE, ::DocumentFlags) {
+            it.supportsMove
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_REMOVE, ::DocumentFlags) {
+            it.supportsRemove
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_SETTINGS, ::DocumentFlags) {
+            it.supportsSettings
+        }
+        verifyFlag(DocumentsContract.Document.FLAG_PARTIAL, ::DocumentFlags) { it.isPartial }
+        verifyFlag(DocumentsContract.Document.FLAG_SUPPORTS_METADATA, ::DocumentFlags) {
+            it.hasMetadata
+        }
+    }
+
+    @Test
+    fun testRootFlags() {
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_CREATE, ::RootFlags) { it.supportsCreate }
+        verifyFlag(DocumentsContract.Root.FLAG_LOCAL_ONLY, ::RootFlags) { it.isLocalOnly }
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_RECENTS, ::RootFlags) { it.supportsRecents }
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_SEARCH, ::RootFlags) { it.supportsSearch }
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_IS_CHILD, ::RootFlags) {
+            it.supportsIsChild
+        }
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_EJECT, ::RootFlags) { it.supportsEject }
+        verifyFlag(DocumentsContract.Root.FLAG_EMPTY, ::RootFlags) { it.isEmpty }
+        verifyFlag(DocumentsContract.Root.FLAG_HAS_SETTINGS, ::RootFlags) { it.hasSettings }
+        verifyFlag(DocumentsContract.Root.FLAG_SUPPORTS_QUERY_TRASH, ::RootFlags) {
+            it.supportsQueryTrash
+        }
+        verifyFlag(DocumentsContract.Root.FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE, ::RootFlags) {
+            it.isLimitedFunctionalityWhenOffline
+        }
+        verifyFlag(DocumentsContract.Root.FLAG_ADVANCED, ::RootFlags) { it.isAdvanced }
+    }
 }
 
 private fun IterableSubject.isRootsList(vararg expectedRoots: String) {
