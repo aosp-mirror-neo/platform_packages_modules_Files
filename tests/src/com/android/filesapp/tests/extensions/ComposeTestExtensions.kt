@@ -20,6 +20,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 
@@ -30,4 +31,16 @@ import androidx.test.core.app.ApplicationProvider
 fun ComposeTestRule.onNodeWithStringResId(@StringRes resId: Int): SemanticsNodeInteraction {
     val context = ApplicationProvider.getApplicationContext<Context>()
     return onNodeWithText(context.getString(resId))
+}
+
+/**
+ * Extension function to find a node with a given content description string resource ID by
+ * resolving it to its actual content description value (using [onNodeWithContentDescription]). For
+ * matching nodes by text, use [onNodeWithStringResId].
+ */
+fun ComposeTestRule.onNodeWithContentDescriptionResId(
+    @StringRes resId: Int
+): SemanticsNodeInteraction {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    return onNodeWithContentDescription(context.getString(resId))
 }

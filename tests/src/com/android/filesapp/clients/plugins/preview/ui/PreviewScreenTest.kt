@@ -30,6 +30,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.preview.PreviewViewModel
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.selection.Selection
@@ -41,6 +42,7 @@ import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Openable
+import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Ignore
@@ -49,6 +51,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /** Instrumented tests for [PreviewScreen] verifying layout rendering and scroll gestures. */
@@ -143,5 +146,20 @@ class PreviewScreenTest {
         checkboxNode.performClick()
 
         checkboxNode.assertIsOff()
+    }
+
+    @Test
+    fun previewScreen_displaysTopAppBarWithActiveItemTitle_andNavigatesUpOnClick() {
+        val mockPfd = mock<ParcelFileDescriptor>()
+        val mockOpenable = mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd) }
+        val mockItem = createMockItem("test_file.png", mockOpenable)
+        selectionStateFlow.value = SelectionState(items = setOf(mockItem))
+        val viewModel = createViewModel()
+
+        composeTestRule.setContent { PreviewScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithText("test_file.png").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescriptionResId(R.string.back).performClick()
+        verify(navigator).navigateUp()
     }
 }

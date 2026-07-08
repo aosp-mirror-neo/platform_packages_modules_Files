@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -48,8 +48,19 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
 
     val localSelection by viewModel.localSelection.collectAsStateWithLifecycle()
 
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+    val currentTitle = items.getOrNull(pagerState.currentPage)?.displayName ?: ""
+
+    Scaffold(
+        topBar = {
+            PreviewTopAppBar(title = currentTitle, onNavigationClick = { viewModel.dismiss() })
+        },
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) { innerPadding ->
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+        ) { page ->
             val item = items[page]
             val isChecked = localSelection.contains(item)
             Box(modifier = Modifier.fillMaxSize()) {
