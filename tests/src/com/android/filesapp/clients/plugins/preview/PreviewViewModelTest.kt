@@ -27,7 +27,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -44,10 +46,7 @@ class PreviewViewModelTest {
         whenever(selection.state).thenReturn(selectionStateFlow)
     }
 
-    private fun createViewModel() = PreviewViewModel(
-        selection = selection,
-        navigator = navigator
-    )
+    private fun createViewModel() = PreviewViewModel(selection = selection, navigator = navigator)
 
     @Test
     fun previewItems_initiallyEmpty_whenSelectionIsEmpty() {
@@ -79,9 +78,41 @@ class PreviewViewModelTest {
     }
 
     @Test
-    fun dismiss_navigatesUp() {
+    fun toggleSelection_updatesLocalState_doesNotModifyGlobalSelection() {
+        val file1 = mock<File>()
+        val file2 = mock<File>()
+        selectionStateFlow.value = SelectionState(items = setOf(file1, file2))
+
         val viewModel = createViewModel()
+
+        assertEquals(setOf(file1, file2), viewModel.localSelection.value)
+
+        viewModel.toggleSelection(file1)
+
+        assertEquals(setOf(file2), viewModel.localSelection.value)
+
+        verify(selection, never()).toggle(any(), any())
+    }
+
+    @Test
+    fun dismiss_syncsDiffToGlobalSelection_andNavigatesUp() {
+        val file1 = mock<File>()
+        val file2 = mock<File>()
+
+        selectionStateFlow.value = SelectionState(items = setOf(file1, file2))
+
+        whenever(selection.isSelected(file1)).thenReturn(true)
+        whenever(selection.isSelected(file2)).thenReturn(true)
+
+        val viewModel = createViewModel()
+
+        viewModel.toggleSelection(file2)
+        assertEquals(setOf(file1), viewModel.localSelection.value)
+
         viewModel.dismiss()
+
+        verify(selection, never()).toggle(file1)
+        verify(selection).toggle(file2)
         verify(navigator).navigateUp()
     }
 }

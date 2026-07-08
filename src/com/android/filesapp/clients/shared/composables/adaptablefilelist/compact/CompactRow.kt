@@ -48,6 +48,7 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.interac
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
+import com.android.filesapp.clients.shared.theme.radii
 
 /**
  * CompactRow renders a single item in a dense, compact list.
@@ -83,22 +84,22 @@ fun ListItemScope.CompactRow() {
     // TODO(b/505228163): Lift these hardcoded sizes to the theme.
     val cornerShape =
         when {
-            isFirst && isLast -> RoundedCornerShape(20.dp)
+            isFirst && isLast -> RoundedCornerShape(MaterialTheme.radii.large2)
             isFirst ->
                 RoundedCornerShape(
-                    topStart = 20.dp,
-                    topEnd = 20.dp,
-                    bottomStart = 4.dp,
-                    bottomEnd = 4.dp,
+                    topStart = MaterialTheme.radii.large2,
+                    topEnd = MaterialTheme.radii.large2,
+                    bottomStart = MaterialTheme.radii.extraSmall2,
+                    bottomEnd = MaterialTheme.radii.extraSmall2,
                 )
             isLast ->
                 RoundedCornerShape(
-                    topStart = 4.dp,
-                    topEnd = 4.dp,
-                    bottomStart = 20.dp,
-                    bottomEnd = 20.dp,
+                    topStart = MaterialTheme.radii.extraSmall2,
+                    topEnd = MaterialTheme.radii.extraSmall2,
+                    bottomStart = MaterialTheme.radii.large2,
+                    bottomEnd = MaterialTheme.radii.large2,
                 )
-            else -> RoundedCornerShape(4.dp)
+            else -> RoundedCornerShape(MaterialTheme.radii.extraSmall2)
         }
 
     Row(

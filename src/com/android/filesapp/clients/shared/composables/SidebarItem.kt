@@ -19,6 +19,7 @@ package com.android.filesapp.clients.shared.composables
 import androidx.annotation.StringRes
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,9 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.theme.radii
 
 /**
  * Shared UI component for a sidebar item that handles navigation and selection state.
@@ -68,7 +69,7 @@ fun SidebarItem(labelText: String, icon: ImageVector, route: Route, modifier: Mo
         label = { Text(labelText) },
         selected = isSelected,
         icon = { Icon(icon, contentDescription = null) },
-        shape = RoundedCornerShape(50.dp),
+        shape = RoundedCornerShape(MaterialTheme.radii.full),
         onClick = { navigator.navigate(route) },
         modifier = modifier,
     )

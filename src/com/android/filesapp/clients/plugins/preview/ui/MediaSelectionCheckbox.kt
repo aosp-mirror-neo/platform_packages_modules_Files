@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.android.filesapp.clients.shared.theme.iconSizes
 
 /** A custom circular checkbox component for overlaying items on the PreviewScreen. */
 @Composable
@@ -45,6 +46,7 @@ fun MediaSelectionCheckbox(
     val checkboxSize = 30.dp
     val ringThickness = 3.dp
     val innerCircleSize = checkboxSize - (ringThickness * 2)
+    val tickIconSizeTokens = MaterialTheme.iconSizes.titleSmall
 
     Box(
         modifier =
@@ -60,20 +62,21 @@ fun MediaSelectionCheckbox(
     ) {
         if (isChecked) {
             Box(
-                modifier = Modifier.fillMaxSize().background(Color.White, CircleShape)
-            ) // Temporarily set to white while awaiting M3 token approval from Miro.
+                modifier =
+                    Modifier.fillMaxSize()
+                        .background(MaterialTheme.colorScheme.onPrimary, CircleShape)
+            )
             Box(
                 modifier =
                     Modifier.size(innerCircleSize)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        .background(MaterialTheme.colorScheme.onPrimaryFixedVariant, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = null,
-                    tint = Color.White, // Temporarily set to white while awaiting M3 token approval
-                    // from Miro.
-                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.size(tickIconSizeTokens),
                 )
             }
         } else {

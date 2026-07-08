@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
+import com.android.filesapp.clients.shared.theme.radii
 import com.android.filesapp.shared.Item
 
 /** Breadcrumb displays the current path rendered as a list of clickable items. */
@@ -53,7 +54,7 @@ fun Breadcrumb(items: List<Item>, onItemClick: (Item) -> Unit) {
             Row(modifier = Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     modifier =
-                        Modifier.clip(RoundedCornerShape(16.dp))
+                        Modifier.clip(RoundedCornerShape(MaterialTheme.radii.large1))
                             .pointerGestures(
                                 touch =
                                     TouchInputHandler(
