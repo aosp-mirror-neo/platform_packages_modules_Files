@@ -51,69 +51,69 @@ class SelectionTest {
         val item1 = createTestFile("item1")
         val item2 = createTestFile("item2")
 
-        selection.toggle(item1, SelectionMode.Active)
+        selection.toggle(item1, SelectionMode.Multi)
         assertThat(selection.state.value.items).containsExactly(item1)
-        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Active)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
 
-        selection.toggle(item2, SelectionMode.Active)
+        selection.toggle(item2, SelectionMode.Multi)
         assertThat(selection.state.value.items).containsExactly(item1, item2)
-        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Active)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
 
-        selection.toggle(item1, SelectionMode.Active)
+        selection.toggle(item1, SelectionMode.Multi)
         assertThat(selection.state.value.items).containsExactly(item2)
     }
 
     @Test
-    fun selection_toggle_passive_works() = runTest {
+    fun selection_toggle_single_works() = runTest {
         val selection = SelectionImpl<Item>()
         val item1 = createTestFile("item1")
         val item2 = createTestFile("item2")
 
-        selection.toggle(item1, SelectionMode.Active)
-        selection.toggle(item2, SelectionMode.Passive)
+        selection.toggle(item1, SelectionMode.Multi)
+        selection.toggle(item2, SelectionMode.Single)
 
         assertThat(selection.state.value.items).containsExactly(item2)
-        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Passive)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
 
         val item3 = createTestFile("item3")
-        selection.toggle(item3, SelectionMode.Passive)
+        selection.toggle(item3, SelectionMode.Single)
         assertThat(selection.state.value.items).containsExactly(item3)
-        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Passive)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
     }
 
     @Test
-    fun selection_toggle_transitionPassiveToActive_onSameItem() = runTest {
+    fun selection_toggle_transitionSingleToMulti_onSameItem_remains_selected() = runTest {
         val selection = SelectionImpl<Item>()
         val item1 = createTestFile("item1")
 
-        // Enter passive mode via a single click
-        selection.toggle(item1, SelectionMode.Passive)
+        // Enter single mode via a single click.
+        selection.toggle(item1, SelectionMode.Single)
         assertThat(selection.state.value.items).containsExactly(item1)
-        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Passive)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
 
-        // Mimic a long press on the same item to start active selection (i.e. multi-select). The
-        // item should remain selected and the mode should change to active.
-        selection.toggle(item1, SelectionMode.Active)
+        // Mimic a long press on the same item to start multi selection. The item should remain
+        // selected and the mode should change to multi.
+        selection.toggle(item1, SelectionMode.Multi)
         assertThat(selection.state.value.items).containsExactly(item1)
-        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Active)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
     }
 
     @Test
-    fun selection_toggle_transitionPassiveToActive_onDifferentItem() = runTest {
+    fun selection_toggle_transitionSingleToMulti_onDifferentItem_resetsSelection() = runTest {
         val selection = SelectionImpl<Item>()
         val item1 = createTestFile("item1")
         val item2 = createTestFile("item2")
 
-        // Enter passive mode via a single click
-        selection.toggle(item1, SelectionMode.Passive)
+        // Enter single mode via a single click.
+        selection.toggle(item1, SelectionMode.Single)
         assertThat(selection.state.value.items).containsExactly(item1)
-        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Passive)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
 
-        // Mimic a long press on another item's thumbnail to start active selection (i.e.
-        // multi-select). The passive selection should be replaced by the new active selection.
-        selection.toggle(item2, SelectionMode.Active)
+        // Mimic a long press on another item's thumbnail to start multi selection. The single
+        // selection should be replaced by the new multi selection.
+        selection.toggle(item2, SelectionMode.Multi)
         assertThat(selection.state.value.items).containsExactly(item2)
-        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Active)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
     }
 
     @Test
