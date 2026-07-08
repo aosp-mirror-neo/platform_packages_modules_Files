@@ -16,6 +16,11 @@
 
 package com.android.filesapp.clients.shared.input
 
+/** Keyboard modifier keys present during pointer interactions. */
+enum class KeyModifier {
+    CTRL
+}
+
 sealed interface PointerGesture {
 
     /** Gestures originating from a touch screen. */
@@ -32,7 +37,11 @@ sealed interface PointerGesture {
      * action fires.
      */
     sealed interface Mouse : PointerGesture {
-        data object SingleClick : Mouse
+        /**
+         * Emitted on mouse click. Key modifier combinations (e.g. Ctrl+Click) are passed via
+         * [keyModifiers].
+         */
+        data class SingleClick(val keyModifiers: Set<KeyModifier> = emptySet()) : Mouse
 
         data object DoubleClick : Mouse
 
@@ -55,17 +64,33 @@ fun TouchInputHandler(onTap: () -> Unit = {}, onLongPress: () -> Unit = {}): Tou
 
 fun interface MouseInputHandler {
     fun handle(gesture: PointerGesture.Mouse)
+
+    fun interface SingleClickCallback {
+        operator fun invoke(singleClick: PointerGesture.Mouse.SingleClick)
+    }
 }
 
 /** A factory method that routes mouse gestures to named callbacks. */
 fun MouseInputHandler(
-    onSingleClick: () -> Unit = {},
+    onSingleClick: MouseInputHandler.SingleClickCallback = MouseInputHandler.SingleClickCallback {},
     onDoubleClick: () -> Unit = {},
     onRightClick: () -> Unit = {},
 ): MouseInputHandler = MouseInputHandler { gesture ->
     when (gesture) {
-        PointerGesture.Mouse.SingleClick -> onSingleClick()
+        is PointerGesture.Mouse.SingleClick -> onSingleClick(gesture)
         PointerGesture.Mouse.DoubleClick -> onDoubleClick()
         PointerGesture.Mouse.RightClick -> onRightClick()
     }
 }
+
+/** Overload that accepts a zero-argument single-click callback. */
+fun MouseInputHandler(
+    onSingleClick: () -> Unit,
+    onDoubleClick: () -> Unit = {},
+    onRightClick: () -> Unit = {},
+): MouseInputHandler =
+    MouseInputHandler(
+        onSingleClick = MouseInputHandler.SingleClickCallback { onSingleClick() },
+        onDoubleClick = onDoubleClick,
+        onRightClick = onRightClick,
+    )

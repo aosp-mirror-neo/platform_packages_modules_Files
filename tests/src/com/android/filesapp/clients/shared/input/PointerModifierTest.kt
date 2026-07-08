@@ -19,6 +19,7 @@ package com.android.filesapp.clients.shared.input
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.unit.dp
@@ -137,6 +139,54 @@ class PointerModifierTest {
         assertThat(singleClickCount).isEqualTo(1)
         assertThat(rightClickCount).isEqualTo(1)
         assertThat(doubleClickCount).isEqualTo(0)
+    }
+
+    @Test
+    fun mouse_ctrlClick_containsCtrlModifier() {
+        var receivedModifiers: Set<KeyModifier>? = null
+        runGestures(
+            mouse =
+                MouseInputHandler(
+                    onSingleClick = { singleClick -> receivedModifiers = singleClick.keyModifiers }
+                )
+        ) {
+            performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+        }
+
+        assertThat(receivedModifiers).containsExactly(KeyModifier.CTRL)
+    }
+
+    @Test
+    fun mouse_twoCtrlClicks_firesCtrlClickAndDoubleClick() {
+        var ctrlClickCount = 0
+        var doubleClickCount = 0
+        runGestures(
+            mouse =
+                MouseInputHandler(
+                    onSingleClick = { singleClick ->
+                        if (KeyModifier.CTRL in singleClick.keyModifiers) {
+                            ctrlClickCount++
+                        }
+                    },
+                    onDoubleClick = { doubleClickCount++ },
+                )
+        ) {
+            // The first click with Ctrl pressed dispatches SingleClick with CTRL modifier, and a
+            // second click arriving within the double tap timeout dispatches DoubleClick.
+            performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse {
+                    click()
+                    click()
+                }
+            }
+        }
+
+        assertThat(ctrlClickCount).isEqualTo(1)
+        assertThat(doubleClickCount).isEqualTo(1)
     }
 
     private fun runGestures(

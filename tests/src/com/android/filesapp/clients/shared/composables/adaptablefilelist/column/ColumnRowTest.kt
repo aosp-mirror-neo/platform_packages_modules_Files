@@ -19,6 +19,7 @@ package com.android.filesapp.clients.shared.composables.adaptablefilelist.column
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -210,6 +212,39 @@ class ColumnRowTest {
     }
 
     @Test
+    fun interactionOnThumbnail_mouseCtrlClick_whenNoSelection_triggersToggle() {
+        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun interactionOnThumbnail_mouseCtrlClick_whenSingleSelectActive_triggersToggle() {
+        withColumnRow(selectionMode = SelectionMode.Single) { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun interactionOnThumbnail_mouseCtrlClick_whenMultiSelectActive_triggersToggle() {
+        withColumnRow(selectionMode = SelectionMode.Multi) { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
     fun tap_whenNoSelection_triggersActivate() {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { click() }
@@ -260,6 +295,39 @@ class ColumnRowTest {
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMouseInput { click() }
 
             verify(onIntent).invoke(ItemIntent.SingleSelect)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnRow_whenNoSelection_triggersToggle() {
+        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnRow_whenSingleSelectActive_triggersToggle() {
+        withColumnRow(selectionMode = SelectionMode.Single) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnRow_whenMultiSelectActive_triggersToggle() {
+        withColumnRow(selectionMode = SelectionMode.Multi) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
 

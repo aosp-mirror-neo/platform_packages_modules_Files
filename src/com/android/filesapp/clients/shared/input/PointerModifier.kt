@@ -27,6 +27,7 @@ import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationExceptio
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
+import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.node.DelegatingNode
@@ -122,7 +123,15 @@ private class PointerGesturesNode(
 
                             // Fire single click immediately so callers can apply visual feedback
                             // before potentially receiving a double click.
-                            mouse.handle(PointerGesture.Mouse.SingleClick)
+                            val keyModifiers =
+                                if (currentEvent.keyboardModifiers.isCtrlPressed) {
+                                    setOf(KeyModifier.CTRL)
+                                } else {
+                                    emptySet()
+                                }
+                            mouse.handle(
+                                PointerGesture.Mouse.SingleClick(keyModifiers = keyModifiers)
+                            )
 
                             val secondDown =
                                 withTimeoutOrNull(doubleTapTimeout) { awaitFirstDown() }

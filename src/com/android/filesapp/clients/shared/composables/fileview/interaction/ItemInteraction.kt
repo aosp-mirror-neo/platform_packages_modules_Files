@@ -28,6 +28,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import com.android.filesapp.clients.shared.input.KeyModifier
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
@@ -78,11 +79,16 @@ fun Modifier.itemInteraction(
                 ),
             mouse =
                 MouseInputHandler(
-                    onSingleClick = {
-                        // Mouse clicks explicitly request focus to support standard desktop
-                        // selection behavior and enable subsequent keyboard interaction.
+                    // Mouse clicks explicitly request focus to support standard desktop
+                    // selection behavior and enable subsequent keyboard interaction.
+                    onSingleClick = { singleClick ->
                         focusRequester.requestFocus()
-                        onIntent(ItemIntent.SingleSelect)
+                        // Ctrl+Click toggles item selection while normal click single selects.
+                        if (KeyModifier.CTRL in singleClick.keyModifiers) {
+                            onIntent(ItemIntent.Toggle)
+                        } else {
+                            onIntent(ItemIntent.SingleSelect)
+                        }
                     },
                     onDoubleClick = {
                         focusRequester.requestFocus()

@@ -26,6 +26,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -206,6 +207,53 @@ class AdaptableFileListTest {
             // Long press testFile2 when multi-select is active (toggles selection off)
             composeTestRule.onNodeWithText("test_file_2.txt").performTouchInput { longClick() }
             assertThat(selection.selectedItems).containsExactly(testFile)
+        }
+    }
+
+    @Test
+    fun rowCtrlClick_togglesSelection_clearsPreviousSelectionOnTransitions() {
+        val layout = CompactLayout()
+
+        withAdaptableFileList(layout = layout) { selection ->
+            // Ctrl+Click testFile when nothing is selected (starts multi-select mode)
+            composeTestRule
+                .onNode(isFocusable().and(hasAnyDescendant(hasText("test_file.txt"))))
+                .performMultiModalInput {
+                    key { keyDown(Key.CtrlLeft) }
+                    mouse { click() }
+                    key { keyUp(Key.CtrlLeft) }
+                }
+
+            assertThat(selection.state.value.items).containsExactly(testFile)
+            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Select single item
+            selection.toggle(testFile, mode = SelectionMode.Single)
+            assertThat(selection.state.value.items).containsExactly(testFile)
+            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
+
+            // Ctrl+Click testFile2 (clears previous selection and transitions to multi-select mode)
+            composeTestRule
+                .onNode(isFocusable().and(hasAnyDescendant(hasText("test_file_2.txt"))))
+                .performMultiModalInput {
+                    key { keyDown(Key.CtrlLeft) }
+                    mouse { click() }
+                    key { keyUp(Key.CtrlLeft) }
+                }
+
+            assertThat(selection.state.value.items).containsExactly(testFile2)
+            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Tap testFile when multi-select is active (toggles selection on, preserving
+            // previous selection)
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
+            assertThat(selection.state.value.items).containsExactly(testFile2, testFile)
+
+            // Tap testFile2 when multi-select is active (toggles selection off)
+            composeTestRule.onNodeWithText("test_file_2.txt").performTouchInput { click() }
+
+            assertThat(selection.state.value.items).containsExactly(testFile)
+            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
