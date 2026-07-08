@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.SessionType
+import com.android.filesapp.clients.shared.theme.radii
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import kotlinx.coroutines.launch
 
@@ -102,17 +103,17 @@ fun DesktopSkeleton(
                         modifier = Modifier.padding(top = 16.dp, bottom = 16.dp, end = 16.dp),
                         topBarShape =
                             RoundedCornerShape(
-                                topStart = 16.dp,
-                                topEnd = 16.dp,
-                                bottomStart = 4.dp,
-                                bottomEnd = 4.dp,
+                                topStart = MaterialTheme.radii.large1,
+                                topEnd = MaterialTheme.radii.large1,
+                                bottomStart = MaterialTheme.radii.extraSmall2,
+                                bottomEnd = MaterialTheme.radii.extraSmall2,
                             ),
                         bottomBarShape =
                             RoundedCornerShape(
-                                topStart = 4.dp,
-                                topEnd = 4.dp,
-                                bottomStart = 16.dp,
-                                bottomEnd = 16.dp,
+                                topStart = MaterialTheme.radii.extraSmall2,
+                                topEnd = MaterialTheme.radii.extraSmall2,
+                                bottomStart = MaterialTheme.radii.large1,
+                                bottomEnd = MaterialTheme.radii.large1,
                             ),
                     )
                 }

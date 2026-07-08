@@ -27,11 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.android.filesapp.clients.shared.theme.radii
 import com.android.filesapp.clients.shared.theme.spacing
-
-/* Corner radius of the selection bar */
-// TODO(b/505228381): Hoist this into the Material 3 theme like spacing tokens
-private val MEASUREMENT_SELECTION_BAR_CORNER_RADIUS = 26.dp
 
 /* Shadow elevation of the selection bar */
 // TODO(b/505228381): Hoist this into the Material 3 theme like spacing tokens
@@ -59,7 +56,7 @@ fun FloatingActionBar(
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        shape = RoundedCornerShape(MEASUREMENT_SELECTION_BAR_CORNER_RADIUS),
+        shape = RoundedCornerShape(MaterialTheme.radii.extraLarge1),
         shadowElevation = MEASUREMENT_SELECTION_BAR_SHADOW_ELEVATION,
     ) {
         Row(

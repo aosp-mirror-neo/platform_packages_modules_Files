@@ -48,6 +48,7 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.interac
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
+import com.android.filesapp.clients.shared.theme.radii
 
 /**
  * ColumnRow renders a single item as a multi-column row.
@@ -76,7 +77,7 @@ fun ListItemScope.ColumnRow() {
         modifier =
             Modifier.fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 1.dp)
-                .clip(RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(MaterialTheme.radii.extraLarge1))
                 .background(backgroundColor)
                 .rowInteraction(inputModeManager, focusRequester, onIntent)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
