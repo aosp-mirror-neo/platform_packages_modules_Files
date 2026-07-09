@@ -22,13 +22,16 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.services.local.data.DataSource
 import com.android.filesapp.services.local.data.DataSourceProvider
+import com.android.filesapp.services.local.operations.FileOperationManager
 import com.android.filesapp.shared.DataSourceName
+import com.android.filesapp.shared.Deletable
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.VersionedMap
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.LocalService
+import com.android.filesapp.shared.localservice.OperationId
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.shared.localservice.Query
 import com.android.filesapp.shared.localservice.ResolveTarget
@@ -61,6 +64,7 @@ class LocalServiceImpl
 constructor(
     private val dataSourceProvider: DataSourceProvider,
     @param:ServiceCoroutineScope private val serviceScope: CoroutineScope,
+    private val fileOperationManager: FileOperationManager,
 ) : LocalService {
 
     companion object {
@@ -170,5 +174,10 @@ constructor(
                 )
             }
         }
+    }
+
+    /** Queues up a list of [Deletable]s to deletion on the [FileOperationManager]. */
+    override suspend fun enqueueDelete(deletables: List<Deletable>): Result<OperationId> {
+        return fileOperationManager.enqueueDelete(deletables)
     }
 }
