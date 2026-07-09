@@ -85,13 +85,7 @@
       </intent-filter>
     </service>
 
-    <!-- <service -->
-    <!--     android:name=".services.local.fake.FakeLocalBoundService" -->
-    <!--     android:exported="false"> -->
-    <!--     <intent-filter> -->
-    <!--         <action android:name="com.android.filesapp.BIND_LOCAL_SERVICE" /> -->
-    <!--     </intent-filter> -->
-    <!-- </service> -->
+
 
   </application>
 </manifest>

@@ -121,9 +121,21 @@ android_library {
     name: "FilesAppServiceLocal",
     defaults: ["filesapp_defaults"],
     srcs: ["src/com/android/filesapp/services/local/**/*.kt"],
+    exclude_srcs: [
+        "src/com/android/filesapp/services/local/fake/**/*.kt",
+    ],
     static_libs: [
         "FilesAppGlobalShared",
     ],
+}
+
+android_library {
+    name: "FilesAppServiceLocalFake",
+    defaults: ["filesapp_defaults"],
+    srcs: [
+        "src/com/android/filesapp/services/local/fake/**/*.kt",
+    ],
+    static_libs: ["FilesAppServiceLocal"],
 }
 
 // Plugins must never depend on FilesAppCore.
@@ -225,4 +237,24 @@ android_app {
     privileged: true,
     certificate: "platform",
     manifest: "AndroidManifest.xml",
+}
+
+// A debug build of FilesApp designed for testing and development.
+// It incorporates a fake backend by swapping out the production
+// LocalBoundService with FakeLocalBoundService at merge time (via
+// AndroidManifestDebug.xml). This allows the frontend to connect to simulated
+// file systems rather than real storage. Crucially, it reuses the same
+// "FilesAppCore" logic, ensuring any tests done using this build do not
+// deviate structurally or functionally from the production APK.
+android_app {
+    name: "FilesAppDebug",
+    defaults: ["filesapp_defaults"],
+    static_libs: [
+        "FilesAppCore",
+        "FilesAppServiceLocalFake",
+    ],
+    privileged: true,
+    certificate: "platform",
+    manifest: "AndroidManifestDebug.xml",
+    overrides: ["FilesApp"],
 }
