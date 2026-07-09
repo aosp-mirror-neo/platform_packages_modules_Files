@@ -16,6 +16,8 @@
 
 package com.android.filesapp.tests.helpers
 
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
@@ -25,6 +27,11 @@ import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.SourceAttributable
+
+private val fakeSourceAttributable = SourceAttributable {
+    Result.success(requireNotNull(ColorDrawable(Color.GRAY).constantState))
+}
 
 // Shared root instance for testing
 val DEFAULT_TEST_ROOT =
@@ -34,6 +41,7 @@ val DEFAULT_TEST_ROOT =
         lastModifiedMs = 0L,
         totalBytes = 1024L * 1024 * 100,
         availableBytes = 1024L * 1024 * 50,
+        capabilities = ItemCapabilities(sourceAttributable = fakeSourceAttributable),
     )
 
 // Creates a File with sensible defaults for testing
@@ -41,7 +49,7 @@ fun createTestFile(
     id: String = "1",
     displayName: String = "test.txt",
     lastModifiedMs: Long = 0L,
-    capabilities: ItemCapabilities = ItemCapabilities(),
+    capabilities: ItemCapabilities = ItemCapabilities(sourceAttributable = fakeSourceAttributable),
     parent: Container = DEFAULT_TEST_ROOT,
     mimeType: MimeType.File = MimeType.File.Type("text", "plain"),
     size: Long = 1024L,
@@ -63,7 +71,11 @@ fun createTestDirectory(
     displayName: String = "Test Directory",
     lastModifiedMs: Long = 0L,
     parent: Container = DEFAULT_TEST_ROOT,
-    capabilities: ItemCapabilities = ItemCapabilities(parentQueryable = ParentQueryable { parent }),
+    capabilities: ItemCapabilities =
+        ItemCapabilities(
+            parentQueryable = ParentQueryable { parent },
+            sourceAttributable = fakeSourceAttributable,
+        ),
     source: DataSourceName = DataSourceName("test"),
     userId: Int = 0,
 ) =
@@ -79,7 +91,7 @@ fun createTestRoot(
     id: String = "root",
     displayName: String = "Test Root",
     lastModifiedMs: Long = 0L,
-    capabilities: ItemCapabilities = ItemCapabilities(),
+    capabilities: ItemCapabilities = ItemCapabilities(sourceAttributable = fakeSourceAttributable),
     totalBytes: Long = 1024L * 1024 * 100,
     availableBytes: Long = 1024L * 1024 * 50,
     source: DataSourceName = DataSourceName("test"),

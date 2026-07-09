@@ -17,8 +17,10 @@
 package com.android.filesapp.services.local.data
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.R
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -38,7 +40,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -98,7 +102,7 @@ class FileSystemDataSourceTest {
         runTest(testDispatcher) {
             val (_, item) = createTestFile("test_file.txt")
 
-            val openable = item.capabilities.openable!!
+            val openable = requireNotNull(item.capabilities.openable)
 
             val result = openable.open()
             assertThat(result.isSuccess).isTrue()
@@ -115,10 +119,27 @@ class FileSystemDataSourceTest {
         }
 
     @Test
+    fun testResolveFile_hasSourceAttributableCapability() =
+        runTest(testDispatcher) {
+            val mockConstantState = mock<Drawable.ConstantState>()
+            val mockDrawable = mock<Drawable>()
+            whenever(mockDrawable.constantState).thenReturn(mockConstantState)
+            whenever(mockContext.getDrawable(eq(R.drawable.ic_phone))).thenReturn(mockDrawable)
+
+            val (_, item) = createTestFile("test_file.txt")
+            val sourceAttributable = item.capabilities.sourceAttributable
+            assertThat(sourceAttributable).isNotNull()
+
+            val result = requireNotNull(sourceAttributable).getIcon()
+            assertThat(result.isSuccess).isTrue()
+            assertThat(result.getOrThrow()).isEqualTo(mockConstantState)
+        }
+
+    @Test
     fun testOpenable_failure_fileDeletedAfterResolve() =
         runTest(testDispatcher) {
             val (tempFile, item) = createTestFile("test_file.txt")
-            val openable = item.capabilities.openable!!
+            val openable = requireNotNull(item.capabilities.openable)
 
             // Delete the file before opening
             tempFile.delete()

@@ -1,0 +1,26 @@
+<!--
+     Copyright (C) 2026 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportHeight="28"
+    android:viewportWidth="28">
+  <!-- The icon color is hardcoded to black; the frontend should apply the
+       appropriate tint during rendering. -->
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="M8.16667 27.0667C7.44722 27.0667 6.83472 26.8236 6.32917 26.3375C5.84306 25.8319 5.6 25.2292 5.6 24.5292V3.47083C5.6 2.77083 5.85278 2.17777 6.35833 1.69166C6.86389 1.18611 7.46667 0.933331 8.16667 0.933331H19.8333C20.5333 0.933331 21.1264 1.18611 21.6125 1.69166C22.1181 2.17777 22.3708 2.77083 22.3708 3.47083V7.02916C22.7208 7.16527 23.0028 7.38889 23.2167 7.7C23.45 8.01111 23.5667 8.35139 23.5667 8.72083V10.9958C23.5667 11.3847 23.45 11.7347 23.2167 12.0458C23.0028 12.3569 22.7208 12.5806 22.3708 12.7167V24.5292C22.3708 25.2292 22.1181 25.8319 21.6125 26.3375C21.1264 26.8236 20.5333 27.0667 19.8333 27.0667H8.16667ZM8.1375 24.5292H19.8333V3.47083H8.1375V24.5292ZM8.1375 24.5292V3.47083V24.5292ZM14 7.175C14.3306 7.175 14.6028 7.06805 14.8167 6.85416C15.05 6.62083 15.1667 6.33889 15.1667 6.00833C15.1667 5.67778 15.05 5.40555 14.8167 5.19166C14.6028 4.95833 14.3306 4.84166 14 4.84166C13.6694 4.84166 13.3875 4.95833 13.1542 5.19166C12.9403 5.40555 12.8333 5.67778 12.8333 6.00833C12.8333 6.33889 12.9403 6.62083 13.1542 6.85416C13.3875 7.06805 13.6694 7.175 14 7.175Z" />
+</vector>

@@ -24,6 +24,7 @@ import android.content.pm.ProviderInfo
 import android.content.pm.ResolveInfo
 import android.database.ContentObserver
 import android.database.MatrixCursor
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.UserHandle
@@ -212,10 +213,11 @@ class DocumentsAuthorityTest {
                     DocumentsContract.Root.COLUMN_AVAILABLE_BYTES,
                     DocumentsContract.Root.COLUMN_CAPACITY_BYTES,
                     DocumentsContract.Root.COLUMN_FLAGS,
+                    DocumentsContract.Root.COLUMN_ICON,
                 ),
             )
         for (root in roots) {
-            cursor.addRow(arrayOf<Any>(root.id, "doc_${root.id}", root.title, 123L, 1000L, 0))
+            cursor.addRow(arrayOf<Any>(root.id, "doc_${root.id}", root.title, 123L, 1000L, 0, 0))
         }
         return cursor
     }
@@ -622,6 +624,34 @@ class DocumentsAuthorityTest {
         }
         verifyFlag(DocumentsContract.Root.FLAG_ADVANCED, ::RootFlags) { it.isAdvanced }
     }
+
+    @Test
+    fun testSourceAttributableCapability() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val uri = DocumentsContract.buildRootUri("org.example.a.documents", "root-a1")
+            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
+
+            val mockConstantState = mock<Drawable.ConstantState>()
+            val mockDrawable = mock<Drawable>()
+            whenever(mockDrawable.constantState).thenReturn(mockConstantState)
+            whenever(mockPackageManager.getApplicationIcon(eq("org.example.a")))
+                .thenReturn(mockDrawable)
+
+            val item =
+                dataSource
+                    .resolveItem(itemId)
+                    .filterIsInstance<LoadingResponse.Success<Item>>()
+                    .first()
+                    .data
+
+            val sourceAttributable = item.capabilities.sourceAttributable
+            assertThat(sourceAttributable).isNotNull()
+
+            val result = requireNotNull(sourceAttributable).getIcon()
+            assertThat(result.isSuccess).isTrue()
+            assertThat(result.getOrNull()).isEqualTo(mockConstantState)
+        }
 }
 
 private fun IterableSubject.isRootsList(vararg expectedRoots: String) {

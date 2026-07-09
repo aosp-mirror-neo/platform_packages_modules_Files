@@ -16,6 +16,7 @@
 package com.android.filesapp.services.local.documents
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
@@ -35,6 +36,7 @@ import com.android.filesapp.shared.Openable
 import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortState
+import com.android.filesapp.shared.SourceAttributable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.PagedQueryResult
@@ -42,6 +44,9 @@ import java.io.FileNotFoundException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
@@ -82,6 +87,12 @@ class DocumentsAuthority(
         private val OBSERVER_TIMEOUT = 5.seconds
         private const val MAX_ROOTS_PER_AUTHORITY = 10
     }
+
+    private val iconConstantStateDeferred: Deferred<Drawable.ConstantState> =
+        serviceScope.async(backgroundDispatcher, start = CoroutineStart.LAZY) {
+            userContext.packageManager.getApplicationIcon(authority.packageName).constantState
+                ?: throw IllegalStateException("Icon has no constant state")
+        }
 
     override fun observeRoots(): Flow<List<Root>> {
         return observeRootsInternal().map { response ->
@@ -209,6 +220,11 @@ class DocumentsAuthority(
         }
     }
 
+    /** A shared source icon handler for all items in this authority. */
+    private val sourceIconHandler = SourceAttributable {
+        runCatching { iconConstantStateDeferred.await() }
+    }
+
     private fun DocumentsRoot.toItem(): Root {
         return Root(
             id =
@@ -220,7 +236,11 @@ class DocumentsAuthority(
             displayName = displayName,
             lastModifiedMs = null,
             // TODO(b/505174337): Shared handlers.
-            capabilities = ItemCapabilities(queryable = DocumentsQueryable(documentId)),
+            capabilities =
+                ItemCapabilities(
+                    queryable = DocumentsQueryable(documentId),
+                    sourceAttributable = sourceIconHandler,
+                ),
             totalBytes = capacityBytes,
             availableBytes = availableBytes,
         )
@@ -239,7 +259,11 @@ class DocumentsAuthority(
                 displayName = displayName,
                 lastModifiedMs = lastModifiedMs,
                 // TODO(b/505174337): Shared handlers.
-                capabilities = ItemCapabilities(queryable = DocumentsQueryable(id)),
+                capabilities =
+                    ItemCapabilities(
+                        queryable = DocumentsQueryable(id),
+                        sourceAttributable = sourceIconHandler,
+                    ),
             )
         } else {
             val openable = Openable {
@@ -257,7 +281,8 @@ class DocumentsAuthority(
                 id = itemId,
                 displayName = displayName,
                 lastModifiedMs = lastModifiedMs,
-                capabilities = ItemCapabilities(openable = openable),
+                capabilities =
+                    ItemCapabilities(openable = openable, sourceAttributable = sourceIconHandler),
                 // TODO(b/513042936): Strong type for MIME type.
                 mimeType = mimeType as? MimeType.File ?: MimeType.File.Unknown,
                 // TODO(b/505174337): File.size should be nullable.
