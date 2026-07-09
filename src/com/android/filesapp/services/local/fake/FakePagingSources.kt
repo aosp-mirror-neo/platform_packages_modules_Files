@@ -16,7 +16,9 @@
 
 package com.android.filesapp.services.local.fake
 
+import android.graphics.Color
 import android.os.UserHandle
+import androidx.core.graphics.drawable.toDrawable
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.shared.Container
@@ -29,6 +31,11 @@ import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Queryable
+import com.android.filesapp.shared.SourceAttributable
+
+private val fakeSourceAttributable = SourceAttributable {
+    Result.success(requireNotNull(Color.GRAY.toDrawable().constantState))
+}
 
 /** Generates items infinitely as long as the UI requests them. */
 class EndlessPagingSource(
@@ -55,7 +62,11 @@ class EndlessPagingSource(
                     lastModifiedMs = System.currentTimeMillis(),
                     mimeType = MimeType.File.Type("text", "plain"),
                     size = 1024L,
-                    capabilities = ItemCapabilities(parentQueryable = { parent }),
+                    capabilities =
+                        ItemCapabilities(
+                            parentQueryable = { parent },
+                            sourceAttributable = fakeSourceAttributable,
+                        ),
                 )
             }
 
@@ -106,7 +117,11 @@ class StaticPagingSource(
                             lastModifiedMs = System.currentTimeMillis(),
                             mimeType = config.mimeType,
                             size = config.bytes,
-                            capabilities = ItemCapabilities(parentQueryable = { parent }),
+                            capabilities =
+                                ItemCapabilities(
+                                    parentQueryable = { parent },
+                                    sourceAttributable = fakeSourceAttributable,
+                                ),
                         )
                     else ->
                         Directory(
@@ -117,6 +132,7 @@ class StaticPagingSource(
                                 ItemCapabilities(
                                     queryable = queryableFactory(config, itemId),
                                     parentQueryable = { parent },
+                                    sourceAttributable = fakeSourceAttributable,
                                 ),
                         )
                 }
@@ -165,7 +181,11 @@ class SizedPagingSource(
                     lastModifiedMs = System.currentTimeMillis(),
                     mimeType = MimeType.File.Type("text", "plain"),
                     size = 512L,
-                    capabilities = ItemCapabilities(parentQueryable = ParentQueryable { parent }),
+                    capabilities =
+                        ItemCapabilities(
+                            parentQueryable = ParentQueryable { parent },
+                            sourceAttributable = fakeSourceAttributable,
+                        ),
                 )
             }
 

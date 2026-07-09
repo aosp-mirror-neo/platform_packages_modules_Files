@@ -16,6 +16,7 @@
 
 package com.android.filesapp.shared
 
+import android.graphics.drawable.Drawable
 import android.os.ParcelFileDescriptor
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import kotlinx.coroutines.CoroutineScope
@@ -33,16 +34,28 @@ import kotlinx.coroutines.CoroutineScope
  */
 
 /**
- * The logic for deleting items. It handles multiple items at once to avoid the memory overhead of
- * defining individual handlers for every item and to enable optimized bulk operations.
+ * A marker capability indicating that an item is deletable. This is used by the backend service to
+ * create FileManager API requests.
+ *
+ * // TODO(b/505175596): Update this to a method signature that vends out FileOperationRequest
+ * source objects in the future
  */
-fun interface Deletable {
-    suspend fun delete(items: List<Item>)
+interface Deletable {
+    val id: ItemId
 }
 
 /** The logic for opening an item. */
 fun interface Openable {
     suspend fun open(): Result<ParcelFileDescriptor>
+}
+
+/**
+ * The logic for providing the icon of the source (e.g. the data source or device) that provides an
+ * item. This is typically retrieved during UI composition in file lists.
+ */
+fun interface SourceAttributable {
+    /** Returns the icon of the source. */
+    suspend fun getIcon(): Result<Drawable.ConstantState>
 }
 
 /**
@@ -86,6 +99,9 @@ class Capability<T> private constructor(val extract: (ItemCapabilities) -> T?) {
 
         /** Requirement that an item must be openable. */
         val OPENABLE = Capability { it.openable }
+
+        /** Requirement that an item must have a source icon. */
+        val SOURCE_ATTRIBUTABLE = Capability { it.sourceAttributable }
     }
 }
 
@@ -107,6 +123,7 @@ data class ItemCapabilities(
     val queryable: Queryable? = null,
     val parentQueryable: ParentQueryable? = null,
     val openable: Openable? = null,
+    val sourceAttributable: SourceAttributable? = null,
 ) {
     /** A list of all capabilities supported by this item, derived from the presence of handlers. */
     val all: List<Capability<*>> =
@@ -115,6 +132,7 @@ data class ItemCapabilities(
             queryable?.let { Capability.QUERYABLE },
             parentQueryable?.let { Capability.PARENT_QUERYABLE },
             openable?.let { Capability.OPENABLE },
+            sourceAttributable?.let { Capability.SOURCE_ATTRIBUTABLE },
         )
 }
 

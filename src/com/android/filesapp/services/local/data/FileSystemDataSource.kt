@@ -17,6 +17,7 @@
 package com.android.filesapp.services.local.data
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.os.ParcelFileDescriptor
 import android.os.UserHandle
 import android.os.storage.StorageManager
@@ -26,6 +27,7 @@ import android.webkit.MimeTypeMap
 import androidx.paging.InvalidatingPagingSourceFactory
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import com.android.filesapp.R
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
@@ -41,26 +43,25 @@ import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortState
+import com.android.filesapp.shared.SourceAttributable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import java.io.File as JavaFile
-import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
 /**
@@ -84,7 +85,7 @@ import kotlinx.coroutines.withContext
  *   observation jobs.
  */
 class FileSystemDataSource(
-    private val context: Context,
+    private val userContext: Context,
     override val userHandle: UserHandle,
     private val observationManager: ObservationManager,
     private val serviceScope: CoroutineScope,
@@ -111,27 +112,15 @@ class FileSystemDataSource(
     // Cache of known roots for this data source's user.
     @Volatile private var rootCache: List<Root>? = null
 
-    /** A shared deletable handler for all files in this data source. */
-    private val deletableHandler = Deletable { items ->
-        withContext(Dispatchers.IO) {
-            // TODO(b/500909776): Use the operation service for background execution.
-            items.chunked(10).forEach { batch ->
-                batch
-                    .map { item ->
-                        async {
-                            val file = JavaFile(item.id.internalId)
-                            if (file.exists()) {
-                                Log.d(TAG, "Deleting file: ${file.absolutePath}")
-                                val deleted = runInterruptible { file.deleteRecursively() }
-                                if (!deleted) {
-                                    throw IOException("Failed to delete file: ${file.absolutePath}")
-                                }
-                            }
-                        }
-                    }
-                    .awaitAll()
-            }
+    private val sourceIconDeferred: Deferred<Drawable.ConstantState> =
+        serviceScope.async(backgroundDispatcher, start = CoroutineStart.LAZY) {
+            // TODO(b/530780608): Conditionally return desktop or phone icons instead of hardcoding.
+            requireNotNull(userContext.getDrawable(R.drawable.ic_phone)?.constantState)
         }
+
+    /** A shared source icon handler for all files in this data source. */
+    private val sourceIconHandler = SourceAttributable {
+        runCatching { sourceIconDeferred.await() }
     }
 
     override fun observeRoots(): Flow<List<Root>> =
@@ -156,7 +145,7 @@ class FileSystemDataSource(
         val roots: List<Root> =
             runCatching {
                     val storageManager =
-                        requireNotNull(context.getSystemService(StorageManager::class.java))
+                        requireNotNull(userContext.getSystemService(StorageManager::class.java))
                     val volumes = storageManager.storageVolumes
                     Log.d(TAG, "getRoots: found ${volumes.size} volumes")
                     volumes.mapNotNull { volume ->
@@ -164,14 +153,14 @@ class FileSystemDataSource(
                         if (dir == null) {
                             Log.w(
                                 TAG,
-                                "getRoots: volume ${volume.getDescription(context)} directory is null",
+                                "getRoots: volume ${volume.getDescription(userContext)} directory is null",
                             )
                             return@mapNotNull null
                         }
                         val rootId = ItemId(sourceName, dir.absolutePath, userHandle.identifier)
                         Log.d(
                             TAG,
-                            "getRoots: Mapping volume ${volume.getDescription(context)} at ${dir.absolutePath}",
+                            "getRoots: Mapping volume ${volume.getDescription(userContext)} at ${dir.absolutePath}",
                         )
 
                         // Override the volume name to be the device name for the primary volume
@@ -179,11 +168,11 @@ class FileSystemDataSource(
                         val displayName =
                             if (volume.isPrimary() && volume.isEmulated()) {
                                 Settings.Global.getString(
-                                    context.contentResolver,
+                                    userContext.contentResolver,
                                     Settings.Global.DEVICE_NAME,
                                 )
                             } else {
-                                volume.getDescription(context)
+                                volume.getDescription(userContext)
                             }
 
                         Root(
@@ -192,7 +181,11 @@ class FileSystemDataSource(
                             lastModifiedMs = dir.lastModified(),
                             totalBytes = dir.totalSpace,
                             availableBytes = dir.usableSpace,
-                            capabilities = ItemCapabilities(queryable = FileSystemQueryable(dir)),
+                            capabilities =
+                                ItemCapabilities(
+                                    queryable = FileSystemQueryable(dir),
+                                    sourceAttributable = sourceIconHandler,
+                                ),
                         )
                     }
                 }
@@ -270,7 +263,12 @@ class FileSystemDataSource(
 
         val isDeletable =
             javaFile.exists() && javaFile.canWrite() && javaFile.parentFile?.canWrite() == true
-        val deletable = if (isDeletable) deletableHandler else null
+        val deletable =
+            if (isDeletable)
+                object : Deletable {
+                    override val id = itemId
+                }
+            else null
 
         return if (javaFile.isDirectory) {
             Directory(
@@ -282,6 +280,7 @@ class FileSystemDataSource(
                         queryable = FileSystemQueryable(javaFile),
                         deletable = deletable,
                         parentQueryable = FileSystemParentQueryable(javaFile),
+                        sourceAttributable = sourceIconHandler,
                     ),
             )
         } else {
@@ -308,6 +307,7 @@ class FileSystemDataSource(
                         // TODO(b/526476541): Should be shared.
                         parentQueryable = FileSystemParentQueryable(javaFile),
                         openable = openable,
+                        sourceAttributable = sourceIconHandler,
                     ),
             )
         }

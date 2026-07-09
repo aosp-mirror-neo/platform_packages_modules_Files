@@ -16,10 +16,13 @@
 
 package com.android.filesapp.services.local.fake
 
+import android.graphics.Color
 import android.os.UserHandle
+import androidx.core.graphics.drawable.toDrawable
 import androidx.paging.PagingSource
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
+import com.android.filesapp.shared.Deletable
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -28,9 +31,11 @@ import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortState
+import com.android.filesapp.shared.SourceAttributable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.LocalService
+import com.android.filesapp.shared.localservice.OperationId
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.shared.localservice.Query
 import com.android.filesapp.shared.localservice.ResolveTarget
@@ -64,6 +69,10 @@ class FakeLocalService(
         ),
 ) : LocalService {
 
+    private val fakeSourceIcon = SourceAttributable {
+        Result.success(requireNotNull(Color.GRAY.toDrawable().constantState))
+    }
+
     override fun observeRoots(userHandle: UserHandle): FlowResult<List<Root>> = flow {
         emit(LoadingResponse.Loading())
         delay(simulatedLatencyMs)
@@ -91,6 +100,12 @@ class FakeLocalService(
                 )
             }
         }
+    }
+
+    override suspend fun enqueueDelete(deletables: List<Deletable>): Result<OperationId> {
+        // Simple mock implementation: just ignore the call for the fake backend.
+        delay(simulatedLatencyMs)
+        return Result.success(OperationId("fake-id"))
     }
 
     override fun resolve(userHandle: UserHandle, target: ResolveTarget): FlowResult<Item> = flow {
@@ -166,7 +181,11 @@ class FakeLocalService(
                                 lastModifiedMs = match.lastModifiedMs,
                                 mimeType = match.mimeType,
                                 size = match.bytes,
-                                capabilities = ItemCapabilities(parentQueryable = { currentParent }),
+                                capabilities =
+                                    ItemCapabilities(
+                                        parentQueryable = { currentParent },
+                                        sourceAttributable = fakeSourceIcon,
+                                    ),
                             )
                         } else {
                             lateinit var directory: Directory
@@ -193,6 +212,7 @@ class FakeLocalService(
                                                             .children(observeScope, sortState)
                                                     }
                                                 },
+                                            sourceAttributable = fakeSourceIcon,
                                         ),
                                 )
                             directory
@@ -255,7 +275,8 @@ class FakeLocalService(
                                             )
                                             .children(observeScope, sortState)
                                     }
-                                }
+                                },
+                            sourceAttributable = fakeSourceIcon,
                         ),
                 )
             root
@@ -297,7 +318,10 @@ class FakeLocalService(
                                         displayName = childConfig.name,
                                         lastModifiedMs = childConfig.lastModifiedMs,
                                         capabilities =
-                                            ItemCapabilities(parentQueryable = { parentContainer }),
+                                            ItemCapabilities(
+                                                parentQueryable = { parentContainer },
+                                                sourceAttributable = fakeSourceIcon,
+                                            ),
                                     ),
                                 )
                             }
@@ -317,7 +341,10 @@ class FakeLocalService(
                                         displayName = childConfig.name,
                                         lastModifiedMs = childConfig.lastModifiedMs,
                                         capabilities =
-                                            ItemCapabilities(parentQueryable = { parentContainer }),
+                                            ItemCapabilities(
+                                                parentQueryable = { parentContainer },
+                                                sourceAttributable = fakeSourceIcon,
+                                            ),
                                     ),
                                 )
                             }

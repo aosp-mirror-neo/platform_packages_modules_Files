@@ -17,14 +17,17 @@
 package com.android.filesapp.clients.plugins.delete
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.shared.Capability
 import com.android.filesapp.shared.CapabilityMatch
 import com.android.filesapp.shared.Deletable
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.localservice.LocalService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -44,11 +47,14 @@ class DeleteViewModelTest {
 
     private val selection = mock<Selection<Item>>()
     private val navigator = mock<Navigator>()
+    private val localService = mock<LocalService>()
+    private val localServiceConnector = mock<LocalServiceConnector>()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        whenever(localServiceConnector.service).thenReturn(MutableStateFlow(localService))
     }
 
     @After
@@ -65,10 +71,10 @@ class DeleteViewModelTest {
 
         whenever(selection.match(Capability.DELETABLE)).thenReturn(flowOf(match))
 
-        val viewModel = DeleteViewModel(selection, navigator)
+        val viewModel = DeleteViewModel(selection, navigator, localServiceConnector)
         viewModel.executeDelete()
 
-        verify(handler).delete(listOf(item1, item2))
+        verify(localService).enqueueDelete(listOf(handler, handler))
         verify(selection).clear()
         verify(navigator).navigateUp()
     }
@@ -83,11 +89,10 @@ class DeleteViewModelTest {
 
         whenever(selection.match(Capability.DELETABLE)).thenReturn(flowOf(match))
 
-        val viewModel = DeleteViewModel(selection, navigator)
+        val viewModel = DeleteViewModel(selection, navigator, localServiceConnector)
         viewModel.executeDelete()
 
-        verify(handler1).delete(listOf(item1))
-        verify(handler2).delete(listOf(item2))
+        verify(localService).enqueueDelete(listOf(handler1, handler2))
         verify(selection).clear()
         verify(navigator).navigateUp()
     }
@@ -96,7 +101,7 @@ class DeleteViewModelTest {
     fun executeDelete_noMatch_onlyNavigatesUp() = runTest {
         whenever(selection.match(Capability.DELETABLE)).thenReturn(flowOf(CapabilityMatch.NoMatch))
 
-        val viewModel = DeleteViewModel(selection, navigator)
+        val viewModel = DeleteViewModel(selection, navigator, localServiceConnector)
         viewModel.executeDelete()
 
         verify(navigator).navigateUp()

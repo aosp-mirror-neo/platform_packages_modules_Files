@@ -18,14 +18,19 @@ package com.android.filesapp.clients.plugins.directory
 
 import com.android.filesapp.clients.plugins.directory.ui.DirectoryBreadcrumb
 import com.android.filesapp.clients.plugins.directory.ui.DirectoryScreen
+import com.android.filesapp.clients.plugins.directory.ui.ViewModeActionButton
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.clients.shared.plugin.Order
 import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * DirectoryPlugin loads the files and directories in [CurrentPath] and displays them in the main
@@ -64,5 +69,28 @@ class DirectoryPlugin @Inject constructor() : Plugin {
             ),
         )
 
-    override val multiSlotRegistrations = emptyList<MultiSlotRegistration>()
+    override val multiSlotRegistrations =
+        listOf(
+            MultiSlotRegistration(
+                type = MultiSlot.TopBarActionItemsSlot,
+                supportedRoutes = setOf(Route.Directory::class),
+                produceContent = ::produceTopBarContent,
+            )
+        )
+
+    private fun produceTopBarContent(): Flow<List<PluginContent>> =
+        flowOf(
+            listOf(
+                PluginContent(
+                    id = "directory_view_mode",
+                    // TODO(b/530849546): enhance order of Slot content.
+                    priority = Order(10),
+                    content = {
+                        if (LocalAdaptiveProperties.current.isDesktop) {
+                            ViewModeActionButton()
+                        }
+                    },
+                )
+            )
+        )
 }

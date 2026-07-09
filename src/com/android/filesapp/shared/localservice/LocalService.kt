@@ -18,6 +18,7 @@ package com.android.filesapp.shared.localservice
 
 import android.net.Uri
 import android.os.UserHandle
+import com.android.filesapp.shared.Deletable
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Root
@@ -65,4 +66,15 @@ interface LocalService {
      * @return A [FlowResult] emitting the resolved [Item] or an error if resolution fails.
      */
     fun resolve(userHandle: UserHandle, target: ResolveTarget): FlowResult<Item>
+
+    /**
+     * Enqueues a batch of items for deletion across all necessary backends.
+     *
+     * This method does not perform the deletion synchronously; it simply queues the deletion up and
+     * returns.
+     *
+     * @param deletables The list of [Deletable] items to be deleted.
+     * @return A [Result] containing an [OperationId] on success, or an error on failure.
+     */
+    suspend fun enqueueDelete(deletables: List<Deletable>): Result<OperationId>
 }

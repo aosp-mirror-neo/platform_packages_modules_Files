@@ -23,6 +23,9 @@ import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.rememberResponsiveFileListLayout
 import com.android.filesapp.clients.shared.ui.obtainViewModel
+import com.android.filesapp.shared.ViewMode.List
+import com.android.filesapp.shared.ViewMode.Grid
+import androidx.compose.material3.Text
 
 /**
  * DirectoryScreen renders files and directories using the [AdaptableFileList]. [DirectoryViewModel]
@@ -36,5 +39,8 @@ fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
             onActivate = viewModel::onActivate,
             onColumnHeaderClicked = viewModel::updateSort,
         )
-    AdaptableFileList(state = uiState.listState, layout = layout)
+    when (uiState.viewMode) {
+        List -> AdaptableFileList(state = uiState.listState, layout = layout)
+        Grid -> Text("Grid mode")
+    }
 }
