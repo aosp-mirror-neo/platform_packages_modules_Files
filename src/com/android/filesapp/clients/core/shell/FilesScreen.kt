@@ -32,6 +32,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +41,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -60,6 +66,7 @@ import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.navigation.routeTypeMap
 import com.android.filesapp.clients.shared.plugin.MultiSlot
+import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalClock
@@ -139,6 +146,16 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                                 primaryRoute = primaryRoute.value,
                             )
                         actions.forEach { it.content() }
+
+                        val overflowActions =
+                            pluginManager.generateContentForSlot(
+                                MultiSlot.TopBarOverflowMenuItemsSlot,
+                                maxItems = Int.MAX_VALUE,
+                                primaryRoute = primaryRoute.value,
+                            )
+                        if (overflowActions.isNotEmpty()) {
+                            TopBarOverflowMenu(overflowActions)
+                        }
                     },
                 )
             },
@@ -261,6 +278,22 @@ private fun NavGraphBuilder.addRoutes(
                     primaryRoute = it.toRoute(routeClass),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun TopBarOverflowMenu(overflowActions: List<PluginContent>) {
+    var showMenu by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { showMenu = true }) {
+            Icon(
+                Icons.Default.MoreVert,
+                contentDescription = stringResource(id = R.string.overflow_menu),
+            )
+        }
+        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+            overflowActions.forEach { it.content() }
         }
     }
 }
