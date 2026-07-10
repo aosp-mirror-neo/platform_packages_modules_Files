@@ -19,6 +19,7 @@ package com.android.filesapp.clients.plugins.preview
 import com.android.filesapp.clients.plugins.preview.ui.PreviewActionButton
 import com.android.filesapp.clients.plugins.preview.ui.PreviewScreen
 import com.android.filesapp.clients.plugins.preview.ui.PreviewTopBarActionButton
+import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.PreviewDialog
 import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
@@ -37,10 +38,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * PreviewPlugin contributes the preview screen overlay and its selection bar trigger action.
+ * PreviewPlugin contributes the preview screen overlay/dialog and its selection bar trigger action.
  *
- * Registers the DialogContent slot (for the layout) and the SecondarySelectionBarAction slot (for
- * the trigger button).
+ * Registers the OverlayContent and DialogContent slots (for the layout) and the
+ * SecondarySelectionBarAction slot (for the trigger button).
  */
 class PreviewPlugin @Inject constructor(private val selection: Selection<Item>) : Plugin {
     override val id: String = "preview_plugin"
@@ -54,6 +55,18 @@ class PreviewPlugin @Inject constructor(private val selection: Selection<Item>) 
                 content = {
                     PluginContent(
                         id = "preview_screen_content",
+                        priority = Order.FIRST,
+                        content = { PreviewScreen() },
+                    )
+                },
+            ),
+            // Register the Desktop Preview Dialog Content
+            SlotRegistration(
+                type = SingleSlot.DialogContent,
+                supportedRoutes = setOf(PreviewDialog::class),
+                content = {
+                    PluginContent(
+                        id = "preview_dialog_content",
                         priority = Order.FIRST,
                         content = { PreviewScreen() },
                     )
