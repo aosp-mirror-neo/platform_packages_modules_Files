@@ -41,7 +41,6 @@ import kotlinx.coroutines.flow.flowOf
  */
 class DirectoryPlugin @Inject constructor() : Plugin {
     override val id: String = "directory_plugin"
-    override val isEnabled: Boolean = true
 
     override val slotRegistrations =
         listOf(

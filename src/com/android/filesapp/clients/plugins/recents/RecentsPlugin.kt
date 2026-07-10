@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.flowOf
  */
 class RecentsPlugin @Inject constructor() : Plugin {
     override val id: String = "recents_plugin"
-    override val isEnabled: Boolean = true
 
     /**
      * Shows the recents file list in the main content area ONLY when the recents route has been
