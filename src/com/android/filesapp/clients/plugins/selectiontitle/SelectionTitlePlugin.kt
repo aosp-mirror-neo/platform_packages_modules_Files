@@ -39,8 +39,6 @@ import javax.inject.Inject
 class SelectionTitlePlugin @Inject constructor() : Plugin {
     override val id: String = "selection_title_plugin"
 
-    override val isEnabled: Boolean = true
-
     override val slotRegistrations =
         listOf(
             SlotRegistration(

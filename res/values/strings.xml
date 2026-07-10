@@ -23,6 +23,7 @@
         =1 {1 item selected}
         other {{count} items selected}
     }</string>
+  <string name="selection_count"><xliff:g id="count" example="1,000">%1$,d</xliff:g></string>
 
   <string name="folder_type">Folder</string>
   <string name="root_type">Root</string>

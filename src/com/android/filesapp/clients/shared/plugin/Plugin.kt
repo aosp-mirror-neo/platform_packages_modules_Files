@@ -73,13 +73,6 @@ interface Plugin {
     /** Unique identifier for debugging and registry purposes. */
     val id: String
 
-    /**
-     * Returns true if this plugin is enabled. Checks here should be fast, such as checking a
-     * feature flag or device configuration.
-     */
-    val isEnabled: Boolean
-        get() = true
-
     /** List of registrations for single slots. */
     val slotRegistrations: List<SlotRegistration>
         get() = emptyList()
