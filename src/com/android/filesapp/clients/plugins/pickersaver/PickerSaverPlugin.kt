@@ -37,8 +37,6 @@ import javax.inject.Inject
 class PickerSaverPlugin @Inject constructor(private val sessionResult: SessionResult) : Plugin {
     override val id: String = "picker_saver_plugin"
 
-    override val isEnabled: Boolean = true
-
     override val slotRegistrations =
         listOf(
             SlotRegistration(
