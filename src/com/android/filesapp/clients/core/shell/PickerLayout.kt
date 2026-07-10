@@ -14,37 +14,47 @@
  * limitations under the License.
  */
 
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.android.filesapp.clients.core.shell
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
+
+/** Provides the current SheetState of the bottom sheet. */
+val LocalBottomSheetState = compositionLocalOf<SheetState?> { null }
 
 /**
  * A layout that wraps the application content in an adaptive container when in picker mode.
@@ -90,57 +100,46 @@ private fun DialogLayout(onDismiss: () -> Unit, content: @Composable () -> Unit)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BottomSheetLayout(onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val state =
+        rememberBottomSheetScaffoldState(
+            bottomSheetState = rememberBottomSheetState(initialValue = SheetValue.PartiallyExpanded)
+        )
 
-    // A NestedScrollConnection that consumes all leftover scroll/velocity. This prevents the
-    // bottom sheet from intercepting "overflow" scroll events to trigger dismissal.
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset = available
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-                available
-        }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        modifier =
-            Modifier.fillMaxSize()
-                .wrapContentHeight(Alignment.Bottom)
-                .fillMaxHeight(0.9f)
-                .fillMaxWidth()
-                .testTag("PickerSheet"),
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        dragHandle = {
-            Box(Modifier.fillMaxWidth()) {
-                Surface(
-                    modifier = Modifier.padding(vertical = 22.dp).align(Alignment.Center),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                    shape = MaterialTheme.shapes.extraLarge,
-                ) {
-                    Box(Modifier.size(width = 32.dp, height = 4.dp))
+    LaunchedEffect(state.bottomSheetState) {
+        snapshotFlow { state.bottomSheetState.currentValue }
+            .collect { sheetValue ->
+                if (sheetValue == SheetValue.Hidden) {
+                    onDismiss()
                 }
             }
-        },
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-    ) {
-        // We use fillMaxSize() here because the sheet itself is strictly constrained to 90%
-        // of the screen height. The nestedScroll modifier consumes vertical
-        // gestures to ensure only the drag handle can move the sheet.
-        Box(
-            modifier =
-                Modifier.fillMaxSize().navigationBarsPadding().nestedScroll(nestedScrollConnection)
-        ) {
-            content()
+    }
+
+    val windowInfo = LocalWindowInfo.current
+    val density = LocalDensity.current
+    val sheetPeekHeight =
+        remember(windowInfo, density) {
+            with(density) { (windowInfo.containerSize.height.toDp() * 0.75f) }
         }
+    BottomSheetScaffold(
+        modifier =
+            Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Vertical)),
+        containerColor = Color.Transparent,
+        scaffoldState = state,
+        sheetPeekHeight = sheetPeekHeight,
+        sheetContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        sheetContentColor = MaterialTheme.colorScheme.onSurface,
+        sheetDragHandle = {
+            BottomSheetDefaults.DragHandle(modifier = Modifier.testTag("DragHandle"))
+        },
+        sheetContent = {
+            CompositionLocalProvider(LocalBottomSheetState provides state.bottomSheetState) {
+                Box(modifier = Modifier.fillMaxWidth().testTag("PickerSheet")) { content() }
+            }
+        },
+    ) {
+        // Intentionally empty background
     }
 }
