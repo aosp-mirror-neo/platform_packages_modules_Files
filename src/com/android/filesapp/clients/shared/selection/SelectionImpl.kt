@@ -41,7 +41,7 @@ class SelectionImpl<T : Item> @Inject constructor() : Selection<T> {
 
     override fun toggle(item: T, mode: SelectionMode) {
         _state.update { current ->
-            if (mode == SelectionMode.Passive) {
+            if (mode == SelectionMode.Single) {
                 val nextCounts = mutableMapOf<Capability<*>, Int>()
                 for (capability in item.capabilities.all) {
                     nextCounts[capability] = 1
@@ -49,25 +49,27 @@ class SelectionImpl<T : Item> @Inject constructor() : Selection<T> {
                 return@update SelectionState(setOf(item), nextCounts, mode)
             }
 
-            // When transitioning to Active mode, reset the selection. Since passive items lack a
-            // checkbox indicating they are part of a multi-select set, keeping them during the
-            // transition is confusing as the user hasn't explicitly toggled them into the new
-            // Active group.
-            val isTransitioningFromPassive =
-                current.selectionMode == SelectionMode.Passive && mode == SelectionMode.Active
-            val isRemoving = !isTransitioningFromPassive && item in current.items
+            val isTransitioningToMulti =
+                current.selectionMode == SelectionMode.Single && mode == SelectionMode.Multi
+            val isRemoving = item in current.items
 
             val nextItems =
-                if (isRemoving) {
-                    current.items - item
-                } else if (isTransitioningFromPassive) {
+                if (isTransitioningToMulti) {
+                    // When transitioning to Multi mode, reset the selection. Since single selection
+                    // items lack a checkbox indicating they are part of a multi-select set, keeping
+                    // them during the transition is confusing as the user hasn't explicitly toggled
+                    // them into the new Multi group.
                     setOf(item)
+                } else if (isRemoving) {
+                    // Deselect the item if it is already selected.
+                    current.items - item
                 } else {
+                    // Select the item while preserving existing multi-selection items.
                     current.items + item
                 }
 
             val nextCounts =
-                if (isTransitioningFromPassive) {
+                if (isTransitioningToMulti) {
                     mutableMapOf<Capability<*>, Int>().apply {
                         for (capability in item.capabilities.all) {
                             put(capability, 1)

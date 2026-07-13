@@ -62,16 +62,16 @@ fun AdaptableFileList(state: ListState, layout: Layout, modifier: Modifier = Mod
             { item, intent ->
                 val currentSelection = selection.state.value
                 val isMultiSelectActive =
-                    currentSelection.selectionMode == SelectionMode.Active &&
+                    currentSelection.selectionMode == SelectionMode.Multi &&
                         currentSelection.items.isNotEmpty()
 
                 when (intent) {
                     RowIntent.RangeToggle -> {
-                        selection.toggle(item, SelectionMode.Active)
+                        selection.toggle(item, SelectionMode.Multi)
                     }
                     RowIntent.ToggleOrActivate -> {
                         if (isMultiSelectActive) {
-                            selection.toggle(item, SelectionMode.Active)
+                            selection.toggle(item, SelectionMode.Multi)
                         } else {
                             layout.onActivate(item)
                         }
@@ -80,7 +80,7 @@ fun AdaptableFileList(state: ListState, layout: Layout, modifier: Modifier = Mod
                         layout.onActivate(item)
                     }
                     RowIntent.SingleSelect -> {
-                        selection.toggle(item, SelectionMode.Passive)
+                        selection.toggle(item, SelectionMode.Single)
                     }
                 }
             }
@@ -120,9 +120,9 @@ fun AdaptableFileList(state: ListState, layout: Layout, modifier: Modifier = Mod
                                         .map { state ->
                                             if (state.items.any { it.id == item.id }) {
                                                 when (state.selectionMode) {
-                                                    SelectionMode.Active ->
+                                                    SelectionMode.Multi ->
                                                         RowSelectionState.CheckSelect
-                                                    SelectionMode.Passive ->
+                                                    SelectionMode.Single ->
                                                         RowSelectionState.Highlighted
                                                 }
                                             } else {
