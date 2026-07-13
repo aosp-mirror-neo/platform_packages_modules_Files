@@ -79,6 +79,7 @@ class PluginsModuleTest {
                         "preview_plugin",
                         "recents_plugin",
                         "roots_plugin",
+                        "search_plugin",
                         "selection_title_plugin",
                         "user_switch_plugin",
                     )
