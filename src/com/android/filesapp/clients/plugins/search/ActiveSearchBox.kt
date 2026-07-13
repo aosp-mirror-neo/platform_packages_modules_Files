@@ -26,16 +26,19 @@ import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
+import com.android.filesapp.clients.shared.ui.obtainViewModel
+import kotlinx.coroutines.flow.collectLatest
 
 /** The active, expanded search input field displayed in the TopAppBar when on Route.Search. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ActiveSearchBox() {
+fun ActiveSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
     val navigator = LocalNavigator.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
@@ -43,6 +46,12 @@ fun ActiveSearchBox() {
     // We maintain state here. We force it to be expanded visually.
     val textFieldState = rememberTextFieldState()
     val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
+
+    // Sync input changes to ViewModel
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }
+            .collectLatest { query -> viewModel.onQueryChange(query) }
+    }
 
     // Request focus on launch
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
