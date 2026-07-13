@@ -25,8 +25,10 @@ import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.services.local.SharedFlowMap
+import com.android.filesapp.services.local.capabilityBitField
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.ExifData
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
@@ -34,12 +36,14 @@ import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.ChildCreatable
+import com.android.filesapp.shared.capability.ExifMetadataRetrievable
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Openable
 import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
+import com.android.filesapp.shared.toExifData
 import java.io.FileNotFoundException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -224,6 +228,12 @@ class DocumentsAuthority(
             } else {
                 null
             }
+        val exifRetrievable =
+            if ((item.itemCapabilities and Capability.EXIF_METADATA_RETRIEVABLE.mask) != 0L) {
+                DocumentsExifMetadataRetrievable(id.toUri())
+            } else {
+                null
+            }
         return when (item.type) {
             is PackedItemType.Root -> {
                 Root(
@@ -275,6 +285,7 @@ class DocumentsAuthority(
                                 openable = openable,
                                 sourceAttributable = sourceIconHandler,
                                 uriResolvable = resolvable,
+                                exifMetadataRetrievable = exifRetrievable,
                             )
                             .overrideWith(overridden),
                     mimeType = MimeType.File(item.mimeType),
@@ -365,6 +376,19 @@ class DocumentsAuthority(
         }
     }
 
+    private inner class DocumentsExifMetadataRetrievable(private val uri: Uri) :
+        ExifMetadataRetrievable {
+        override suspend fun getExif(): Result<ExifData> {
+            return withContext(backgroundDispatcher) {
+                runCatching {
+                    DocumentsContract.getDocumentMetadata(userContext.contentResolver, uri)
+                        ?.getBundle(DocumentsContract.METADATA_EXIF)
+                        ?.toExifData() ?: throw FileNotFoundException("No EXIF metadata for $uri")
+                }
+            }
+        }
+    }
+
     /** A shared source icon handler for all items in this authority. */
     private val sourceIconHandler = SourceAttributable {
         runCatching { iconConstantStateDeferred.await() }
@@ -394,7 +418,11 @@ class DocumentsAuthority(
             mimeType = mimeType.value,
             totalBytes = null,
             availableBytes = null,
-            itemCapabilities = if (flags.dirSupportsCreate) Capability.CHILD_CREATABLE.mask else 0L,
+            itemCapabilities =
+                capabilityBitField(
+                    Capability.CHILD_CREATABLE to flags.dirSupportsCreate,
+                    Capability.EXIF_METADATA_RETRIEVABLE to flags.hasMetadata,
+                ),
         )
     }
 
