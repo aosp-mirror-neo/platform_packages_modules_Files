@@ -46,7 +46,7 @@ class SelectionTitlePlugin @Inject constructor() : Plugin {
                 content = {
                     PluginContent(
                         id = "selection_title",
-                        priority = Order.FIRST,
+                        priority = Order.SECOND,
                         content = { SelectionTitle() },
                     )
                 },
