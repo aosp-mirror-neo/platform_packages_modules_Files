@@ -18,6 +18,8 @@ package com.android.filesapp.services.local
 
 import android.os.UserHandle
 import android.util.Log
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.services.local.data.DataSource
@@ -128,20 +130,30 @@ constructor(
      * Executes a unified query against the backend.
      *
      * @param userHandle The [UserHandle] identifying the user.
-     * @param query The query parameters.
-     * @return A [PagedQueryResult] containing a factory for the requested data.
+     * @param query The query parameters. @@return A [PagedQueryResult] containing the requested
+     *   data.
      */
-    override suspend fun query(userHandle: UserHandle, query: Query): PagedQueryResult {
+    override suspend fun query(
+        userHandle: UserHandle,
+        query: Query,
+        pagingConfig: PagingConfig,
+    ): PagedQueryResult {
         // For now just return an empty page to avoid crashing anything.
         return PagedQueryResult(
-            pagingSourceFactory = {
-                object : PagingSource<Int, Item>() {
-                    override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
+            Pager(
+                    config = pagingConfig,
+                    pagingSourceFactory = {
+                        object : PagingSource<Int, Item>() {
+                            override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
 
-                    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Item> =
-                        LoadResult.Page(emptyList<Item>(), prevKey = null, nextKey = null)
-                }
-            }
+                            override suspend fun load(
+                                params: LoadParams<Int>
+                            ): LoadResult<Int, Item> =
+                                LoadResult.Page(emptyList(), prevKey = null, nextKey = null)
+                        }
+                    },
+                )
+                .flow
         )
     }
 

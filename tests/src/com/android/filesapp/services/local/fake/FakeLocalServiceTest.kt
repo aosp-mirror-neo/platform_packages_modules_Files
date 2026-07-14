@@ -17,8 +17,8 @@
 package com.android.filesapp.services.local.fake
 
 import android.os.UserHandle
-import androidx.paging.PagingSource.LoadParams
-import androidx.paging.PagingSource.LoadResult
+import androidx.paging.PagingConfig
+import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.SortDirection
@@ -71,9 +71,14 @@ class FakeLocalServiceTest {
         val queryable = photosRoot.capabilities.queryable
         assertThat(queryable).isNotNull()
 
-        val pagedResult =
-            queryable!!.children(this, SortState(Column.NAME, SortDirection.ASCENDING))
-        assertThat(pagedResult).isNotNull()
+        val result =
+            queryable!!.children(
+                this,
+                SortState(Column.NAME, SortDirection.ASCENDING),
+                PagingConfig(pageSize = 20),
+            )
+        val items = result.pagingData.asSnapshot()
+        assertThat(items).hasSize(10)
     }
 
     @Test
@@ -86,13 +91,20 @@ class FakeLocalServiceTest {
         val brokenRoot = roots.first { it.displayName == "Broken Root" }
         val queryable = brokenRoot.capabilities.queryable
 
-        val pagedResult =
-            queryable!!.children(this, SortState(Column.NAME, SortDirection.ASCENDING))
-        val pagingSource = pagedResult.pagingSourceFactory()
-        val pagedLoadResult = pagingSource.load(LoadParams.Refresh(null, 100, false))
+        val result =
+            queryable!!.children(
+                this,
+                SortState(Column.NAME, SortDirection.ASCENDING),
+                PagingConfig(pageSize = 20),
+            )
+        var exception: Throwable? = null
+        try {
+            result.pagingData.asSnapshot()
+        } catch (e: Throwable) {
+            exception = e
+        }
 
-        assertThat(pagedLoadResult).isInstanceOf(LoadResult.Error::class.java)
-        val error = pagedLoadResult as LoadResult.Error
-        assertThat(error.throwable.message).isEqualTo("Simulated Error")
+        assertThat(exception).isNotNull()
+        assertThat(exception!!.message).isEqualTo("Simulated Error")
     }
 }

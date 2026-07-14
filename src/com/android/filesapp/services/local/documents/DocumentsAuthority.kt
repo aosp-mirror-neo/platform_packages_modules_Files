@@ -21,6 +21,8 @@ import android.os.UserHandle
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import androidx.paging.InvalidatingPagingSourceFactory
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.services.local.SharedFlowMap
@@ -301,6 +303,7 @@ class DocumentsAuthority(
         override suspend fun children(
             observeScope: CoroutineScope,
             sortState: SortState,
+            pagingConfig: PagingConfig,
         ): PagedQueryResult {
             val query = DocumentsQuery.Children(authority.authorityName, parentDocumentId)
             var currentValue: LoadingResponse<out List<Document>> = LoadingResponse.Loading(null)
@@ -343,7 +346,9 @@ class DocumentsAuthority(
                         factory.invalidate()
                     }
             }
-            return PagedQueryResult(pagingSourceFactory = factory)
+            return PagedQueryResult(
+                Pager(config = pagingConfig, pagingSourceFactory = factory).flow
+            )
         }
     }
 }

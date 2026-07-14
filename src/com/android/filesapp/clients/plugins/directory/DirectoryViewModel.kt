@@ -19,7 +19,6 @@ package com.android.filesapp.clients.plugins.directory
 import android.os.UserHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
@@ -119,13 +118,9 @@ constructor(
                         coroutineScope {
                             val queryable = item.capabilities.queryable
                             if (queryable != null) {
-                                val queryResult = queryable.children(this, sortState)
-                                val pagingFlow =
-                                    Pager(PagingConfig(pageSize = 20)) {
-                                            queryResult.pagingSourceFactory()
-                                        }
-                                        .flow
-                                emitAll(pagingFlow)
+                                val pagingResult =
+                                    queryable.children(this, sortState, PagingConfig(pageSize = 20))
+                                emitAll(pagingResult.pagingData)
                             } else {
                                 emit(PagingData.empty())
                             }

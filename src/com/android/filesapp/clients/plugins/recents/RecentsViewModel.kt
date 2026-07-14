@@ -20,7 +20,6 @@ import android.os.UserHandle
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
@@ -52,8 +51,13 @@ constructor(private val localServiceConnector: LocalServiceConnector) : ViewMode
         localServiceConnector.service
             .filterNotNull()
             .flatMapLatest { service ->
-                val queryResult = service.query(UserHandle.of(UserHandle.myUserId()), Query.Recents)
-                Pager(PagingConfig(pageSize = 500)) { queryResult.pagingSourceFactory() }.flow
+                service
+                    .query(
+                        UserHandle.of(UserHandle.myUserId()),
+                        Query.Recents,
+                        PagingConfig(pageSize = 500),
+                    )
+                    .pagingData
             }
             .cachedIn(viewModelScope)
 

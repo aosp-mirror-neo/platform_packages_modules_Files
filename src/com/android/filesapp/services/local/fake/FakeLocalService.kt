@@ -19,6 +19,8 @@ package com.android.filesapp.services.local.fake
 import android.graphics.Color
 import android.os.UserHandle
 import androidx.core.graphics.drawable.toDrawable
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
@@ -82,21 +84,43 @@ class FakeLocalService(
         emit(LoadingResponse.Success(allRoots))
     }
 
-    override suspend fun query(userHandle: UserHandle, query: Query): PagedQueryResult {
+    override suspend fun query(
+        userHandle: UserHandle,
+        query: Query,
+        pagingConfig: PagingConfig,
+    ): PagedQueryResult {
         delay(simulatedLatencyMs)
         return when (query) {
             is Query.Search -> {
                 PagedQueryResult(
-                    pagingSourceFactory = {
-                        SizedPagingSource(userHandle, DataSourceName("search"), searchParent, 0)
-                    }
+                    Pager(
+                            config = pagingConfig,
+                            pagingSourceFactory = {
+                                SizedPagingSource(
+                                    userHandle,
+                                    DataSourceName("search"),
+                                    searchParent,
+                                    0,
+                                )
+                            },
+                        )
+                        .flow
                 )
             }
             is Query.Recents -> {
                 PagedQueryResult(
-                    pagingSourceFactory = {
-                        SizedPagingSource(userHandle, DataSourceName("recents"), recentsParent, 0)
-                    }
+                    Pager(
+                            config = pagingConfig,
+                            pagingSourceFactory = {
+                                SizedPagingSource(
+                                    userHandle,
+                                    DataSourceName("recents"),
+                                    recentsParent,
+                                    0,
+                                )
+                            },
+                        )
+                        .flow
                 )
             }
         }
@@ -161,6 +185,7 @@ class FakeLocalService(
                                                     override suspend fun children(
                                                         observeScope: CoroutineScope,
                                                         sortState: SortState,
+                                                        pagingConfig: PagingConfig,
                                                     ): PagedQueryResult {
                                                         return createFakeQueryable(
                                                                 userHandle,
@@ -168,7 +193,11 @@ class FakeLocalService(
                                                                 id.source,
                                                                 root,
                                                             )
-                                                            .children(observeScope, sortState)
+                                                            .children(
+                                                                observeScope,
+                                                                sortState,
+                                                                pagingConfig,
+                                                            )
                                                     }
                                                 }
                                         ),
@@ -202,6 +231,7 @@ class FakeLocalService(
                                                     override suspend fun children(
                                                         observeScope: CoroutineScope,
                                                         sortState: SortState,
+                                                        pagingConfig: PagingConfig,
                                                     ): PagedQueryResult {
                                                         return createFakeQueryable(
                                                                 userHandle,
@@ -209,7 +239,11 @@ class FakeLocalService(
                                                                 id.source,
                                                                 directory,
                                                             )
-                                                            .children(observeScope, sortState)
+                                                            .children(
+                                                                observeScope,
+                                                                sortState,
+                                                                pagingConfig,
+                                                            )
                                                     }
                                                 },
                                             sourceAttributable = fakeSourceIcon,
@@ -266,6 +300,7 @@ class FakeLocalService(
                                     override suspend fun children(
                                         observeScope: CoroutineScope,
                                         sortState: SortState,
+                                        pagingConfig: PagingConfig,
                                     ): PagedQueryResult {
                                         return createFakeQueryable(
                                                 userHandle,
@@ -273,7 +308,7 @@ class FakeLocalService(
                                                 sourceName,
                                                 root,
                                             )
-                                            .children(observeScope, sortState)
+                                            .children(observeScope, sortState, pagingConfig)
                                     }
                                 },
                             sourceAttributable = fakeSourceIcon,
@@ -293,9 +328,9 @@ class FakeLocalService(
             override suspend fun children(
                 observeScope: CoroutineScope,
                 sortState: SortState,
+                pagingConfig: PagingConfig,
             ): PagedQueryResult {
                 delay(simulatedLatencyMs)
-
                 val pagingSourceFactory: () -> PagingSource<Int, Item> = {
                     when (config) {
                         is EndlessDirectoryConfig ->
@@ -354,7 +389,9 @@ class FakeLocalService(
                     }
                 }
 
-                return PagedQueryResult(pagingSourceFactory = pagingSourceFactory)
+                return PagedQueryResult(
+                    Pager(config = pagingConfig, pagingSourceFactory = pagingSourceFactory).flow
+                )
             }
         }
 }
