@@ -33,6 +33,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -54,6 +56,9 @@ constructor(
     private val userMonitor: UserMonitor,
 ) : ViewModel() {
     private val _searchTerm = MutableStateFlow("")
+
+    private val _showFilters = MutableStateFlow(false)
+    val showFilters: StateFlow<Boolean> = _showFilters.asStateFlow()
 
     private val searchTermFlow: Flow<String> =
         _searchTerm.transformLatest { term ->
@@ -90,5 +95,9 @@ constructor(
 
     fun onQueryChange(query: String) {
         _searchTerm.value = query
+    }
+
+    fun toggleFilters() {
+        _showFilters.value = !_showFilters.value
     }
 }

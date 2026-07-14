@@ -18,16 +18,34 @@ package com.android.filesapp.clients.plugins.search
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.filesapp.clients.shared.theme.spacing
+import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /**
  * The main content screen for Route.Search. Displays filters and search results below the
  * TopAppBar.
  */
 @Composable
-fun SearchResults() {
+fun SearchResults(viewModel: SearchViewModel = obtainViewModel()) {
+    val showFilters by viewModel.showFilters.collectAsStateWithLifecycle()
+    val spacing = MaterialTheme.spacing
+
     Column(modifier = Modifier.fillMaxSize()) {
+        if (showFilters) {
+            SearchFilterChips(
+                onLocationClick = { /* TODO(b/530869796): Implement location dropdown. */ },
+                onTypeClick = { /* TODO(b/530869796): Implement type dropdown. */ },
+                onModifiedClick = { /* TODO(b/530869796): Implement modified dropdown. */ },
+                modifier = Modifier.padding(vertical = spacing.extraSmall4),
+            )
+        }
+
         // TODO(b/530869956): Show results
     }
 }

@@ -49,7 +49,7 @@ class SearchInputFieldTest {
                 onSearch = {},
                 onBackClick = { backClicked = true },
                 onClearClick = {},
-                onTuneClick = {},
+                onToggleClick = {},
             )
         }
 
@@ -71,7 +71,7 @@ class SearchInputFieldTest {
                 onSearch = {},
                 onBackClick = {},
                 onClearClick = { clearClicked = true },
-                onTuneClick = {},
+                onToggleClick = {},
             )
         }
 

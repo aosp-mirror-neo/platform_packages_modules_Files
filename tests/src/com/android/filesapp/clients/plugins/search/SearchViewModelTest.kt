@@ -62,10 +62,13 @@ class SearchViewModelTest {
     private val userMonitorState =
         MutableStateFlow(UserProfileState(mock { on { handle } doReturn fakeHandle }, emptyList()))
     private val testDispatcher = StandardTestDispatcher()
+    private val serviceFlow = MutableStateFlow<LocalService?>(localService)
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        whenever(localServiceConnector.service).thenReturn(serviceFlow)
+        whenever(userMonitor.state).thenReturn(userMonitorState)
     }
 
     @After
@@ -94,9 +97,6 @@ class SearchViewModelTest {
             val queryResult =
                 mock<PagedQueryResult> { on { pagingSourceFactory } doReturn { fakePagingSource } }
 
-            val serviceFlow = MutableStateFlow<LocalService?>(localService)
-            whenever(localServiceConnector.service).thenReturn(serviceFlow)
-            whenever(userMonitor.state).thenReturn(userMonitorState)
             whenever(localService.query(anyOrNull(), anyOrNull())).thenReturn(queryResult)
             val viewModel = SearchViewModel(localServiceConnector, userMonitor)
 
@@ -122,4 +122,16 @@ class SearchViewModelTest {
             verify(localService, times(1)).query(eq(fakeHandle), eq(Query.Search("abc")))
             assertEquals(listOf(fakeItem), items)
         }
+
+    @Test
+    fun toggleFilters_updatesShowFilters() {
+        val viewModel = SearchViewModel(localServiceConnector, userMonitor)
+        assertEquals(false, viewModel.showFilters.value)
+
+        viewModel.toggleFilters()
+        assertEquals(true, viewModel.showFilters.value)
+
+        viewModel.toggleFilters()
+        assertEquals(false, viewModel.showFilters.value)
+    }
 }
