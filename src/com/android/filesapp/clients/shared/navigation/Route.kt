@@ -130,6 +130,9 @@ sealed interface Route {
 
         @Serializable data class ProfileUnavailable(val userId: Int) : DialogRoute
 
+        /** A [DialogRoute] that renders the file preview dialog on desktop. */
+        @Serializable data object PreviewDialog : DialogRoute
+
         /**
          * A [DialogRoute] used for testing navigation logic. Defined here to satisfy the sealed
          * interface constraint whilst keeping the navigation graph isolated.

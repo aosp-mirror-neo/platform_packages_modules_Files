@@ -21,10 +21,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +38,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.FloatingActionBar
@@ -49,19 +56,37 @@ import com.android.filesapp.clients.shared.theme.spacing
  * animations. It fetches primary and secondary actions from the [LocalSlotRenderer] and renders
  * them within a [FloatingActionBar].
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoxScope.FloatingSelectionBar(modifier: Modifier = Modifier) {
     val selection = LocalSelection.current
     val selectionState by selection.state.collectAsStateWithLifecycle()
     val slotRenderer = LocalSlotRenderer.current
+    val sheetState = LocalBottomSheetState.current
 
     val showSelectionBar = selectionState.items.isNotEmpty()
+
+    val bottomCutoutPadding = WindowInsets.displayCutout.asPaddingValues().calculateBottomPadding()
+    val totalBottomPadding =
+        max(
+            MaterialTheme.spacing.medium5 - bottomCutoutPadding,
+            MaterialTheme.spacing.extraSmall6,
+        ) + bottomCutoutPadding
 
     AnimatedVisibility(
         modifier =
             modifier
+                .offset {
+                    sheetState?.let {
+                        try {
+                            IntOffset(0, -it.requireOffset().toInt())
+                        } catch (e: IllegalStateException) {
+                            IntOffset.Zero
+                        }
+                    } ?: IntOffset.Zero
+                }
                 .align(Alignment.BottomCenter)
-                .padding(bottom = MaterialTheme.spacing.small1)
+                .padding(bottom = totalBottomPadding)
                 .padding(horizontal = MaterialTheme.spacing.small1)
                 .fillMaxWidth(),
         visible = showSelectionBar,

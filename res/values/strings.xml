@@ -99,4 +99,6 @@
 
   <string name="no_file_selected">No file selected</string>
   <string name="preview_button_label">Preview</string>
+  <string name="overflow_menu">More options</string>
+  <string name="back">Back</string>
 </resources>

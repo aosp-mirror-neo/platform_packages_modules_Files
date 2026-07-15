@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptablefilelist
+package com.android.filesapp.clients.shared.composables.fileview
 
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File

@@ -32,8 +32,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
+import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
@@ -75,10 +75,10 @@ class CompactRowTest {
 
     private fun createTestScope(
         item: Item = testItem,
-        selectionState: RowSelectionState = RowSelectionState.None,
+        selectionState: ItemSelectionState = ItemSelectionState.None,
         isFirst: Boolean = false,
         isLast: Boolean = false,
-        onIntentHandler: (RowIntent) -> Unit = {},
+        onIntentHandler: (ItemIntent) -> Unit = {},
     ): ListItemScope =
         object : ListItemScope {
             override val item: Item = item
@@ -148,7 +148,7 @@ class CompactRowTest {
 
     @Test
     fun touchTapOnThumbnail_triggersRangeToggle() {
-        var receivedIntent: RowIntent? = null
+        var receivedIntent: ItemIntent? = null
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalClock provides fixedClock) {
@@ -159,12 +159,12 @@ class CompactRowTest {
         // Thumbnail is identified by its test tag or its container
         composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
 
-        assertThat(receivedIntent).isEqualTo(RowIntent.RangeToggle)
+        assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
     }
 
     @Test
     fun touchTapOnRow_triggersToggleOrActivate() {
-        var receivedIntent: RowIntent? = null
+        var receivedIntent: ItemIntent? = null
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalClock provides fixedClock) {
@@ -174,12 +174,12 @@ class CompactRowTest {
 
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
 
-        assertThat(receivedIntent).isEqualTo(RowIntent.ToggleOrActivate)
+        assertThat(receivedIntent).isEqualTo(ItemIntent.ToggleOrActivate)
     }
 
     @Test
     fun touchLongPress_triggersRangeToggle() {
-        var receivedIntent: RowIntent? = null
+        var receivedIntent: ItemIntent? = null
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalClock provides fixedClock) {
@@ -189,12 +189,12 @@ class CompactRowTest {
 
         composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
 
-        assertThat(receivedIntent).isEqualTo(RowIntent.RangeToggle)
+        assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
     }
 
     @Test
     fun mouseClickOnThumbnail_triggersRangeToggle() {
-        var receivedIntent: RowIntent? = null
+        var receivedIntent: ItemIntent? = null
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalClock provides fixedClock) {
@@ -204,12 +204,12 @@ class CompactRowTest {
 
         composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
 
-        assertThat(receivedIntent).isEqualTo(RowIntent.RangeToggle)
+        assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
     }
 
     @Test
     fun mouseClickOnRow_triggersSingleSelect() {
-        var receivedIntent: RowIntent? = null
+        var receivedIntent: ItemIntent? = null
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalClock provides fixedClock) {
@@ -219,12 +219,12 @@ class CompactRowTest {
 
         composeTestRule.onNodeWithText("test_file.txt").performMouseInput { click() }
 
-        assertThat(receivedIntent).isEqualTo(RowIntent.SingleSelect)
+        assertThat(receivedIntent).isEqualTo(ItemIntent.SingleSelect)
     }
 
     @Test
     fun mouseDoubleClick_triggersActivate() {
-        var intents = mutableListOf<RowIntent>()
+        var intents = mutableListOf<ItemIntent>()
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalClock provides fixedClock) {
@@ -234,6 +234,6 @@ class CompactRowTest {
 
         composeTestRule.onNodeWithText("test_file.txt").performMouseInput { doubleClick() }
 
-        assertThat(intents).contains(RowIntent.Activate)
+        assertThat(intents).contains(ItemIntent.Activate)
     }
 }

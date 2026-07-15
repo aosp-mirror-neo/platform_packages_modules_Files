@@ -31,8 +31,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
+import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.File
@@ -74,10 +74,10 @@ class ColumnRowTest {
 
     private fun createTestScope(
         item: Item = testItem,
-        selectionState: RowSelectionState = RowSelectionState.None,
+        selectionState: ItemSelectionState = ItemSelectionState.None,
         isFirst: Boolean = false,
         isLast: Boolean = false,
-        onIntentHandler: (RowIntent) -> Unit = {},
+        onIntentHandler: (ItemIntent) -> Unit = {},
     ): ListItemScope =
         object : ListItemScope {
             override val item: Item = item
@@ -89,9 +89,9 @@ class ColumnRowTest {
 
     private fun withColumnRow(
         item: Item = testItem,
-        selectionState: RowSelectionState = RowSelectionState.None,
-        onIntent: (RowIntent) -> Unit = mock(),
-        block: ((RowIntent) -> Unit) -> Unit,
+        selectionState: ItemSelectionState = ItemSelectionState.None,
+        onIntent: (ItemIntent) -> Unit = mock(),
+        block: ((ItemIntent) -> Unit) -> Unit,
     ) {
         val scope =
             createTestScope(
@@ -139,7 +139,7 @@ class ColumnRowTest {
     fun interactionOnThumbnail_touch_triggersRangeToggle() {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
-            verify(onIntent).invoke(RowIntent.RangeToggle)
+            verify(onIntent).invoke(ItemIntent.RangeToggle)
         }
     }
 
@@ -147,7 +147,7 @@ class ColumnRowTest {
     fun interactionOnThumbnail_mouse_triggersRangeToggle() {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
-            verify(onIntent).invoke(RowIntent.RangeToggle)
+            verify(onIntent).invoke(ItemIntent.RangeToggle)
         }
     }
 
@@ -156,7 +156,7 @@ class ColumnRowTest {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { click() }
 
-            verify(onIntent).invoke(RowIntent.ToggleOrActivate)
+            verify(onIntent).invoke(ItemIntent.ToggleOrActivate)
         }
     }
 
@@ -165,7 +165,7 @@ class ColumnRowTest {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { longClick() }
 
-            verify(onIntent).invoke(RowIntent.RangeToggle)
+            verify(onIntent).invoke(ItemIntent.RangeToggle)
         }
     }
 
@@ -174,7 +174,7 @@ class ColumnRowTest {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMouseInput { click() }
 
-            verify(onIntent).invoke(RowIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.SingleSelect)
         }
     }
 
@@ -183,7 +183,7 @@ class ColumnRowTest {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMouseInput { doubleClick() }
 
-            verify(onIntent).invoke(RowIntent.Activate)
+            verify(onIntent).invoke(ItemIntent.Activate)
         }
     }
 

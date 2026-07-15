@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction
+package com.android.filesapp.clients.shared.composables.fileview.interaction
 
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.Modifier
@@ -33,13 +33,13 @@ import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
 
 /**
- * Shared modifier for row interactions, including focus management, keyboard navigation, and
+ * Shared modifier for item interactions, including focus management, keyboard navigation, and
  * pointer gestures.
  */
-fun Modifier.rowInteraction(
+fun Modifier.itemInteraction(
     inputModeManager: InputModeManager,
     focusRequester: FocusRequester,
-    onIntent: (RowIntent) -> Unit,
+    onIntent: (ItemIntent) -> Unit,
 ): Modifier {
     return this.onFocusChanged {
             // Only trigger selection updates if focus was acquired via keyboard navigation.
@@ -47,14 +47,14 @@ fun Modifier.rowInteraction(
             // checking for Keyboard ensures programmatic focus shifts from touch or mouse
             // don't unintentionally update the highlight.
             if (it.isFocused && inputModeManager.inputMode == InputMode.Keyboard) {
-                onIntent(RowIntent.SingleSelect)
+                onIntent(ItemIntent.SingleSelect)
             }
         }
         .focusRequester(focusRequester)
         .focusable()
         .onKeyEvent {
             if (it.key == Key.Enter && it.type == KeyEventType.KeyDown) {
-                onIntent(RowIntent.Activate)
+                onIntent(ItemIntent.Activate)
                 true
             } else {
                 // Return false to allow the event to propagate up to parent components.
@@ -66,8 +66,8 @@ fun Modifier.rowInteraction(
                 TouchInputHandler(
                     // Touch interactions handle toggle/activation directly without requesting focus
                     // to avoid showing focus rings and unnecessary focus state transitions.
-                    onTap = { onIntent(RowIntent.ToggleOrActivate) },
-                    onLongPress = { onIntent(RowIntent.RangeToggle) },
+                    onTap = { onIntent(ItemIntent.ToggleOrActivate) },
+                    onLongPress = { onIntent(ItemIntent.RangeToggle) },
                 ),
             mouse =
                 MouseInputHandler(
@@ -75,11 +75,11 @@ fun Modifier.rowInteraction(
                         // Mouse clicks explicitly request focus to support standard desktop
                         // selection behavior and enable subsequent keyboard interaction.
                         focusRequester.requestFocus()
-                        onIntent(RowIntent.SingleSelect)
+                        onIntent(ItemIntent.SingleSelect)
                     },
                     onDoubleClick = {
                         focusRequester.requestFocus()
-                        onIntent(RowIntent.Activate)
+                        onIntent(ItemIntent.Activate)
                     },
                 ),
         )

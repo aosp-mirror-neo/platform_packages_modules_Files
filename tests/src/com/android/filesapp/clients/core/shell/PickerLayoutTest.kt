@@ -31,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -51,24 +51,25 @@ class PickerLayoutTest {
     @get:Rule val composeTestRule = createComposeRule()
 
     @Test
-    fun mobile_heightIsConstrainedTo90PercentOfScreen() {
+    fun mobile_sheetPeekHeightIs75PercentOfScreenHeight() {
         withPickerLayout(isDesktop = false) { Box(modifier = Modifier.fillMaxSize()) }
 
-        // Wait for bottom sheet to fully settle
         composeTestRule.waitForIdle()
 
         val screenBounds = composeTestRule.onNodeWithTag("Screen").getUnclippedBoundsInRoot()
-        val availableHeight = screenBounds.bottom - screenBounds.top
+        val dragHandleBounds =
+            composeTestRule
+                .onNodeWithTag("DragHandle", useUnmergedTree = true)
+                .getUnclippedBoundsInRoot()
 
-        // The PickerSheet tag is applied directly to the sheet modifier
-        val sheetBounds = composeTestRule.onNodeWithTag("PickerSheet").getUnclippedBoundsInRoot()
-        val sheetHeight = sheetBounds.bottom - sheetBounds.top
+        val screenHeightPx =
+            with(composeTestRule.density) { (screenBounds.bottom - screenBounds.top).toPx() }
+        val dragHandleTopPx = with(composeTestRule.density) { dragHandleBounds.top.toPx() }
 
-        // Layout is strictly constrained to 90% of the available window height.
-        val expectedHeight = availableHeight * 0.9f
+        // The sheet (peeking from bottom) should start at 25% of the container height.
+        val expectedTopPx = screenHeightPx * 0.25f
 
-        // Allow a minimal 1dp tolerance for float-to-dp rendering variations
-        assertThat(sheetHeight.value).isWithin(1f).of(expectedHeight.value)
+        assertThat(dragHandleTopPx).isWithin(10f).of(expectedTopPx)
     }
 
     @Test
