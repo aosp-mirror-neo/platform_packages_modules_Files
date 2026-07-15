@@ -26,8 +26,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,16 +33,17 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.android.filesapp.R
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
+import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.ItemsState
+import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
+import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
+import com.android.filesapp.clients.shared.composables.fileview.rememberItemSelectionState
 import com.android.filesapp.clients.shared.selection.LocalSelection
-import com.android.filesapp.clients.shared.selection.SelectionMode
 import com.android.filesapp.shared.Item
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 /**
- * AdaptableFileList renders a list of items based on the provided [ListState]. It handles paging
+ * AdaptableFileList renders a list of items based on the provided [ItemsState]. It handles paging
  * and adapts to different row layouts depending on the active layout strategy.
  *
  * This component acts as a central coordinator for selection, interaction, and data fetching,
@@ -52,39 +51,12 @@ import kotlinx.coroutines.flow.map
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AdaptableFileList(state: ListState, layout: Layout, modifier: Modifier = Modifier) {
+fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Modifier) {
     val lazyListState = rememberLazyListState()
     val selection = LocalSelection.current
     val pagingItems = state.items.collectAsLazyPagingItems()
 
-    val handleIntent: (Item, RowIntent) -> Unit =
-        remember(selection, layout) {
-            { item, intent ->
-                val currentSelection = selection.state.value
-                val isMultiSelectActive =
-                    currentSelection.selectionMode == SelectionMode.Multi &&
-                        currentSelection.items.isNotEmpty()
-
-                when (intent) {
-                    RowIntent.RangeToggle -> {
-                        selection.toggle(item, SelectionMode.Multi)
-                    }
-                    RowIntent.ToggleOrActivate -> {
-                        if (isMultiSelectActive) {
-                            selection.toggle(item, SelectionMode.Multi)
-                        } else {
-                            layout.onActivate(item)
-                        }
-                    }
-                    RowIntent.Activate -> {
-                        layout.onActivate(item)
-                    }
-                    RowIntent.SingleSelect -> {
-                        selection.toggle(item, SelectionMode.Single)
-                    }
-                }
-            }
-        }
+    val handleIntent = rememberItemIntentHandler(selection, layout.onActivate)
 
     Column(modifier = modifier.fillMaxSize()) {
         when {
@@ -108,30 +80,7 @@ fun AdaptableFileList(state: ListState, layout: Layout, modifier: Modifier = Mod
                         index ->
                         val item = pagingItems[index] ?: return@items
 
-                        // Connect an item to the global selection state while preventing
-                        // unnecessary rerenders. Because unrelated selection updates trigger a
-                        // global state change, derive the specific highlight status for an item and
-                        // block unchanged emissions. This ensures Compose only redraws the row when
-                        // its actual status changes. Cache this pipeline to avoid rebuilding it
-                        // until the actual Item changes.
-                        val itemSelectionState =
-                            remember(item.id, selection) {
-                                    selection.state
-                                        .map { state ->
-                                            if (state.items.any { it.id == item.id }) {
-                                                when (state.selectionMode) {
-                                                    SelectionMode.Multi ->
-                                                        RowSelectionState.CheckSelect
-                                                    SelectionMode.Single ->
-                                                        RowSelectionState.Highlighted
-                                                }
-                                            } else {
-                                                RowSelectionState.None
-                                            }
-                                        }
-                                        .distinctUntilChanged()
-                                }
-                                .collectAsState(RowSelectionState.None)
+                        val itemSelectionState = rememberItemSelectionState(item.id, selection)
 
                         val scope =
                             ListItemScopeImpl(
@@ -153,8 +102,8 @@ fun AdaptableFileList(state: ListState, layout: Layout, modifier: Modifier = Mod
 /** Encapsulates list item dependencies for composables defined by the active layout. */
 private data class ListItemScopeImpl(
     override val item: Item,
-    override val selectionState: State<RowSelectionState>,
+    override val selectionState: State<ItemSelectionState>,
     override val isFirst: Boolean,
     override val isLast: Boolean,
-    override val onIntent: (RowIntent) -> Unit,
+    override val onIntent: (ItemIntent) -> Unit,
 ) : ListItemScope

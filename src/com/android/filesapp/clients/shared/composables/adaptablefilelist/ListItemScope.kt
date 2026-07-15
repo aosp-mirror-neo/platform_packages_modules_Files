@@ -18,7 +18,8 @@ package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
+import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.shared.Item
 
 /**
@@ -26,7 +27,7 @@ import com.android.filesapp.shared.Item
  * [AdaptableFileList].
  *
  * This scope abstracts away the complex selection and interaction logic, providing the item itself,
- * its current selection state, and a way to emit high-level [RowIntent] signals.
+ * its current selection state, and a way to emit high-level [ItemIntent] signals.
  */
 @Stable
 interface ListItemScope {
@@ -34,7 +35,7 @@ interface ListItemScope {
     val item: Item
 
     /** The current selection visual state for this item. */
-    val selectionState: State<RowSelectionState>
+    val selectionState: State<ItemSelectionState>
 
     /** True if this is the first item in the list. */
     val isFirst: Boolean
@@ -42,6 +43,6 @@ interface ListItemScope {
     /** True if this is the last item in the list. */
     val isLast: Boolean
 
-    /** Emits a [RowIntent] signal from this item. */
-    val onIntent: (RowIntent) -> Unit
+    /** Emits a [ItemIntent] signal from this item. */
+    val onIntent: (ItemIntent) -> Unit
 }

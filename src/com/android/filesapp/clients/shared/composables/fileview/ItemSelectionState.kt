@@ -14,16 +14,17 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.composables.adaptablefilelist
+package com.android.filesapp.clients.shared.composables.fileview
 
 /**
- * Defines the selection rendering state for a single row in the file list.
+ * Defines the selection rendering state for a single row in the file list or a single item in the
+ * file grid.
  *
  * This enum allows the UI to distinguish between different types of selection visuals (e.g. a
  * checkbox vs a background highlight) while remaining agnostic of the underlying multi-select logic
  * and selection modes.
  */
-enum class RowSelectionState {
+enum class ItemSelectionState {
     /**
      * The item is selected and should be rendered with a background highlight. This typically
      * corresponds to passive selection (e.g. mouse single click).

@@ -22,7 +22,8 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListIte
 import com.android.filesapp.shared.Item
 
 /**
- * Layout defines the visual structure and interaction behavior for the [AdaptableFileList].
+ * Layout defines the visual structure and interaction behavior for the
+ * [com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList].
  *
  * Implementations of this interface provide slots for rendering the list header and individual item
  * content, as well as handling item activation.

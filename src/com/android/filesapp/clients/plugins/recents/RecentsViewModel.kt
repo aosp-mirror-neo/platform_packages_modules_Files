@@ -24,7 +24,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListState
+import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.localservice.Query
@@ -35,12 +35,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 
-data class RecentsUiState(val listState: ListState)
+data class RecentsUiState(val itemsState: ItemsState)
 
 /**
  * RecentsViewModel manages the state for the Recents screen.
  *
- * It provides [uiState] which includes a [ListState] for rendering recently accessed items.
+ * It provides [uiState] which includes a [ItemsState] for rendering recently accessed items.
  */
 @HiltViewModel
 class RecentsViewModel
@@ -57,7 +57,7 @@ constructor(private val localServiceConnector: LocalServiceConnector) : ViewMode
             }
             .cachedIn(viewModelScope)
 
-    val uiState = RecentsUiState(ListState(pagingData))
+    val uiState = RecentsUiState(ItemsState(pagingData))
 
     fun onActivate(item: Item) {
         // TODO(b/466858418): Implement item activation.

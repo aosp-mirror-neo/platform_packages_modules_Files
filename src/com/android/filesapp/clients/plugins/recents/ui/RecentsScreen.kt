@@ -26,5 +26,5 @@ import com.android.filesapp.clients.shared.ui.obtainViewModel
 @Composable
 fun RecentsScreen(viewModel: RecentsViewModel = obtainViewModel()) {
     val layout = rememberResponsiveFileListLayout(onActivate = viewModel::onActivate)
-    AdaptableFileList(state = viewModel.uiState.listState, layout = layout)
+    AdaptableFileList(state = viewModel.uiState.itemsState, layout = layout)
 }

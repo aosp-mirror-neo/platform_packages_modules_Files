@@ -37,14 +37,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.RowSelectionState
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.displayMimeType
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.displaySizeBytes
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.formatDate
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.formatSize
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.formatType
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.RowIntent
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.interaction.rowInteraction
+import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.Thumbnail
+import com.android.filesapp.clients.shared.composables.fileview.displayMimeType
+import com.android.filesapp.clients.shared.composables.fileview.displaySizeBytes
+import com.android.filesapp.clients.shared.composables.fileview.formatDate
+import com.android.filesapp.clients.shared.composables.fileview.formatSize
+import com.android.filesapp.clients.shared.composables.fileview.formatType
+import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
+import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
@@ -76,9 +77,9 @@ fun ListItemScope.CompactRow() {
 
     val backgroundColor =
         when (selectionState.value) {
-            RowSelectionState.Highlighted,
-            RowSelectionState.CheckSelect -> MaterialTheme.colorScheme.secondaryContainer
-            RowSelectionState.None -> MaterialTheme.colorScheme.surfaceBright
+            ItemSelectionState.Highlighted,
+            ItemSelectionState.CheckSelect -> MaterialTheme.colorScheme.secondaryContainer
+            ItemSelectionState.None -> MaterialTheme.colorScheme.surfaceBright
         }
 
     // TODO(b/505228163): Lift these hardcoded sizes to the theme.
@@ -109,7 +110,7 @@ fun ListItemScope.CompactRow() {
                 .padding(horizontal = 8.dp, vertical = 1.dp)
                 .clip(cornerShape)
                 .background(backgroundColor)
-                .rowInteraction(inputModeManager, focusRequester, onIntent)
+                .itemInteraction(inputModeManager, focusRequester, onIntent)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Thumbnail(
@@ -117,12 +118,12 @@ fun ListItemScope.CompactRow() {
             selectionState = selectionState.value,
             modifier =
                 Modifier.pointerGestures(
-                    touch = TouchInputHandler(onTap = { onIntent(RowIntent.RangeToggle) }),
+                    touch = TouchInputHandler(onTap = { onIntent(ItemIntent.RangeToggle) }),
                     mouse =
                         MouseInputHandler(
                             onSingleClick = {
                                 focusRequester.requestFocus()
-                                onIntent(RowIntent.RangeToggle)
+                                onIntent(ItemIntent.RangeToggle)
                             }
                         ),
                 ),

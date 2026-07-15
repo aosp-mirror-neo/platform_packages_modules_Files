@@ -23,7 +23,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListState
+import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
@@ -58,7 +58,7 @@ data class DirectoryUiState(
     val sortState: SortState,
     val viewMode: ViewMode,
     val breadcrumbItems: List<Item>,
-    val listState: ListState,
+    val itemsState: ItemsState,
 )
 
 /**
@@ -150,7 +150,7 @@ constructor(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val listState = ListState(pagedItems)
+    private val itemsState = ItemsState(pagedItems)
 
     /** The UI StateFlow combines sort and view mode states with the dynamic breadcrumbs. */
     val uiState: StateFlow<DirectoryUiState> =
@@ -159,7 +159,7 @@ constructor(
                     sortState = sortState,
                     viewMode = viewMode,
                     breadcrumbItems = breadcrumbs,
-                    listState = listState,
+                    itemsState = itemsState,
                 )
             }
             .stateIn(
@@ -170,7 +170,7 @@ constructor(
                         sortState = _sortState.value,
                         viewMode = _viewMode.value,
                         breadcrumbItems = emptyList(),
-                        listState = listState,
+                        itemsState = itemsState,
                     ),
             )
 

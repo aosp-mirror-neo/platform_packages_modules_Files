@@ -20,7 +20,7 @@ import android.os.UserHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
-import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListState
+import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
@@ -64,8 +64,8 @@ constructor(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), LoadingResponse.Loading())
 
-    val listState =
-        ListState(
+    val itemsState =
+        ItemsState(
             items =
                 roots.map { response ->
                     if (response is LoadingResponse.Success) {

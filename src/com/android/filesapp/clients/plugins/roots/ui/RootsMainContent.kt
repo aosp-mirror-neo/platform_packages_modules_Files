@@ -34,5 +34,5 @@ fun RootsMainContent(modifier: Modifier = Modifier, viewModel: RootsViewModel = 
     val layout =
         rememberResponsiveFileListLayout(onActivate = { item -> viewModel.navigateToRoot(item) })
 
-    AdaptableFileList(state = viewModel.listState, layout = layout, modifier = modifier)
+    AdaptableFileList(state = viewModel.itemsState, layout = layout, modifier = modifier)
 }
