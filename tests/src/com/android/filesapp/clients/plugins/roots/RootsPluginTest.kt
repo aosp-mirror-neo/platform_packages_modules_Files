@@ -16,7 +16,12 @@
 
 package com.android.filesapp.clients.plugins.roots
 
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
@@ -27,6 +32,8 @@ import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.PluginSpec
 import com.android.filesapp.clients.shared.plugin.SingleSlot
+import com.android.filesapp.clients.shared.ui.AdaptiveProperties
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.tests.HiltTestActivity
 import com.google.common.truth.Truth.assertThat
 import dagger.Lazy
@@ -56,6 +63,7 @@ class RootsPluginTest {
         hiltRule.inject()
     }
 
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     @Test
     fun testRootsPlugin_providesBrowseTabAndContent() {
         val rootsPlugin = RootsPlugin()
@@ -68,12 +76,21 @@ class RootsPluginTest {
         // Verify Tab Content can be generated
         var tabItems: List<PluginContent> = emptyList()
         composeTestRule.setContent {
-            tabItems =
-                pluginManager.generateContentForSlot(
-                    MultiSlot.TabGroupItems,
-                    maxItems = Int.MAX_VALUE,
-                    primaryRoute = Route.Home,
-                )
+            CompositionLocalProvider(
+                LocalAdaptiveProperties provides
+                    AdaptiveProperties(
+                        windowSizeClass =
+                            WindowSizeClass.calculateFromSize(DpSize(1200.dp, 800.dp)),
+                        isDesktop = true,
+                    )
+            ) {
+                tabItems =
+                    pluginManager.generateContentForSlot(
+                        MultiSlot.TabGroupItems,
+                        maxItems = Int.MAX_VALUE,
+                        primaryRoute = Route.Home,
+                    )
+            }
         }
         composeTestRule.waitForIdle()
         assertThat(tabItems).hasSize(1)
