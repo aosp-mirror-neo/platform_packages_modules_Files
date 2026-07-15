@@ -34,6 +34,10 @@ class SearchPluginTest {
         val registrations = plugin.slotRegistrations
 
         assertThat(registrations)
-            .containsRequiredSlots(SlotRequirement(SingleSlot.PrimaryTopBarSlot, Route.Home::class))
+            .containsRequiredSlots(
+                SlotRequirement(SingleSlot.PrimaryTopBarSlot, Route.Home::class),
+                SlotRequirement(SingleSlot.PrimaryTopBarSlot, Route.Search::class),
+                SlotRequirement(SingleSlot.MainContent, Route.Search::class),
+            )
     }
 }

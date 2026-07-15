@@ -41,6 +41,30 @@ class SearchPlugin @Inject constructor() : Plugin {
                         content = { HomeSearchBox() },
                     )
                 },
-            )
+            ),
+            // The expanded active input field for the Search route
+            SlotRegistration(
+                type = SingleSlot.PrimaryTopBarSlot,
+                supportedRoutes = setOf(Route.Search::class),
+                content = {
+                    PluginContent(
+                        id = "search_box_active",
+                        priority = Order.FIRST,
+                        content = { ActiveSearchBox() },
+                    )
+                },
+            ),
+            // The search results main content area for the Search route
+            SlotRegistration(
+                type = SingleSlot.MainContent,
+                supportedRoutes = setOf(Route.Search::class),
+                content = {
+                    PluginContent(
+                        id = "search_screen",
+                        priority = Order.FIRST,
+                        content = { SearchResults() },
+                    )
+                },
+            ),
         )
 }
