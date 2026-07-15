@@ -94,6 +94,8 @@ sealed interface Route {
 
     @Serializable data object Recents : Route
 
+    @Serializable data object Search : Route
+
     @Serializable
     data class Directory(val source: DataSourceName, val internalId: String, val userId: Int) :
         Route {

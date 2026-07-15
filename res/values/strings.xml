@@ -101,4 +101,8 @@
   <string name="preview_button_label">Preview</string>
   <string name="overflow_menu">More options</string>
   <string name="back">Back</string>
+
+  <!-- Search Plugin strings -->
+  <string name="search_files_everywhere">Search files everywhere</string>
+  <string name="search_icon">Search</string>
 </resources>
