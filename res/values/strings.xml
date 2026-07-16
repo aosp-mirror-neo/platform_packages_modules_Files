@@ -104,5 +104,8 @@
 
   <!-- Search Plugin strings -->
   <string name="search_files_everywhere">Search files everywhere</string>
+  <string name="filter_results">Filter results</string>
+  <string name="clear_search_query">Clear search query</string>
+  <string name="search_back">Back</string>
   <string name="search_icon">Search</string>
 </resources>
