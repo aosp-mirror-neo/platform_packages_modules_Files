@@ -101,4 +101,11 @@
   <string name="preview_button_label">Preview</string>
   <string name="overflow_menu">More options</string>
   <string name="back">Back</string>
+
+  <!-- Search Plugin strings -->
+  <string name="search_files_everywhere">Search files everywhere</string>
+  <string name="filter_results">Filter results</string>
+  <string name="clear_search_query">Clear search query</string>
+  <string name="search_back">Back</string>
+  <string name="search_icon">Search</string>
 </resources>

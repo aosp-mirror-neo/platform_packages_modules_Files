@@ -32,6 +32,7 @@ android_test {
         "androidx.compose.ui_ui-test-junit4",
         "androidx.compose.ui_ui-test-manifest",
         "androidx.hilt_hilt-navigation-compose",
+        "androidx.paging_paging-testing",
         "androidx.test.core",
         "androidx.test.ext.junit",
         "androidx.test.rules",

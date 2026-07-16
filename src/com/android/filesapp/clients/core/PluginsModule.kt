@@ -22,6 +22,7 @@ import com.android.filesapp.clients.plugins.pickersaver.PickerSaverPlugin
 import com.android.filesapp.clients.plugins.preview.PreviewPlugin
 import com.android.filesapp.clients.plugins.recents.RecentsPlugin
 import com.android.filesapp.clients.plugins.roots.RootsPlugin
+import com.android.filesapp.clients.plugins.search.SearchPlugin
 import com.android.filesapp.clients.plugins.selectiontitle.SelectionTitlePlugin
 import com.android.filesapp.clients.plugins.userswitch.UserSwitchPlugin
 import com.android.filesapp.clients.shared.configuration.isManager
@@ -120,6 +121,17 @@ object PluginsModule {
     fun provideSelectionTitlePluginSpec(lazyPlugin: Lazy<SelectionTitlePlugin>): PluginSpec =
         PluginSpec(
             id = "selection_title_plugin",
+            isEnabled = { it.isManagerOrPicker },
+            lazyPlugin = lazyPlugin,
+        )
+
+    /** Provides the [PluginSpec] for the [SearchPlugin]. */
+    @Provides
+    @IntoSet
+    @PluginRegistry
+    fun provideSearchPluginSpec(lazyPlugin: Lazy<SearchPlugin>): PluginSpec =
+        PluginSpec(
+            id = "search_plugin",
             isEnabled = { it.isManagerOrPicker },
             lazyPlugin = lazyPlugin,
         )
