@@ -24,6 +24,7 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.VersionedMap
+import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Correspondence.from
@@ -196,6 +197,25 @@ class LocalServiceImplTest {
 
         override fun resolveItem(itemId: ItemId): FlowResult<Item> {
             TODO("Not implemented")
+        }
+
+        override fun children(parentItemId: ItemId): FlowResult<List<PackedItem>> {
+            TODO("b/535759198")
+        }
+
+        override fun search(
+            parentItemId: ItemId,
+            searchTerm: String,
+        ): FlowResult<List<PackedItem>> {
+            TODO("b/535759198")
+        }
+
+        override fun recents(rootItemId: ItemId): FlowResult<List<PackedItem>> {
+            TODO("b/535759198")
+        }
+
+        override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
+            TODO("b/535759198")
         }
     }
 

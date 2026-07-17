@@ -26,6 +26,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.services.local.DataSource
+import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
@@ -54,6 +55,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -189,6 +191,25 @@ class DocumentsAuthority(
                 return@flow
             }
         }
+    }
+
+    override fun children(parentItemId: ItemId): FlowResult<List<PackedItem>> {
+        // TODO(b/535759198)
+        return flowOf(LoadingResponse.Success(emptyList()))
+    }
+
+    override fun search(parentItemId: ItemId, searchTerm: String): FlowResult<List<PackedItem>> {
+        // TODO(b/535759198)
+        return flowOf(LoadingResponse.Success(emptyList()))
+    }
+
+    override fun recents(rootItemId: ItemId): FlowResult<List<PackedItem>> {
+        // TODO(b/535759198)
+        return flowOf(LoadingResponse.Success(emptyList()))
+    }
+
+    override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
+        TODO("b/535759198")
     }
 
     /**
