@@ -19,7 +19,6 @@ package com.android.filesapp.clients.plugins.preview
 import com.android.filesapp.clients.plugins.preview.ui.PreviewActionButton
 import com.android.filesapp.clients.plugins.preview.ui.PreviewScreen
 import com.android.filesapp.clients.plugins.preview.ui.PreviewTopBarActionButton
-import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.PreviewDialog
 import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 import com.android.filesapp.clients.shared.plugin.AdaptiveVisibility
 import com.android.filesapp.clients.shared.plugin.MultiSlot
@@ -55,18 +54,6 @@ class PreviewPlugin @Inject constructor(private val selection: Selection<Item>) 
                 content = {
                     PluginContent(
                         id = "preview_screen_content",
-                        priority = Order.FIRST,
-                        content = { PreviewScreen() },
-                    )
-                },
-            ),
-            // Register the Desktop Preview Dialog Content
-            SlotRegistration(
-                type = SingleSlot.DialogContent,
-                supportedRoutes = setOf(PreviewDialog::class),
-                content = {
-                    PluginContent(
-                        id = "preview_dialog_content",
                         priority = Order.FIRST,
                         content = { PreviewScreen() },
                     )

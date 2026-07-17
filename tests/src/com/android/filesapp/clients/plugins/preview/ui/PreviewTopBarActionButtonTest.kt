@@ -25,7 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
-import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.PreviewDialog
+import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +42,7 @@ class PreviewTopBarActionButtonTest {
     private val navigator = mock<Navigator>()
 
     @Test
-    fun previewTopBarActionButton_clicksNavigateToPreviewDialog() {
+    fun previewTopBarActionButton_clicksNavigateToPreview() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val buttonDescription = context.getString(R.string.preview_button_label)
 
@@ -54,6 +54,6 @@ class PreviewTopBarActionButtonTest {
 
         composeTestRule.onNodeWithContentDescription(buttonDescription).performClick()
 
-        verify(navigator).navigate(eq(PreviewDialog), any())
+        verify(navigator).navigate(eq(Preview), any())
     }
 }
