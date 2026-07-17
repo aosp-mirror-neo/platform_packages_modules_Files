@@ -22,8 +22,6 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
-import com.android.filesapp.services.local.data.DataSource
-import com.android.filesapp.services.local.data.DataSourceProvider
 import com.android.filesapp.services.local.operations.FileOperationManager
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Deletable
@@ -55,7 +53,8 @@ import kotlinx.coroutines.launch
  * Concrete implementation of the [LocalService].
  *
  * This implementation acts as the central coordinator for the backend, delegating data retrieval to
- * specialized data sources (like [FileSystemDataSource]).
+ * specialized data sources (like
+ * [com.android.filesapp.services.local.filesystem.FileSystemDataSource]).
  *
  * It is scoped to the [LocalBoundService] to ensure that all internal state and observers are
  * correctly torn down when the service is destroyed.

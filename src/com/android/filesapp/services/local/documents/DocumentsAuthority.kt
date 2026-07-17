@@ -25,8 +25,8 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.SharedFlowMap
-import com.android.filesapp.services.local.data.DataSource
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File

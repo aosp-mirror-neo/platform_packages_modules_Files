@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.local.data
+package com.android.filesapp.services.local.filesystem
 
 import android.content.Context
 import android.graphics.drawable.Drawable

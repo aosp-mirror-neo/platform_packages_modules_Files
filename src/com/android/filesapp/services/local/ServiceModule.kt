@@ -16,8 +16,6 @@
 
 package com.android.filesapp.services.local
 
-import com.android.filesapp.services.local.data.DataSourceProvider
-import com.android.filesapp.services.local.data.DefaultDataSourceProvider
 import dagger.Binds
 import dagger.Module
 import dagger.Provides

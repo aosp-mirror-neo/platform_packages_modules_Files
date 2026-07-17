@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.local.data
+package com.android.filesapp.services.local
 
 import android.os.UserHandle
 import com.android.filesapp.shared.DataSourceName

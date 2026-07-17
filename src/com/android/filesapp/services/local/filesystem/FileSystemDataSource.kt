@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.local.data
+package com.android.filesapp.services.local.filesystem
 
 import android.content.Context
 import android.graphics.drawable.Drawable
@@ -30,6 +30,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.R
+import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName

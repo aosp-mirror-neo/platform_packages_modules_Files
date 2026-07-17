@@ -18,8 +18,6 @@ package com.android.filesapp.services.local
 
 import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.services.local.data.DataSource
-import com.android.filesapp.services.local.data.DataSourceProvider
 import com.android.filesapp.services.local.operations.FileOperationManager
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
