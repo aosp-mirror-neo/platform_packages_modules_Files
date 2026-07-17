@@ -21,8 +21,11 @@ import java.util.Locale
 
 /** A strong type representing a MIME type. */
 sealed class MimeType {
+    abstract val value: String?
+
     object Dir : MimeType() {
-        val value: String = DocumentsContract.Document.MIME_TYPE_DIR
+        override val value: String
+            get() = DocumentsContract.Document.MIME_TYPE_DIR
 
         override fun toString() = "MIME($value)"
 
@@ -33,11 +36,14 @@ sealed class MimeType {
         data class Type(val major: String, val minor: String) : File() {
             override fun toString() = "MIME($value)"
 
-            val value: String
+            override val value: String
                 get() = "$major/$minor"
         }
 
         object Unknown : File() {
+            override val value: String?
+                get() = null
+
             override fun toString() = "MIME(unknown)"
 
             override fun hashCode(): Int = 0
@@ -54,25 +60,20 @@ sealed class MimeType {
     }
 
     companion object {
-        operator fun invoke(value: String?): MimeType {
-            if (value == DocumentsContract.Document.MIME_TYPE_DIR) return Dir
-            return File(value)
-        }
+        operator fun invoke(value: String?): MimeType = if (isDir(value)) Dir else File(value)
+
+        fun isDir(value: String?): Boolean = value == Dir.value
     }
 }
 
 /** Returns true if this [MimeType] represents an image. */
-fun MimeType.isImage(): Boolean =
-    this is MimeType.File.Type && major == "image"
+fun MimeType.isImage(): Boolean = this is MimeType.File.Type && major == "image"
 
 /** Returns true if this [MimeType] represents a video. */
-fun MimeType.isVideo(): Boolean =
-    this is MimeType.File.Type && major == "video"
+fun MimeType.isVideo(): Boolean = this is MimeType.File.Type && major == "video"
 
 /** Returns true if this [MimeType] represents a PDF document. */
-fun MimeType.isPdf(): Boolean =
-    this is MimeType.File.Type && minor == "pdf"
+fun MimeType.isPdf(): Boolean = this is MimeType.File.Type && minor == "pdf"
 
 /** Returns true if this [MimeType] represents an audio file. */
-fun MimeType.isAudio(): Boolean =
-    this is MimeType.File.Type && major == "audio"
+fun MimeType.isAudio(): Boolean = this is MimeType.File.Type && major == "audio"
