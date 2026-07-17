@@ -18,6 +18,7 @@ package com.android.filesapp.shared
 
 import android.graphics.drawable.Drawable
 import android.os.ParcelFileDescriptor
+import androidx.paging.PagingConfig
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import kotlinx.coroutines.CoroutineScope
 
@@ -69,9 +70,14 @@ interface Queryable {
      * @param observeScope A [CoroutineScope] that is used to handle observing changes to this
      *   queryable.
      * @param sortState The requested sorting criteria for the children.
-     * @return A [PagedQueryResult] of the children of this [Queryable].
+     * @param pagingConfig The configuration for the pager.
+     * @return A [Flow] of [PagingData] of the children of this [Queryable].
      */
-    suspend fun children(observeScope: CoroutineScope, sortState: SortState): PagedQueryResult
+    suspend fun children(
+        observeScope: CoroutineScope,
+        sortState: SortState,
+        pagingConfig: PagingConfig,
+    ): PagedQueryResult
 }
 
 /** The logic for querying the parent of an item. */

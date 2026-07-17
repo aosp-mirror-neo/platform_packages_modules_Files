@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.local.data
+package com.android.filesapp.services.local.filesystem
 
 import android.content.Context
 import android.graphics.drawable.Drawable
@@ -25,9 +25,12 @@ import android.provider.Settings
 import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.paging.InvalidatingPagingSourceFactory
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.R
+import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
@@ -324,6 +327,7 @@ class FileSystemDataSource(
         override suspend fun children(
             observeScope: CoroutineScope,
             sortState: SortState,
+            pagingConfig: PagingConfig,
         ): PagedQueryResult {
             val path = dir.absolutePath
             val itemId = ItemId(sourceName, path, userHandle.identifier)
@@ -338,21 +342,20 @@ class FileSystemDataSource(
 
             // Start the backend observation job if it isn't already running
             if (activeJobs[path]?.isActive != true) {
-                activeJobs[path] =
-                    serviceScope.launch {
-                        observationManager.observeLocalFile(userHandle, path).collect {
-                            // Observer has notified of a change. (There's no data here it's just an
-                            // empty [Unit].) All the paging sources that are tied to this path
-                            // need to now be invalidated so that they refetch the current data.
-                            Log.d(
-                                TAG,
-                                "FileSystemDataSource: Change detected for $path, pushing invalidation.",
-                            )
-                            // Push invalidation to all active UI components looking at this
-                            // directory
-                            activeFactories[path]?.forEach { it.invalidate() }
-                        }
+                activeJobs[path] = serviceScope.launch {
+                    observationManager.observeLocalFile(userHandle, path).collect {
+                        // Observer has notified of a change. (There's no data here it's just an
+                        // empty [Unit].) All the paging sources that are tied to this path
+                        // need to now be invalidated so that they refetch the current data.
+                        Log.d(
+                            TAG,
+                            "FileSystemDataSource: Change detected for $path, pushing invalidation.",
+                        )
+                        // Push invalidation to all active UI components looking at this
+                        // directory
+                        activeFactories[path]?.forEach { it.invalidate() }
                     }
+                }
             }
 
             // Attach the lifecycle observer to the UI's scope, to ensure that the underlying
@@ -374,7 +377,9 @@ class FileSystemDataSource(
                 }
             }
 
-            return PagedQueryResult(pagingSourceFactory = factory)
+            return PagedQueryResult(
+                Pager(config = pagingConfig, pagingSourceFactory = factory).flow
+            )
         }
     }
 

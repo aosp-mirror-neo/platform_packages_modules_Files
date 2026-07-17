@@ -17,8 +17,9 @@
 package com.android.filesapp.clients.plugins.search
 
 import android.os.UserHandle
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.testing.asPagingSourceFactory
 import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
@@ -44,6 +45,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -80,24 +82,17 @@ class SearchViewModelTest {
     fun debounce_onlyLastQueryEmitted() =
         runTest(testDispatcher) {
             val fakeItem = mock<Item>()
-
-            val fakePagingSource =
-                object : PagingSource<Int, Item>() {
-                    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Item> {
-                        return LoadResult.Page(
-                            data = listOf(fakeItem),
-                            prevKey = null,
-                            nextKey = null,
-                        )
-                    }
-
-                    override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
-                }
-
             val queryResult =
-                mock<PagedQueryResult> { on { pagingSourceFactory } doReturn { fakePagingSource } }
+                PagedQueryResult(
+                    Pager(
+                            config = PagingConfig(pageSize = 20),
+                            pagingSourceFactory = listOf(fakeItem).asPagingSourceFactory(),
+                        )
+                        .flow
+                )
 
-            whenever(localService.query(anyOrNull(), anyOrNull())).thenReturn(queryResult)
+            whenever(localService.query(anyOrNull(), anyOrNull(), anyOrNull()))
+                .thenReturn(queryResult)
             val viewModel = SearchViewModel(localServiceConnector, userMonitor)
 
             // Launch a concurrent coroutine to drive the inputs
@@ -119,7 +114,8 @@ class SearchViewModelTest {
 
             // Verify exactly one call reached the service with the final query, despite 3 queries
             // happening during the timeframe (e.g. "a", "ab", "abc").
-            verify(localService, times(1)).query(eq(fakeHandle), eq(Query.Search("abc")))
+            verify(localService, times(1))
+                .query(eq(fakeHandle), eq(Query.Search("abc")), argThat { pageSize == 20 })
             assertEquals(listOf(fakeItem), items)
         }
 

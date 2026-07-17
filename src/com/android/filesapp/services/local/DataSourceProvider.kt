@@ -14,16 +14,14 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.local.data
+package com.android.filesapp.services.local
 
 import android.content.Context
 import android.os.UserHandle
-import com.android.filesapp.services.local.ObservationManager
-import com.android.filesapp.services.local.ServiceCoroutineScope
-import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.services.local.documents.AuthoritySet
 import com.android.filesapp.services.local.documents.DocumentsAuthority
 import com.android.filesapp.services.local.documents.PackageMonitor
+import com.android.filesapp.services.local.filesystem.FileSystemDataSource
 import com.android.filesapp.shared.Background
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.VersionedMap

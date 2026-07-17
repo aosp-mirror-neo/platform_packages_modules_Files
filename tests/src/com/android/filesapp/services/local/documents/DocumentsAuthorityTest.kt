@@ -31,7 +31,9 @@ import android.os.UserHandle
 import android.provider.DocumentsContract
 import android.system.Os
 import android.system.OsConstants
+import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
+import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.DataSourceName
@@ -457,10 +459,9 @@ class DocumentsAuthorityTest {
                 root.capabilities.queryable!!.children(
                     backgroundScope,
                     SortState(Column.NAME, SortDirection.ASCENDING),
+                    PagingConfig(pageSize = 20),
                 )
-            val pagingSource = result.pagingSourceFactory()
-            val loadResult = pagingSource.loadRefresh().asPage()
-            val items = loadResult.data
+            val items = result.pagingData.asSnapshot()
 
             assertThat(items).hasSize(2)
             assertThat(items[0].displayName).isEqualTo("File 1")
@@ -471,10 +472,9 @@ class DocumentsAuthorityTest {
                 dir2.capabilities.queryable!!.children(
                     backgroundScope,
                     SortState(Column.NAME, SortDirection.ASCENDING),
+                    PagingConfig(pageSize = 20),
                 )
-            val dir2PagingSource = dir2Result.pagingSourceFactory()
-            val dir2LoadResult = dir2PagingSource.loadRefresh().asPage()
-            val dir2Items = dir2LoadResult.data
+            val dir2Items = dir2Result.pagingData.asSnapshot()
 
             assertThat(dir2Items).hasSize(1)
             assertThat(dir2Items[0].displayName).isEqualTo("File 3")
@@ -493,17 +493,17 @@ class DocumentsAuthorityTest {
 
             val queryable = dataSource.DocumentsQueryable(parentId)
             val result =
-                queryable.children(backgroundScope, SortState(Column.NAME, SortDirection.ASCENDING))
-            val pagingSource = result.pagingSourceFactory()
+                queryable.children(
+                    backgroundScope,
+                    SortState(Column.NAME, SortDirection.ASCENDING),
+                    PagingConfig(pageSize = 20),
+                )
 
-            val loadResult = pagingSource.loadRefresh().asPage()
-
-            val nextResult = pagingSource.loadAppend(loadResult.nextKey!!).asPage()
-
-            val items = loadResult.data + nextResult.data
+            val items = result.pagingData.asSnapshot { scrollTo(index = 9) }
 
             assertThat(items).hasSize(15)
-            assertThat(items[10].displayName).isEqualTo("File 11")
+            assertThat(items.map { it.displayName })
+                .containsExactlyElementsIn((1..15).map { "File $it" })
         }
 
     @Test
@@ -518,18 +518,23 @@ class DocumentsAuthorityTest {
 
             val queryable = dataSource.DocumentsQueryable(parentId)
             val result =
-                queryable.children(backgroundScope, SortState(Column.NAME, SortDirection.ASCENDING))
-            val pagingSource = result.pagingSourceFactory()
+                queryable.children(
+                    backgroundScope,
+                    SortState(Column.NAME, SortDirection.ASCENDING),
+                    PagingConfig(pageSize = 20),
+                )
 
-            var invalidated = false
-            pagingSource.registerInvalidatedCallback { invalidated = true }
+            val items =
+                result.pagingData.asSnapshot {
 
-            // Trigger change
-            fakeDocuments[childrenUri] =
-                listOf(FakeDocument("file1", "File 1"), FakeDocument("file2", "File 2"))
-            contentObservers[childrenUri]?.onChange(false)
-
-            assertThat(invalidated).isTrue()
+                    // Trigger change
+                    fakeDocuments[childrenUri] =
+                        listOf(FakeDocument("file1", "File 1"), FakeDocument("file2", "File 2"))
+                    contentObservers[childrenUri]?.onChange(false)
+                }
+            assertThat(items).hasSize(2)
+            assertThat(items[0].displayName).isEqualTo("File 1")
+            assertThat(items[1].displayName).isEqualTo("File 2")
         }
 
     @Test
@@ -544,16 +549,16 @@ class DocumentsAuthorityTest {
 
             val queryable = dataSource.DocumentsQueryable(parentId)
             val result =
-                queryable.children(backgroundScope, SortState(Column.NAME, SortDirection.ASCENDING))
-            val pagingSource = result.pagingSourceFactory()
+                queryable.children(
+                    backgroundScope,
+                    SortState(Column.NAME, SortDirection.ASCENDING),
+                    PagingConfig(pageSize = 20),
+                )
 
             var exception: Throwable? = null
             try {
-                val loadResult = pagingSource.loadRefresh()
-                if (loadResult is PagingSource.LoadResult.Error<*, *>) {
-                    exception = loadResult.throwable
-                }
-            } catch (e: Exception) {
+                result.pagingData.asSnapshot()
+            } catch (e: Throwable) {
                 exception = e
             }
 

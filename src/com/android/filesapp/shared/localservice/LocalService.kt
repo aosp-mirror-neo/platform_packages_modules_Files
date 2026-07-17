@@ -18,10 +18,12 @@ package com.android.filesapp.shared.localservice
 
 import android.net.Uri
 import android.os.UserHandle
+import androidx.paging.PagingConfig
 import com.android.filesapp.shared.Deletable
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Root
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Interface for the local bound service.
@@ -44,15 +46,20 @@ interface LocalService {
      * Executes a unified query against the backend data sources.
      *
      * This provides a single entry point for requesting specific collections of data, such as
-     * global search results, or recents, based on the provided [Query]. The returned
-     * [PagedQueryResult] allows the frontend to paginate large datasets and handles dynamic updates
+     * global search results, or recents, based on the provided [Query]. The returned [Flow] of
+     * [PagingData] allows the frontend to paginate large datasets and handles dynamic updates
      * efficiently using standard Paging 3 mechanisms.
      *
      * @param userHandle The [UserHandle] identifying the user.
      * @param query The [Query] describing the type and parameters of the requested data.
-     * @return A [PagedQueryResult] that produces [Item]s matching the specified query.
+     * @param pagingConfig The configuration for the pager.
+     * @return A [Flow] of [PagingData] that produces [Item]s matching the specified query.
      */
-    suspend fun query(userHandle: UserHandle, query: Query): PagedQueryResult
+    suspend fun query(
+        userHandle: UserHandle,
+        query: Query,
+        pagingConfig: PagingConfig,
+    ): PagedQueryResult
 
     /**
      * Resolves a [ResolveTarget] to an [Item].
