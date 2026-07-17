@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.shared.plugin
 
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import com.android.filesapp.clients.shared.navigation.Route
 import kotlin.reflect.KClass
@@ -34,6 +35,30 @@ import kotlinx.coroutines.flow.Flow
 data class PluginContent(val id: String, val priority: Order, val content: @Composable () -> Unit)
 
 /**
+ * Defines the adaptive visibility constraints for a slot. By default, plugins are visible across
+ * all form factors and width size classes. This class allows for conditional registration to limit
+ * visibility based on platform type and window width constraints.
+ */
+sealed class AdaptiveVisibility {
+    abstract val widthSizeClasses: Set<WindowWidthSizeClass>
+
+    data class MobileOnly(
+        override val widthSizeClasses: Set<WindowWidthSizeClass> =
+            WindowWidthSizeClass.AllSizeClasses
+    ) : AdaptiveVisibility()
+
+    data class DesktopOnly(
+        override val widthSizeClasses: Set<WindowWidthSizeClass> =
+            WindowWidthSizeClass.AllSizeClasses
+    ) : AdaptiveVisibility()
+
+    data class Always(
+        override val widthSizeClasses: Set<WindowWidthSizeClass> =
+            WindowWidthSizeClass.AllSizeClasses
+    ) : AdaptiveVisibility()
+}
+
+/**
  * Registration for a [SingleSlot].
  *
  * This binds a specific [SingleSlot] type to a lambda that produces [PluginContent]. An optional
@@ -43,6 +68,7 @@ data class PluginContent(val id: String, val priority: Order, val content: @Comp
 data class SlotRegistration(
     val type: SingleSlot,
     val supportedRoutes: Set<KClass<out Route>>? = null,
+    val visibility: AdaptiveVisibility = AdaptiveVisibility.Always(),
     val content: () -> PluginContent?,
 )
 
@@ -57,6 +83,7 @@ data class SlotRegistration(
 data class MultiSlotRegistration(
     val type: MultiSlot,
     val supportedRoutes: Set<KClass<out Route>>? = null,
+    val visibility: AdaptiveVisibility = AdaptiveVisibility.Always(),
     val produceContent: () -> Flow<List<PluginContent>>,
 )
 

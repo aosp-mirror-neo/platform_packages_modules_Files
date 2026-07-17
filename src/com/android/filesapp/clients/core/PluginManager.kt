@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.core
 
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.navigation.navParent
+import com.android.filesapp.clients.shared.plugin.AdaptiveVisibility
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.clients.shared.plugin.Plugin
@@ -33,6 +35,7 @@ import com.android.filesapp.clients.shared.plugin.PluginSpec
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
 import com.android.filesapp.clients.shared.plugin.SlotRenderer
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
 import kotlin.reflect.KClass
@@ -190,16 +193,29 @@ constructor(
 
     @Composable
     override fun contentForSlot(slot: SingleSlot, maxItems: Int, primaryRoute: Route?) {
+        val adaptiveProperties = LocalAdaptiveProperties.current
         val registrations = singleSlotRegistry[slot] ?: return
 
         // Use derivedStateOf to ensure we only notify Compose if the FINAL sorted list actually
         // changes. This prevents the slot from flickering during route changes if the visible
         // plugins remain the same.
         val visibleItems by
-            remember(registrations, primaryRoute, maxItems) {
+            remember(
+                registrations,
+                primaryRoute,
+                maxItems,
+                adaptiveProperties.isDesktop,
+                adaptiveProperties.windowSizeClass.widthSizeClass,
+            ) {
                 derivedStateOf {
                     registrations
-                        .filter { isRouteSupported(it.supportedRoutes, primaryRoute) }
+                        .filter {
+                            isVisibilityMet(
+                                it.visibility,
+                                adaptiveProperties.isDesktop,
+                                adaptiveProperties.windowSizeClass.widthSizeClass,
+                            ) && isRouteSupported(it.supportedRoutes, primaryRoute)
+                        }
                         .mapNotNull { it.content() }
                         .sortedWith(compareBy<PluginContent> { it.priority }.thenBy { it.id })
                         .take(maxItems)
@@ -219,9 +235,16 @@ constructor(
         maxItems: Int,
         primaryRoute: Route?,
     ): List<PluginContent> {
+        val adaptiveProperties = LocalAdaptiveProperties.current
         val registrations =
-            multiSlotRegistry[slot]?.filter { isRouteSupported(it.supportedRoutes, primaryRoute) }
-                ?: return emptyList()
+            multiSlotRegistry[slot]?.filter {
+                isRouteSupported(it.supportedRoutes, primaryRoute) &&
+                    isVisibilityMet(
+                        it.visibility,
+                        adaptiveProperties.isDesktop,
+                        adaptiveProperties.windowSizeClass.widthSizeClass,
+                    )
+            } ?: return emptyList()
 
         val combinedFlow =
             remember(slot, registrations) {
@@ -246,6 +269,27 @@ constructor(
                 }
             }
             .value
+    }
+
+    /**
+     * A slot can register for visibility requirements based on the form-factor and environment they
+     * are on. For example a search button might appear on an extended desktop view BUT not at all
+     * on the mobile view nor on the smaller desktop layouts. To avoid having plugins register for
+     * slots then return empty Composables, allow the registration to declare their visibility
+     * properties.
+     */
+    private fun isVisibilityMet(
+        visibility: AdaptiveVisibility,
+        isDesktop: Boolean,
+        widthSizeClass: WindowWidthSizeClass,
+    ): Boolean {
+        val isVisibleOnPlatform =
+            when (visibility) {
+                is AdaptiveVisibility.Always -> true
+                is AdaptiveVisibility.DesktopOnly -> isDesktop
+                is AdaptiveVisibility.MobileOnly -> !isDesktop
+            }
+        return isVisibleOnPlatform && visibility.widthSizeClasses.contains(widthSizeClass)
     }
 
     /**
