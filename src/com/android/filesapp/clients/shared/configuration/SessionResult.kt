@@ -16,6 +16,8 @@
 
 package com.android.filesapp.clients.shared.configuration
 
+import com.android.filesapp.shared.capability.UriResolvable
+
 /**
  * An interface that can be used to finish the current Activity.
  *
@@ -27,6 +29,13 @@ interface SessionResult {
     /** Signals that the session has been canceled. */
     fun cancel()
 
-    // TODO(b/507620846): Add `fun finishWithItems(items: List<Item>)` when URI resolution
-    // is implemented.
+    /**
+     * Resolves the provided capabilities to URIs, constructs an output Intent, and concludes the
+     * session returning the items back to the caller.
+     *
+     * @param resolvables The list of items capable of providing a URI.
+     * @param redacted Whether to signal the URI resolvers to provide a URI that returns redacted
+     *   content.
+     */
+    suspend fun finishWithUriResolvers(resolvables: List<UriResolvable>, redacted: Boolean)
 }
