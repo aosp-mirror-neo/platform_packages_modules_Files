@@ -16,14 +16,12 @@
 
 package com.android.filesapp.clients.plugins.roots.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.plugins.roots.RootsViewModel
 import com.android.filesapp.clients.shared.composables.SidebarItem
 import com.android.filesapp.clients.shared.navigation.Route
@@ -42,7 +40,7 @@ fun RootsList(viewModel: RootsViewModel = obtainViewModel()) {
 
     if (rootsResult is LoadingResponse.Success) {
         val roots = (rootsResult as LoadingResponse.Success).data
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column {
             for (item in roots) {
                 SidebarItem(
                     labelText = item.displayName,
