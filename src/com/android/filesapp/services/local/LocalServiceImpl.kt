@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -66,6 +67,7 @@ constructor(
     private val dataSourceProvider: DataSourceProvider,
     @param:ServiceCoroutineScope private val serviceScope: CoroutineScope,
     private val fileOperationManager: FileOperationManager,
+    private val pagedQueryManager: PagedQueryManager,
 ) : LocalService {
 
     companion object {
@@ -92,7 +94,14 @@ constructor(
                                         Log.e(TAG, "Error observing roots for $sourceName", e)
                                         emit(emptyList())
                                     }
-                                    .collect { roots -> rootUpdates.send(Pair(sourceName, roots)) }
+                                    .collect { roots ->
+                                        rootUpdates.send(
+                                            Pair(
+                                                sourceName,
+                                                roots.map { pagedQueryManager.wrapItem(it, source) },
+                                            )
+                                        )
+                                    }
                             }
                         }
                         for (sourceName in diff.removed) {
@@ -169,7 +178,11 @@ constructor(
                 return dataSourceProvider.observeDataSources(userHandle).flatMapLatest { dataSources
                     ->
                     val dataSourceName = target.itemId.source
-                    dataSources[dataSourceName]?.resolveItem(target.itemId)
+                    dataSources[dataSourceName]?.let { dataSource ->
+                        dataSource.resolveItem(target.itemId).map { response ->
+                            response.map { pagedQueryManager.wrapItem(it, dataSource) }
+                        }
+                    }
                         ?: flowOf(
                             LoadingResponse.Error(
                                 FileNotFoundException("not found: $dataSourceName")

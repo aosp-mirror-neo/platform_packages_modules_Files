@@ -82,7 +82,12 @@ class LocalServiceImplTest {
     fun testObserveRoots_changes() =
         runTest(testDispatcher) {
             val localService =
-                LocalServiceImpl(dataSourceProvider, backgroundScope, fileOperationManager)
+                LocalServiceImpl(
+                    dataSourceProvider,
+                    backgroundScope,
+                    fileOperationManager,
+                    PagedQueryManager(backgroundScope),
+                )
             val rootsChannel = localService.observeRoots(userHandle).produceIn(backgroundScope)
 
             fun receive(): LoadingResponse<List<Root>> {
