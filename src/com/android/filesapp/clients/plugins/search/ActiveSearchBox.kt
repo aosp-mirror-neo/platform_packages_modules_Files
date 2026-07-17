@@ -70,7 +70,7 @@ fun ActiveSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
                 navigator.navigateUp()
             },
             onClearClick = { textFieldState.clearText() },
-            onTuneClick = { /* TODO(b/530869796): Implement the filter chips. */ },
+            onToggleClick = viewModel::toggleFilters,
         )
     }
 }

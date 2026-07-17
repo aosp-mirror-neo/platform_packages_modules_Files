@@ -17,17 +17,25 @@
 package com.android.filesapp.clients.core
 
 import androidx.compose.material3.Text
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.navigation.Route.RouteCycleA
 import com.android.filesapp.clients.shared.navigation.Route.RouteCycleB
+import com.android.filesapp.clients.shared.plugin.AdaptiveVisibility
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.clients.shared.plugin.Order
@@ -36,6 +44,8 @@ import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.PluginSpec
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
+import com.android.filesapp.clients.shared.ui.AdaptiveProperties
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.tests.FilesAppTestModule
 import com.android.filesapp.tests.HiltTestActivity
@@ -73,6 +83,22 @@ class PluginManagerTest {
         hiltRule.inject()
     }
 
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+    private fun setPluginContentOnDesktopScreen(block: @Composable () -> Unit) {
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalAdaptiveProperties provides
+                    AdaptiveProperties(
+                        windowSizeClass =
+                            WindowSizeClass.calculateFromSize(DpSize(1200.dp, 800.dp)),
+                        isDesktop = true,
+                    )
+            ) {
+                block()
+            }
+        }
+    }
+
     @Test
     fun contentForSlot_showsCorrectContent() {
         val testPlugin =
@@ -95,7 +121,7 @@ class PluginManagerTest {
 
         val pluginManager = PluginManager(setOf(testPlugin.toSpec()), testSession)
 
-        composeTestRule.setContent {
+        setPluginContentOnDesktopScreen {
             pluginManager.contentForSlot(SingleSlot.PrimaryTopBarSlot, maxItems = Int.MAX_VALUE)
         }
 
@@ -142,7 +168,7 @@ class PluginManagerTest {
         val pluginManager =
             PluginManager(setOf(pluginFirst.toSpec(), pluginSecond.toSpec()), testSession)
 
-        composeTestRule.setContent {
+        setPluginContentOnDesktopScreen {
             pluginManager.contentForSlot(SingleSlot.PrimaryTopBarSlot, maxItems = 1)
         }
 
@@ -226,7 +252,7 @@ class PluginManagerTest {
 
         var primaryRoute: Route? by mutableStateOf(Route.Home)
 
-        composeTestRule.setContent {
+        setPluginContentOnDesktopScreen {
             pluginManager.contentForSlot(
                 SingleSlot.PrimaryTopBarSlot,
                 maxItems = 1,
@@ -280,7 +306,7 @@ class PluginManagerTest {
         var items: List<PluginContent> = emptyList()
 
         // On "home" route
-        composeTestRule.setContent {
+        setPluginContentOnDesktopScreen {
             items =
                 pluginManager.generateContentForSlot(
                     MultiSlot.SidebarItems,
@@ -326,7 +352,7 @@ class PluginManagerTest {
         val pluginManager = PluginManager(setOf(stablePlugin.toSpec()), testSession)
         var primaryRoute: Route? by mutableStateOf(Route.Home)
 
-        composeTestRule.setContent {
+        setPluginContentOnDesktopScreen {
             pluginManager.contentForSlot(SingleSlot.PrimaryTopBarSlot, 1, primaryRoute)
         }
 
@@ -633,7 +659,7 @@ class PluginManagerTest {
             PluginManager(setOf(pluginParent.toSpec(), pluginChild.toSpec()), testSession)
 
         // Navigate to "TestChild", which is a child of "TestParent"
-        composeTestRule.setContent {
+        setPluginContentOnDesktopScreen {
             pluginManager.contentForSlot(
                 SingleSlot.PrimaryTopBarSlot,
                 maxItems = 2,
@@ -739,5 +765,148 @@ class PluginManagerTest {
         // The cycle A -> B -> A should be detected. isRouteActive will return false for both
         // because they never reach a root.
         assertThat(pluginManager.routes).isEmpty()
+    }
+
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+    private fun getWindowSizeClassForWidth(widthSizeClass: WindowWidthSizeClass): WindowSizeClass {
+        return when (widthSizeClass) {
+            WindowWidthSizeClass.Compact -> {
+                WindowSizeClass.calculateFromSize(DpSize(300.dp, 800.dp))
+            }
+            WindowWidthSizeClass.Medium -> {
+                WindowSizeClass.calculateFromSize(DpSize(600.dp, 800.dp))
+            }
+            WindowWidthSizeClass.Expanded -> {
+                WindowSizeClass.calculateFromSize(DpSize(1200.dp, 800.dp))
+            }
+            else -> {
+                throw IllegalArgumentException("Unknown WindowWidthSizeClass supplied")
+            }
+        }
+    }
+
+    private fun runVisibilityTest(
+        pluginManager: PluginManager,
+        isDesktop: Boolean,
+        widthSizeClass: WindowWidthSizeClass,
+        expectedContent: Set<String>,
+        possibleContent: Set<String>,
+    ) {
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalAdaptiveProperties provides
+                    AdaptiveProperties(
+                        windowSizeClass = getWindowSizeClassForWidth(widthSizeClass),
+                        isDesktop = isDesktop,
+                    )
+            ) {
+                pluginManager.contentForSlot(SingleSlot.PrimaryTopBarSlot, maxItems = Int.MAX_VALUE)
+            }
+        }
+
+        possibleContent.forEach { contentText ->
+            if (expectedContent.contains(contentText)) {
+                composeTestRule.onNodeWithText(contentText).assertExists()
+            } else {
+                composeTestRule.onNodeWithText(contentText).assertDoesNotExist()
+            }
+        }
+    }
+
+    private fun createAdaptiveVisibilityPlugin(): Plugin {
+        return object : Plugin {
+            override val id = "test_plugin"
+            override val slotRegistrations =
+                listOf(
+                    SlotRegistration(
+                        type = SingleSlot.PrimaryTopBarSlot,
+                        visibility = AdaptiveVisibility.DesktopOnly(),
+                        content = {
+                            PluginContent(
+                                id = "desktop_only_content",
+                                priority = Order.FIRST,
+                                content = { Text("Desktop Only") },
+                            )
+                        },
+                    ),
+                    SlotRegistration(
+                        type = SingleSlot.PrimaryTopBarSlot,
+                        visibility = AdaptiveVisibility.MobileOnly(),
+                        content = {
+                            PluginContent(
+                                id = "mobile_only_content",
+                                priority = Order.FIRST,
+                                content = { Text("Mobile Only") },
+                            )
+                        },
+                    ),
+                    SlotRegistration(
+                        type = SingleSlot.PrimaryTopBarSlot,
+                        visibility =
+                            AdaptiveVisibility.Always(
+                                widthSizeClasses = setOf(WindowWidthSizeClass.Compact)
+                            ),
+                        content = {
+                            PluginContent(
+                                id = "compact_only_content",
+                                priority = Order.FIRST,
+                                content = { Text("Compact Only") },
+                            )
+                        },
+                    ),
+                )
+        }
+    }
+
+    @Test
+    fun contentForSlot_respectsAdaptiveVisibility_desktopExpanded() {
+        val pluginManager =
+            PluginManager(setOf(createAdaptiveVisibilityPlugin().toSpec()), testSession)
+        runVisibilityTest(
+            pluginManager = pluginManager,
+            isDesktop = true,
+            widthSizeClass = WindowWidthSizeClass.Expanded,
+            expectedContent = setOf("Desktop Only"),
+            possibleContent = setOf("Desktop Only", "Mobile Only", "Compact Only"),
+        )
+    }
+
+    @Test
+    fun contentForSlot_respectsAdaptiveVisibility_desktopCompact() {
+        val pluginManager =
+            PluginManager(setOf(createAdaptiveVisibilityPlugin().toSpec()), testSession)
+        runVisibilityTest(
+            pluginManager = pluginManager,
+            isDesktop = true,
+            widthSizeClass = WindowWidthSizeClass.Compact,
+            expectedContent = setOf("Desktop Only", "Compact Only"),
+            possibleContent = setOf("Desktop Only", "Mobile Only", "Compact Only"),
+        )
+    }
+
+    @Test
+    fun contentForSlot_respectsAdaptiveVisibility_mobileExpanded() {
+        val pluginManager =
+            PluginManager(setOf(createAdaptiveVisibilityPlugin().toSpec()), testSession)
+        runVisibilityTest(
+            pluginManager = pluginManager,
+            isDesktop = false,
+            widthSizeClass = WindowWidthSizeClass.Expanded,
+            expectedContent = setOf("Mobile Only"),
+            possibleContent = setOf("Desktop Only", "Mobile Only", "Compact Only"),
+        )
+    }
+
+    @Test
+    fun contentForSlot_respectsAdaptiveVisibility_mobileCompact() {
+        val pluginManager =
+            PluginManager(setOf(createAdaptiveVisibilityPlugin().toSpec()), testSession)
+        runVisibilityTest(
+            pluginManager = pluginManager,
+            isDesktop = false,
+            widthSizeClass = WindowWidthSizeClass.Compact,
+            expectedContent = setOf("Mobile Only", "Compact Only"),
+            possibleContent = setOf("Desktop Only", "Mobile Only", "Compact Only"),
+        )
     }
 }

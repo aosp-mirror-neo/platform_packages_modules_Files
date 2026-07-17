@@ -50,7 +50,7 @@ fun SearchInputField(
     onSearch: (String) -> Unit,
     onBackClick: () -> Unit,
     onClearClick: () -> Unit,
-    onTuneClick: () -> Unit,
+    onToggleClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val expanded = searchBarState.currentValue == SearchBarValue.Expanded
@@ -87,7 +87,7 @@ fun SearchInputField(
                             )
                         }
                     }
-                    IconButton(onClick = onTuneClick) {
+                    IconButton(onClick = onToggleClick) {
                         Icon(
                             Icons.Default.Tune,
                             contentDescription = stringResource(R.string.filter_results),

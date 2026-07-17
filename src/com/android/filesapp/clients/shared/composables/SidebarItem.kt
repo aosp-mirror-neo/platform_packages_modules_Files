@@ -17,7 +17,8 @@
 package com.android.filesapp.clients.shared.composables
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
@@ -28,9 +29,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Route
-import com.android.filesapp.clients.shared.theme.radii
+import com.android.filesapp.clients.shared.theme.sizes
 
 /**
  * Shared UI component for a sidebar item that handles navigation and selection state.
@@ -65,12 +67,19 @@ fun SidebarItem(labelText: String, icon: ImageVector, route: Route, modifier: Mo
 
     val isSelected = route.matchesSelectedRoute(primaryRoute)
 
+    val labelTextStyle =
+        if (isSelected) {
+            MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+        } else {
+            MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
+        }
+
     NavigationDrawerItem(
-        label = { Text(labelText) },
+        label = { Text(labelText, style = labelTextStyle) },
         selected = isSelected,
         icon = { Icon(icon, contentDescription = null) },
-        shape = RoundedCornerShape(MaterialTheme.radii.full),
+        shape = CircleShape,
         onClick = { navigator.navigate(route) },
-        modifier = modifier,
+        modifier = modifier.height(MaterialTheme.sizes.medium4),
     )
 }

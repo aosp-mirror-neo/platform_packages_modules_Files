@@ -16,9 +16,10 @@
 
 package com.android.filesapp.shared.localservice
 
-import androidx.paging.PagingSource
+import androidx.paging.PagingData
 import com.android.filesapp.shared.Item
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * A typealias representing a stream of [LoadingResponse]s.
@@ -37,22 +38,22 @@ sealed interface LoadingResponse<T> {
 
     /** Indicates that an error occurred during loading. May contain previous data. */
     data class Error<T>(val error: Throwable, val data: T? = null) : LoadingResponse<T>
+
+    fun <R> map(transform: (T) -> R): LoadingResponse<R> {
+        return when (this) {
+            is Loading -> Loading(data?.let { transform(it) })
+            is Success -> Success(transform(data))
+            is Error -> Error(error, data?.let { transform(it) })
+        }
+    }
 }
 
-/**
- * A static snapshot of a query result.
- *
- * This contains a factory for a [PagingSource] from the Paging 3 library.
- */
-data class PagedQueryResult(
-    /**
-     * A factory that creates a [PagingSource] for paginated data. The [PagingSource] is owned by
-     * the local bound service. When an [Item] is bound that is not visible, the Paging library will
-     * trigger the PagingSource to load() more [Item]s. The service retains the ability to
-     * invalidate the returned PagingSource.
-     */
-    val pagingSourceFactory: () -> PagingSource<Int, Item>
-)
+fun <T, R> FlowResult<T>.mapResponse(transform: (T) -> R): FlowResult<R> {
+    return this.map { it.map(transform) }
+}
+
+/** A snapshot of a query result. */
+data class PagedQueryResult(val pagingData: Flow<PagingData<Item>>)
 
 /** Represents a target that can be resolved to an [Item] by the [LocalService]. */
 sealed interface ResolveTarget {

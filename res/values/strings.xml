@@ -108,4 +108,7 @@
   <string name="clear_search_query">Clear search query</string>
   <string name="search_back">Back</string>
   <string name="search_icon">Search</string>
+  <string name="search_filter_location">Location</string>
+  <string name="search_filter_type">Type</string>
+  <string name="search_filter_modified">Last modified</string>
 </resources>

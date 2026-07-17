@@ -16,8 +16,9 @@
 
 package com.android.filesapp.clients.plugins.recents
 
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.testing.asPagingSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.shared.DataSourceName
@@ -68,7 +69,7 @@ class RecentsViewModelTest {
 
     @Test
     fun uiState_populatedWhenServiceReturnsResults() = runTest {
-        val item =
+        val item: Item =
             File(
                 id = ItemId(DataSourceName("source"), "id", 0),
                 displayName = "Test File",
@@ -78,22 +79,16 @@ class RecentsViewModelTest {
                 capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
             )
         val mockService = mock<LocalService>()
-        // TODO(b/466858418): Create a broadly available test helper to mock PagedQueryResult.
-        val mockQueryResult =
-            PagedQueryResult(
-                pagingSourceFactory = {
-                    object : PagingSource<Int, Item>() {
-                        override suspend fun load(
-                            params: LoadParams<Int>
-                        ): PagingSource.LoadResult<Int, Item> {
-                            return PagingSource.LoadResult.Page(listOf(item), null, null)
-                        }
-
-                        override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
-                    }
-                }
+        whenever(mockService.query(any(), eq(Query.Recents), any()))
+            .thenReturn(
+                PagedQueryResult(
+                    Pager(
+                            config = PagingConfig(pageSize = 20),
+                            pagingSourceFactory = listOf(item).asPagingSourceFactory(),
+                        )
+                        .flow
+                )
             )
-        whenever(mockService.query(any(), eq(Query.Recents))).thenReturn(mockQueryResult)
         val serviceFlow = MutableStateFlow(mockService)
         doReturn(serviceFlow).whenever(mockConnector).service
 

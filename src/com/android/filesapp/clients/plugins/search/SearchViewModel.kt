@@ -18,7 +18,6 @@ package com.android.filesapp.clients.plugins.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
@@ -33,6 +32,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -55,13 +56,15 @@ constructor(
 ) : ViewModel() {
     private val _searchTerm = MutableStateFlow("")
 
-    private val searchTermFlow: Flow<String> =
-        _searchTerm.transformLatest { term ->
-            if (term.isNotEmpty()) {
-                delay(300.milliseconds)
-            }
-            emit(term)
+    private val _showFilters = MutableStateFlow(false)
+    val showFilters: StateFlow<Boolean> = _showFilters.asStateFlow()
+
+    private val searchTermFlow: Flow<String> = _searchTerm.transformLatest { term ->
+        if (term.isNotEmpty()) {
+            delay(300.milliseconds)
         }
+        emit(term)
+    }
 
     val searchResults: Flow<PagingData<Item>> =
         combine(searchTermFlow, localServiceConnector.service, userMonitor.state) {
@@ -73,22 +76,24 @@ constructor(
                 if (query == null || service == null) {
                     null
                 } else {
-                    service.query(userState.activeProfile.handle, query)
+                    service.query(
+                        userState.activeProfile.handle,
+                        query,
+                        PagingConfig(pageSize = 20),
+                    )
                 }
             }
             // TODO(b/530870729): We should handle the situation where query is null or service is
             // not connected by appropriately showing some UI to indicate this.
             .filterNotNull()
-            .flatMapLatest { result ->
-                Pager(
-                        config = PagingConfig(pageSize = 20),
-                        pagingSourceFactory = result.pagingSourceFactory,
-                    )
-                    .flow
-            }
+            .flatMapLatest { it.pagingData }
             .cachedIn(viewModelScope)
 
     fun onQueryChange(query: String) {
         _searchTerm.value = query
+    }
+
+    fun toggleFilters() {
+        _showFilters.value = !_showFilters.value
     }
 }
