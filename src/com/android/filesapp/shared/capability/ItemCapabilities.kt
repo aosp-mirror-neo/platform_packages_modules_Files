@@ -35,6 +35,7 @@ data class ItemCapabilities(
     val parentQueryable: ParentQueryable? = null,
     val openable: Openable? = null,
     val sourceAttributable: SourceAttributable? = null,
+    val uriResolvable: UriResolvable? = null,
 ) {
     /** A list of all capabilities supported by this item, derived from the presence of handlers. */
     val all: List<Capability<*>> =
@@ -44,5 +45,6 @@ data class ItemCapabilities(
             parentQueryable?.let { Capability.PARENT_QUERYABLE },
             openable?.let { Capability.OPENABLE },
             sourceAttributable?.let { Capability.SOURCE_ATTRIBUTABLE },
+            uriResolvable?.let { Capability.URI_RESOLVABLE },
         )
 }

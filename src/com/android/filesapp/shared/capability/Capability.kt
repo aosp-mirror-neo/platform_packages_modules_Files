@@ -51,5 +51,8 @@ class Capability<T> private constructor(val extract: (ItemCapabilities) -> T?) {
 
         /** Requirement that an item must have a source icon. */
         val SOURCE_ATTRIBUTABLE = Capability { it.sourceAttributable }
+
+        /** Requirement that an item can be resolved to a URI. */
+        val URI_RESOLVABLE = Capability { it.uriResolvable }
     }
 }
