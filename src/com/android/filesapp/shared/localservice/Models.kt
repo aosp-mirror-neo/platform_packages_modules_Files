@@ -19,6 +19,7 @@ package com.android.filesapp.shared.localservice
 import androidx.paging.PagingData
 import com.android.filesapp.shared.Item
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * A typealias representing a stream of [LoadingResponse]s.
@@ -37,6 +38,18 @@ sealed interface LoadingResponse<T> {
 
     /** Indicates that an error occurred during loading. May contain previous data. */
     data class Error<T>(val error: Throwable, val data: T? = null) : LoadingResponse<T>
+
+    fun <R> map(transform: (T) -> R): LoadingResponse<R> {
+        return when (this) {
+            is Loading -> Loading(data?.let { transform(it) })
+            is Success -> Success(transform(data))
+            is Error -> Error(error, data?.let { transform(it) })
+        }
+    }
+}
+
+fun <T, R> FlowResult<T>.mapResponse(transform: (T) -> R): FlowResult<R> {
+    return this.map { it.map(transform) }
 }
 
 /** A snapshot of a query result. */
