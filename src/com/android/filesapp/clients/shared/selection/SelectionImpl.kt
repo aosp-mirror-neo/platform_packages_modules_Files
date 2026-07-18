@@ -16,9 +16,9 @@
 
 package com.android.filesapp.clients.shared.selection
 
-import com.android.filesapp.shared.Capability
-import com.android.filesapp.shared.CapabilityMatch
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.capability.Capability
+import com.android.filesapp.shared.capability.CapabilityMatch
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

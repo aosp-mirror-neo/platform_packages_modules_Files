@@ -30,9 +30,9 @@ import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
 import com.android.filesapp.clients.shared.selection.Selection
-import com.android.filesapp.shared.Capability
-import com.android.filesapp.shared.CapabilityMatch
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.capability.Capability
+import com.android.filesapp.shared.capability.CapabilityMatch
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map

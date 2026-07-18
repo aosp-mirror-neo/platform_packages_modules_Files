@@ -16,6 +16,8 @@
 
 package com.android.filesapp.shared
 
+import com.android.filesapp.shared.capability.ItemCapabilities
+
 /**
  * File is a concrete [Item] type.
  *

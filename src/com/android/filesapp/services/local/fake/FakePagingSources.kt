@@ -26,12 +26,12 @@ import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
-import com.android.filesapp.shared.ParentQueryable
-import com.android.filesapp.shared.Queryable
-import com.android.filesapp.shared.SourceAttributable
+import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.shared.capability.ParentQueryable
+import com.android.filesapp.shared.capability.Queryable
+import com.android.filesapp.shared.capability.SourceAttributable
 
 private val fakeSourceAttributable = SourceAttributable {
     Result.success(requireNotNull(Color.GRAY.toDrawable().constantState))
@@ -101,42 +101,41 @@ class StaticPagingSource(
         val itemsToTake = minOf(loadSize, children.size - startOffset)
         val pagedConfigs = children.subList(startOffset, startOffset + itemsToTake)
 
-        val items =
-            pagedConfigs.map { config ->
-                val itemId =
-                    ItemId(
-                        sourceName,
-                        "${parent.id.internalId}/${config.name}".trim('/'),
-                        userHandle.identifier,
+        val items = pagedConfigs.map { config ->
+            val itemId =
+                ItemId(
+                    sourceName,
+                    "${parent.id.internalId}/${config.name}".trim('/'),
+                    userHandle.identifier,
+                )
+            when (config) {
+                is FakeFileConfig ->
+                    File(
+                        id = itemId,
+                        displayName = config.name,
+                        lastModifiedMs = System.currentTimeMillis(),
+                        mimeType = config.mimeType,
+                        size = config.bytes,
+                        capabilities =
+                            ItemCapabilities(
+                                parentQueryable = { parent },
+                                sourceAttributable = fakeSourceAttributable,
+                            ),
                     )
-                when (config) {
-                    is FakeFileConfig ->
-                        File(
-                            id = itemId,
-                            displayName = config.name,
-                            lastModifiedMs = System.currentTimeMillis(),
-                            mimeType = config.mimeType,
-                            size = config.bytes,
-                            capabilities =
-                                ItemCapabilities(
-                                    parentQueryable = { parent },
-                                    sourceAttributable = fakeSourceAttributable,
-                                ),
-                        )
-                    else ->
-                        Directory(
-                            id = itemId,
-                            displayName = config.name,
-                            lastModifiedMs = System.currentTimeMillis(),
-                            capabilities =
-                                ItemCapabilities(
-                                    queryable = queryableFactory(config, itemId),
-                                    parentQueryable = { parent },
-                                    sourceAttributable = fakeSourceAttributable,
-                                ),
-                        )
-                }
+                else ->
+                    Directory(
+                        id = itemId,
+                        displayName = config.name,
+                        lastModifiedMs = System.currentTimeMillis(),
+                        capabilities =
+                            ItemCapabilities(
+                                queryable = queryableFactory(config, itemId),
+                                parentQueryable = { parent },
+                                sourceAttributable = fakeSourceAttributable,
+                            ),
+                    )
             }
+        }
 
         return LoadResult.Page(
             data = items,

@@ -22,12 +22,12 @@ import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
-import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
-import com.android.filesapp.shared.ParentQueryable
 import com.android.filesapp.shared.Root
-import com.android.filesapp.shared.SourceAttributable
+import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.shared.capability.ParentQueryable
+import com.android.filesapp.shared.capability.SourceAttributable
 
 private val fakeSourceAttributable = SourceAttributable {
     Result.success(requireNotNull(ColorDrawable(Color.GRAY).constantState))

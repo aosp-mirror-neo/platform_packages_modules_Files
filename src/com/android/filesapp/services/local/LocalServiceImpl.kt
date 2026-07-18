@@ -24,10 +24,10 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.services.local.operations.FileOperationManager
 import com.android.filesapp.shared.DataSourceName
-import com.android.filesapp.shared.Deletable
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.VersionedMap
+import com.android.filesapp.shared.capability.Deletable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.LocalService

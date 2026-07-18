@@ -16,6 +16,8 @@
 
 package com.android.filesapp.shared
 
+import com.android.filesapp.shared.capability.ItemCapabilities
+
 /** A type that allows for "grouping" types of [Item]s that contain other [Item]s. */
 sealed interface Container : Item
 

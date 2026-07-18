@@ -19,10 +19,10 @@ package com.android.filesapp.shared.localservice
 import android.net.Uri
 import android.os.UserHandle
 import androidx.paging.PagingConfig
-import com.android.filesapp.shared.Deletable
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.capability.Deletable
 import kotlinx.coroutines.flow.Flow
 
 /**

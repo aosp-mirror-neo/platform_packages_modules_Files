@@ -1,0 +1,55 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.filesapp.shared.capability
+
+/**
+ * Capabilities define what items in the application can do, like being deleted.
+ *
+ * There are 3 different components to defining and interacting with Item and Capability.
+ * - Providers (ItemCapability): Data backends provide a shared capability handler for each item.
+ * - Requests (Capability): Plugins ask if the selection supports a capability (e.g. the
+ *   DeletePlugin might check if all items in the selection are deletable).
+ * - Results (CapabilityMatch): If all items in the selection support the capability, the feature
+ *   gets type-safe results which enable the ability to execute handlers that perform the
+ *   capability.
+ */
+
+/**
+ * A key used to request a specific capability from a selection. Use these keys to ensure that an
+ * action only runs if every selected item supports it.
+ */
+class Capability<T> private constructor(val extract: (ItemCapabilities) -> T?) {
+    companion object {
+        /** Represents the absence of any capability. */
+        val NONE = Capability { null }
+
+        /** Requirement that all items in a selection must be deletable. */
+        val DELETABLE = Capability { it.deletable }
+
+        /** Requirement that an item must be queryable (i.e. have children). */
+        val QUERYABLE = Capability { it.queryable }
+
+        /** Requirement that an item must be queryable for its parent. */
+        val PARENT_QUERYABLE = Capability { it.parentQueryable }
+
+        /** Requirement that an item must be openable. */
+        val OPENABLE = Capability { it.openable }
+
+        /** Requirement that an item must have a source icon. */
+        val SOURCE_ATTRIBUTABLE = Capability { it.sourceAttributable }
+    }
+}
