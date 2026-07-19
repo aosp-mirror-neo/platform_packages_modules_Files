@@ -416,7 +416,7 @@ class DocumentsAuthorityTest {
                     .first()
 
             assertThat(response.error).isInstanceOf(IllegalArgumentException::class.java)
-            assertThat(response.error.message).contains("not a DocumentsProvider item")
+            assertThat(response.error.message).contains("source mismatch")
         }
 
     @Test

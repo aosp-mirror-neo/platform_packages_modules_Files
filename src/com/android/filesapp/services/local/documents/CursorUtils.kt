@@ -38,9 +38,10 @@ sealed interface DocumentsQuery {
     val authority: String
     val uri: Uri
 
-    data class Document(override val authority: String, val documentId: String) : DocumentsQuery {
+    data class Document(override val authority: String, val documentId: EntryId.Document) :
+        DocumentsQuery {
         override val uri: Uri
-            get() = DocumentsContract.buildDocumentUri(authority, documentId)
+            get() = DocumentsContract.buildDocumentUri(authority, documentId.value)
     }
 
     data class Children(override val authority: String, val parentDocumentId: String) :
@@ -108,8 +109,8 @@ fun loadRootsForAuthority(
         }
         DocumentsRoot(
             authority,
-            rootId = cursor.getString(index.rootId),
-            documentId = cursor.getString(index.documentId),
+            rootId = EntryId.Root(cursor.getString(index.rootId)),
+            documentId = EntryId.Document(cursor.getString(index.documentId)),
             displayName = cursor.getString(index.title),
             capacityBytes = index.capacityBytes?.let { cursor.getLongOrNull(it) },
             availableBytes = index.availableBytes?.let { cursor.getLongOrNull(it) },
@@ -165,7 +166,7 @@ fun loadDocuments(
         }
         Document(
             query.authority,
-            id = cursor.getString(index.id),
+            id = EntryId.Document(cursor.getString(index.id)),
             displayName = cursor.getString(index.displayName),
             size = index.size?.let { cursor.getLong(it) },
             lastModifiedMs = index.lastModifiedMs?.let { cursor.getLong(it) },

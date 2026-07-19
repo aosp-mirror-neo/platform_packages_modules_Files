@@ -18,6 +18,15 @@ package com.android.filesapp.services.local.documents
 import android.provider.DocumentsContract
 import com.android.filesapp.shared.MimeType
 
+/** Type-safe wrapper for a DocumentsProvider document ID or a root ID. */
+sealed interface EntryId {
+    /** @see [android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID] */
+    @JvmInline value class Document(val value: String) : EntryId
+
+    /** @see [android.provider.DocumentsContract.Root.COLUMN_ROOT_ID] */
+    @JvmInline value class Root(val value: String) : EntryId
+}
+
 /**
  * Represents a DocumentsProvider root.
  *
@@ -36,14 +45,14 @@ data class DocumentsRoot(
      *
      * @see [android.provider.DocumentsContract.Root.COLUMN_ROOT_ID]
      */
-    val rootId: String,
+    val rootId: EntryId.Root,
     /**
      * ID of the document that this root is represented by. Unique within the scope of the
      * authority. It is NOT the same as [rootId], and its values form a separate namespace.
      *
      * @see [android.provider.DocumentsContract.Root.COLUMN_DOCUMENT_ID]
      */
-    val documentId: String,
+    val documentId: EntryId.Document,
     /**
      * User-visible display name of the root.
      *
@@ -86,7 +95,7 @@ data class Document(
      *
      * @see [android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID]
      */
-    val id: String,
+    val id: EntryId.Document,
     /**
      * User-visible display name of the document.
      *
