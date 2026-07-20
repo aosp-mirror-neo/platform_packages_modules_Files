@@ -21,9 +21,9 @@ import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.Delete
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.selection.Selection
-import com.android.filesapp.shared.Capability
-import com.android.filesapp.shared.CapabilityMatch
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.capability.Capability
+import com.android.filesapp.shared.capability.CapabilityMatch
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first

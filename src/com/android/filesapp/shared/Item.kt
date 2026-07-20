@@ -17,6 +17,7 @@
 package com.android.filesapp.shared
 
 import android.os.Parcelable
+import com.android.filesapp.shared.capability.ItemCapabilities
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 

@@ -78,24 +78,24 @@ class RouteTest {
     }
 
     @Test
-    fun routeFromEntry_resolvesPreviewDialogRoute() {
-        val allRoutes = setOf(Route.Home::class, Route.DialogRoute.PreviewDialog::class)
+    fun routeFromEntry_resolvesPreviewOverlayRoute() {
+        val allRoutes = setOf(Route.Home::class, Route.OverlayRoute.Preview::class)
         lateinit var navController: NavHostController
         composeTestRule.setContent {
             navController = rememberNavController()
             NavHost(navController = navController, startDestination = Route.Home) {
                 composable<Route.Home> {}
-                composable<Route.DialogRoute.PreviewDialog> {}
+                composable<Route.OverlayRoute.Preview> {}
             }
         }
 
         composeTestRule.waitForIdle()
         assertThat(Route.from(navController.currentBackStackEntry, allRoutes)).isEqualTo(Route.Home)
 
-        composeTestRule.runOnUiThread { navController.navigate(Route.DialogRoute.PreviewDialog) }
+        composeTestRule.runOnUiThread { navController.navigate(Route.OverlayRoute.Preview) }
         composeTestRule.waitForIdle()
         assertThat(Route.from(navController.currentBackStackEntry, allRoutes))
-            .isEqualTo(Route.DialogRoute.PreviewDialog)
+            .isEqualTo(Route.OverlayRoute.Preview)
     }
 
     @Serializable data object UnknownRoute
@@ -145,11 +145,7 @@ class RouteTest {
     fun testMatchesSelectedRoute_otherRoutes_exactMatch() {
         assertThat(Route.Home.matchesSelectedRoute(Route.Home)).isTrue()
         assertThat(Route.Recents.matchesSelectedRoute(Route.Recents)).isTrue()
-        assertThat(
-                Route.DialogRoute.PreviewDialog.matchesSelectedRoute(
-                    Route.DialogRoute.PreviewDialog
-                )
-            )
+        assertThat(Route.OverlayRoute.Preview.matchesSelectedRoute(Route.OverlayRoute.Preview))
             .isTrue()
         assertThat(Route.Home.matchesSelectedRoute(Route.Recents)).isFalse()
     }

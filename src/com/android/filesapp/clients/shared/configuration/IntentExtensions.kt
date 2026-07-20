@@ -16,8 +16,11 @@
 
 package com.android.filesapp.clients.shared.configuration
 
+import android.content.ClipData
 import android.content.Intent
+import android.net.Uri
 import android.provider.DocumentsContract
+import android.util.Log
 
 /**
  * Aggregates all requested MIME types into a unique set for content filtering.
@@ -77,3 +80,53 @@ fun Intent.getPrompt(): String? = getString(DocumentsContract.EXTRA_PROMPT)
  * developers.
  */
 fun Intent.showsAdvanced(): Boolean = getBoolean(DocumentsContract.EXTRA_SHOW_ADVANCED)
+
+/**
+ * Mutates and configures this intent with the resulting picked URIs and corresponding intent
+ * permissions mimicking standard DocumentsUI behaviour.
+ */
+fun Intent.setSafResult(uris: List<Uri>, type: SessionType, mimeTypes: Set<String>?): Intent {
+    // Note: This is an unexpected scenario since the UI selection buttons are appropriately
+    // disabled to prevent returning empty lists. Throwing an error here prevents future callers
+    // from bypassing that selection disabling logic and ending up in this invalid state, which
+    // would violate the SAF API contract.
+    require(uris.isNotEmpty()) { "Cannot build SAF result with an empty list of URIs" }
+
+    if (uris.size == 1) {
+        this.data = uris.first()
+    } else {
+        val resolvedMimeTypes = mimeTypes?.toTypedArray() ?: arrayOf("*/*")
+        val clipData = ClipData(null, resolvedMimeTypes, ClipData.Item(uris.first()))
+        uris.drop(1).forEach { clipData.addItem(ClipData.Item(it)) }
+        this.clipData = clipData
+    }
+
+    // Grant appropriate permissions mimicking DocumentsUI ActionHandler
+    when (type) {
+        SessionType.GetContent -> {
+            this.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        SessionType.OpenDocumentTree -> {
+            this.addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+            )
+        }
+        SessionType.OpenDocument,
+        SessionType.CreateDocument -> {
+            this.addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+            )
+        }
+        else -> {
+            // Include SessionType.Manager, SessionType.Viewer - Do not grant anything
+            Log.e("IntentExtensions", "Attempted to finishWithItems in a non-picker session: $type")
+        }
+    }
+
+    return this
+}

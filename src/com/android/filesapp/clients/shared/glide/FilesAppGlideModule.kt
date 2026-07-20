@@ -33,5 +33,10 @@ class FilesAppGlideModule : AppGlideModule() {
             Drawable::class.java,
             MimeTypeLoader.Factory(context),
         )
+        registry.prepend(
+            ThemedIconModel::class.java,
+            Drawable::class.java,
+            SourceAttributableLoader.Factory(),
+        )
     }
 }

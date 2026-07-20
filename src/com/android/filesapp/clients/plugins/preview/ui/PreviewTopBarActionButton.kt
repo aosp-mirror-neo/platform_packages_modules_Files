@@ -25,14 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
-import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.PreviewDialog
+import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 
 /** An icon button that triggers the Preview Dialog from the top bar on Desktop. */
 @Composable
 fun PreviewTopBarActionButton(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
 
-    IconButton(onClick = { navigator.navigate(PreviewDialog) }, modifier = modifier) {
+    IconButton(onClick = { navigator.navigate(Preview) }, modifier = modifier) {
         Icon(
             imageVector = Icons.Outlined.Visibility,
             contentDescription = stringResource(R.string.preview_button_label),

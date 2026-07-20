@@ -17,11 +17,11 @@
 package com.android.filesapp.clients.shared.selection
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.shared.Capability
-import com.android.filesapp.shared.CapabilityMatch
-import com.android.filesapp.shared.Deletable
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.ItemCapabilities
+import com.android.filesapp.shared.capability.Capability
+import com.android.filesapp.shared.capability.CapabilityMatch
+import com.android.filesapp.shared.capability.Deletable
+import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first

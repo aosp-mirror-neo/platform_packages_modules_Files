@@ -38,10 +38,10 @@ import com.android.filesapp.clients.shared.selection.SelectionState
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
-import com.android.filesapp.shared.Openable
+import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.shared.capability.Openable
 import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before

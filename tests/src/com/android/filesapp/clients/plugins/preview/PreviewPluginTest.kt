@@ -17,14 +17,13 @@
 package com.android.filesapp.clients.plugins.preview
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.PreviewDialog
 import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.selection.Selection
-import com.android.filesapp.shared.Capability
-import com.android.filesapp.shared.CapabilityMatch
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.capability.Capability
+import com.android.filesapp.shared.capability.CapabilityMatch
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -48,15 +47,6 @@ class PreviewPluginTest {
         val registration = plugin.slotRegistrations.find { it.type == SingleSlot.OverlayContent }
         assertThat(registration).isNotNull()
         assertThat(registration?.supportedRoutes).contains(Preview::class)
-    }
-
-    @Test
-    fun slotRegistrations_containsPreviewDialogContent() {
-        val plugin = PreviewPlugin(selection)
-
-        val registration = plugin.slotRegistrations.find { it.type == SingleSlot.DialogContent }
-        assertThat(registration).isNotNull()
-        assertThat(registration?.supportedRoutes).contains(PreviewDialog::class)
     }
 
     @Test

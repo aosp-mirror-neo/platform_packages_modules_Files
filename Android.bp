@@ -77,19 +77,19 @@ java_defaults {
 //                  +-----------------+-----------------+
 //                                    |
 //            +-----------------------+-----------------------+
-//            |                                               |
-//  +---------+---------+                           +---------+---------+
-//  |      Plugins      |                           |   ServiceLocal    |
-//  | (Directory, Roots,|                           | (Isolated Backend)|
-//  |  Recents, etc.)   |                           +---------+---------+
-//  +---------+---------+                                     |
-//            |                                               |
-//            v                                               |
-//  +---------+---------+                                     |
-//  |   ClientShared    |                                     |
-//  | (eg. Composables) |                                     |
-//  +---------+---------+                                     |
-//            |                                               |
+//            |                       |                       |
+//  +---------+---------+   +---------+---------+   +---------+---------+
+//  |      Plugins      |   |   ProviderLocal   |   |   ServiceLocal    |
+//  | (Directory, Roots,|   |  (Local Storage)  |   | (Isolated Backend)|
+//  |  Recents, etc.)   |   +---------+---------+   +---------+---------+
+//  +---------+---------+             |                       |
+//            |                       |                       |
+//            v                       |                       |
+//  +---------+---------+             |                       |
+//  |   ClientShared    |             |                       |
+//  | (eg. Composables) |             |                       |
+//  +---------+---------+             |                       |
+//            |                       |                       |
 //            +-----------------------+-----------------------+
 //                                    |
 //                  +-----------------+-----------------+
@@ -136,6 +136,15 @@ android_library {
         "src/com/android/filesapp/services/local/fake/**/*.kt",
     ],
     static_libs: ["FilesAppServiceLocal"],
+}
+
+android_library {
+    name: "FilesAppProviderLocal",
+    defaults: ["filesapp_defaults"],
+    srcs: ["src/com/android/filesapp/providers/local/**/*.kt"],
+    static_libs: [
+        "FilesAppGlobalShared",
+    ],
 }
 
 // Plugins must never depend on FilesAppCore.
@@ -234,6 +243,7 @@ android_library {
     ],
     static_libs: [
         "FilesAppClientShared",
+        "FilesAppProviderLocal",
         "FilesAppServiceLocal",
         // go/keep-sorted start
         "FilesAppPluginDelete",

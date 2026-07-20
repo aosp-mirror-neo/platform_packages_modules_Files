@@ -16,6 +16,7 @@
 
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="app_label">FilesApp</string>
+  <string name="local_storage_provider_label">Local storage</string>
 
   <string name="show_roots_button" translatable="false">Show roots</string>
 

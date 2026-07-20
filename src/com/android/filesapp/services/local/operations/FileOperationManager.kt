@@ -17,7 +17,7 @@
 package com.android.filesapp.services.local.operations
 
 import android.util.Log
-import com.android.filesapp.shared.Deletable
+import com.android.filesapp.shared.capability.Deletable
 import com.android.filesapp.shared.localservice.OperationId
 import java.util.UUID
 import javax.inject.Inject

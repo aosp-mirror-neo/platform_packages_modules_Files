@@ -322,6 +322,9 @@ class DocumentsAuthorityTest {
             assertThat(item.displayName).isEqualTo("Document 1")
             assertThat(item.id).isEqualTo(itemId)
             assertThat((item as File).mimeType).isEqualTo(MimeType.File.Type("text", "plain"))
+
+            val uriResolvable = requireNotNull(item.capabilities.uriResolvable)
+            assertThat(uriResolvable.resolve(false)).isEqualTo(uri)
         }
 
     @Test
@@ -395,6 +398,9 @@ class DocumentsAuthorityTest {
             assertThat(item).isInstanceOf(Directory::class.java)
             assertThat(item.displayName).isEqualTo("Directory 1")
             assertThat(item.id).isEqualTo(itemId)
+
+            val uriResolvable = requireNotNull(item.capabilities.uriResolvable)
+            assertThat(uriResolvable.resolve(false)).isEqualTo(uri)
         }
 
     @Test
@@ -656,6 +662,31 @@ class DocumentsAuthorityTest {
             val result = requireNotNull(sourceAttributable).getIcon()
             assertThat(result.isSuccess).isTrue()
             assertThat(result.getOrNull()).isEqualTo(mockConstantState)
+        }
+
+    @Test
+    fun testUriResolvableCapability() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val authority = "org.example.a.documents"
+            val docId = "doc2"
+            val uri = DocumentsContract.buildDocumentUri(authority, docId)
+            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
+
+            fakeDocuments[uri] = listOf(FakeDocument(docId, "Document 2"))
+
+            val item =
+                dataSource
+                    .resolveItem(itemId)
+                    .filterIsInstance<LoadingResponse.Success<Item>>()
+                    .first()
+                    .data
+
+            val uriResolvable = item.capabilities.uriResolvable
+            assertThat(uriResolvable).isNotNull()
+
+            val result = requireNotNull(uriResolvable).resolve(false)
+            assertThat(result).isEqualTo(uri)
         }
 }
 

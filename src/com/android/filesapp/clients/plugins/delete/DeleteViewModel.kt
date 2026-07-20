@@ -21,10 +21,10 @@ import androidx.lifecycle.viewModelScope
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.selection.Selection
-import com.android.filesapp.shared.Capability
-import com.android.filesapp.shared.CapabilityMatch
-import com.android.filesapp.shared.Deletable
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.capability.Capability
+import com.android.filesapp.shared.capability.CapabilityMatch
+import com.android.filesapp.shared.capability.Deletable
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds

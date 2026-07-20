@@ -31,14 +31,15 @@ import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.ItemCapabilities
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
-import com.android.filesapp.shared.Openable
-import com.android.filesapp.shared.Queryable
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortState
-import com.android.filesapp.shared.SourceAttributable
+import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.shared.capability.Openable
+import com.android.filesapp.shared.capability.Queryable
+import com.android.filesapp.shared.capability.SourceAttributable
+import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.PagedQueryResult
@@ -249,12 +250,15 @@ class DocumentsAuthority(
     }
 
     private fun Document.toItem(): Item {
+        val documentUri = DocumentsContract.buildDocumentUri(authority, id)
         val itemId =
             ItemId(
                 source = sourceName,
-                internalId = DocumentsContract.buildDocumentUri(authority, id).toString(),
+                internalId = documentUri.toString(),
                 userId = userHandle.identifier,
             )
+        val resolvable = UriResolvable { documentUri }
+
         return if (mimeType is MimeType.Dir) {
             Directory(
                 id = itemId,
@@ -265,6 +269,7 @@ class DocumentsAuthority(
                     ItemCapabilities(
                         queryable = DocumentsQueryable(id),
                         sourceAttributable = sourceIconHandler,
+                        uriResolvable = resolvable,
                     ),
             )
         } else {
@@ -284,7 +289,11 @@ class DocumentsAuthority(
                 displayName = displayName,
                 lastModifiedMs = lastModifiedMs,
                 capabilities =
-                    ItemCapabilities(openable = openable, sourceAttributable = sourceIconHandler),
+                    ItemCapabilities(
+                        openable = openable,
+                        sourceAttributable = sourceIconHandler,
+                        uriResolvable = resolvable,
+                    ),
                 // TODO(b/513042936): Strong type for MIME type.
                 mimeType = mimeType as? MimeType.File ?: MimeType.File.Unknown,
                 // TODO(b/505174337): File.size should be nullable.

@@ -19,7 +19,6 @@ package com.android.filesapp.clients.plugins.preview
 import com.android.filesapp.clients.plugins.preview.ui.PreviewActionButton
 import com.android.filesapp.clients.plugins.preview.ui.PreviewScreen
 import com.android.filesapp.clients.plugins.preview.ui.PreviewTopBarActionButton
-import com.android.filesapp.clients.shared.navigation.Route.DialogRoute.PreviewDialog
 import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 import com.android.filesapp.clients.shared.plugin.AdaptiveVisibility
 import com.android.filesapp.clients.shared.plugin.MultiSlot
@@ -30,9 +29,9 @@ import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
 import com.android.filesapp.clients.shared.selection.Selection
-import com.android.filesapp.shared.Capability
-import com.android.filesapp.shared.CapabilityMatch
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.capability.Capability
+import com.android.filesapp.shared.capability.CapabilityMatch
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -55,18 +54,6 @@ class PreviewPlugin @Inject constructor(private val selection: Selection<Item>) 
                 content = {
                     PluginContent(
                         id = "preview_screen_content",
-                        priority = Order.FIRST,
-                        content = { PreviewScreen() },
-                    )
-                },
-            ),
-            // Register the Desktop Preview Dialog Content
-            SlotRegistration(
-                type = SingleSlot.DialogContent,
-                supportedRoutes = setOf(PreviewDialog::class),
-                content = {
-                    PluginContent(
-                        id = "preview_dialog_content",
                         priority = Order.FIRST,
                         content = { PreviewScreen() },
                     )
