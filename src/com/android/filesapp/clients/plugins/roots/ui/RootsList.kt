@@ -36,7 +36,7 @@ import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.ui.SourceAttributableIcon
 import com.android.filesapp.clients.shared.ui.obtainViewModel
-import com.android.filesapp.shared.SourceAttributable
+import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.shared.localservice.LoadingResponse
 
 /**

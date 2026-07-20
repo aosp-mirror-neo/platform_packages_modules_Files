@@ -21,7 +21,7 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.VectorDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.shared.SourceAttributable
+import com.android.filesapp.shared.capability.SourceAttributable
 import com.bumptech.glide.Priority
 import com.bumptech.glide.load.Options
 import com.bumptech.glide.load.data.DataFetcher

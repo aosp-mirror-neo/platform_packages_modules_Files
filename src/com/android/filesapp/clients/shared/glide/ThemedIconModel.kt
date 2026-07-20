@@ -17,7 +17,7 @@
 package com.android.filesapp.clients.shared.glide
 
 import androidx.annotation.ColorInt
-import com.android.filesapp.shared.SourceAttributable
+import com.android.filesapp.shared.capability.SourceAttributable
 
 /**
  * Wraps a [SourceAttributable] capability with a target tint color for dynamic theme adaptation.
