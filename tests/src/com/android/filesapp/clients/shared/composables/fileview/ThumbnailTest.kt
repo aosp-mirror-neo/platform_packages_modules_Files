@@ -28,7 +28,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.glide.ThemedIconModel
 import com.android.filesapp.shared.MimeType
+import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.tests.HiltTestActivity
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
@@ -41,6 +43,7 @@ import com.bumptech.glide.load.model.MultiModelLoaderFactory
 import com.bumptech.glide.signature.ObjectKey
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -64,6 +67,11 @@ class ThumbnailTest {
         Glide.get(context)
             .registry
             .prepend(MimeType::class.java, Drawable::class.java, FakeMimeTypeLoader.Factory())
+            .prepend(
+                ThemedIconModel::class.java,
+                Drawable::class.java,
+                FakeThemedIconModelLoader.Factory(),
+            )
     }
 
     @Test
@@ -97,6 +105,26 @@ class ThumbnailTest {
         composeTestRule.setContent { Thumbnail(mimeType = MimeType.File.Unknown) }
 
         composeTestRule.onNodeWithTag("thumbnail_fallback").assertIsDisplayed()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun thumbnail_hasSourceAttributable_showsSourceAttributableImage() {
+        val successConstantState = ColorDrawable(Color.BLUE).constantState!!
+        composeTestRule.setContent {
+            Thumbnail(
+                mimeType = MimeType.File.Unknown,
+                sourceAttributable = SourceAttributable { Result.success(successConstantState) },
+            )
+        }
+
+        composeTestRule.onNodeWithTag("thumbnail_source_attributable_image").assertIsDisplayed()
+
+        // Wait for Glide to successfully load it and ensure the fallback is not displayed
+        composeTestRule.waitUntilDoesNotExist(
+            hasTestTag("thumbnail_fallback"),
+            timeoutMillis = 5000,
+        )
     }
 
     @OptIn(ExperimentalTestApi::class)
@@ -140,6 +168,41 @@ private class FakeMimeTypeLoader : ModelLoader<MimeType, Drawable> {
 
     class Factory : ModelLoaderFactory<MimeType, Drawable> {
         override fun build(multiFactory: MultiModelLoaderFactory) = FakeMimeTypeLoader()
+
+        override fun teardown() {}
+    }
+}
+
+/** A fake Glide ModelLoader for ThemedIconModel testing. */
+private class FakeThemedIconModelLoader : ModelLoader<ThemedIconModel, Drawable> {
+    override fun buildLoadData(model: ThemedIconModel, w: Int, h: Int, o: Options) =
+        ModelLoader.LoadData(ObjectKey(model), Fetcher(model))
+
+    override fun handles(model: ThemedIconModel) = true
+
+    private class Fetcher(private val model: ThemedIconModel) : DataFetcher<Drawable> {
+        override fun loadData(p: Priority, callback: DataFetcher.DataCallback<in Drawable>) {
+            runBlocking {
+                model.capability
+                    .getIcon()
+                    .fold(
+                        onSuccess = { callback.onDataReady(it.newDrawable()) },
+                        onFailure = { callback.onLoadFailed(it as? Exception ?: Exception(it)) },
+                    )
+            }
+        }
+
+        override fun cleanup() {}
+
+        override fun cancel() {}
+
+        override fun getDataClass() = Drawable::class.java
+
+        override fun getDataSource() = DataSource.LOCAL
+    }
+
+    class Factory : ModelLoaderFactory<ThemedIconModel, Drawable> {
+        override fun build(multiFactory: MultiModelLoaderFactory) = FakeThemedIconModelLoader()
 
         override fun teardown() {}
     }
