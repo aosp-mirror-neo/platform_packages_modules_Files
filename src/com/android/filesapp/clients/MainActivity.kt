@@ -104,6 +104,7 @@ class MainActivity : Hilt_MainActivity() {
                 val event = sessionResult.awaitResult()
                 when (event) {
                     ResultEvent.Cancelled -> finishSession()
+                    is ResultEvent.Success -> finishSessionWithIntent(event.intent)
                 }
             }
         }
@@ -126,6 +127,11 @@ class MainActivity : Hilt_MainActivity() {
 
     private fun finishSession() {
         setResult(RESULT_CANCELED)
+        finish()
+    }
+
+    private fun finishSessionWithIntent(intent: Intent) {
+        setResult(RESULT_OK, intent)
         finish()
     }
 }

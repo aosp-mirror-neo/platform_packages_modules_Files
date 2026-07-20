@@ -16,7 +16,11 @@
 
 package com.android.filesapp.clients.core.configuration
 
+import android.content.Intent
+import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.configuration.SessionResult
+import com.android.filesapp.clients.shared.configuration.setSafResult
+import com.android.filesapp.shared.capability.UriResolvable
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CompletableDeferred
@@ -29,7 +33,8 @@ import kotlinx.coroutines.CompletableDeferred
  * wait for the result via [SessionResultDeferred].
  */
 @ActivityRetainedScoped
-class SessionResultImpl @Inject constructor() : SessionResult, SessionResultDeferred {
+class SessionResultImpl @Inject constructor(private val session: Session) :
+    SessionResult, SessionResultDeferred {
     /** The event that was called to finish the session. */
     private val resultDeferred = CompletableDeferred<ResultEvent>()
 
@@ -39,6 +44,24 @@ class SessionResultImpl @Inject constructor() : SessionResult, SessionResultDefe
     override fun cancel() {
         resultDeferred.complete(ResultEvent.Cancelled)
     }
+
+    override suspend fun finishWithUriResolvers(
+        resolvables: List<UriResolvable>,
+        redacted: Boolean,
+    ) {
+        // We only extract URIs for items which support resolution.
+        val uris = resolvables.map { it.resolve(redacted = redacted) }
+
+        if (uris.isEmpty()) {
+            cancel()
+            return
+        }
+
+        // TODO(b/530863849): Consider adding a limit (e.g. 500) to the number of returned items
+        // to avoid triggering a TransactionTooLargeException during IPC.
+        val output = Intent().setSafResult(uris, session.state.type, session.state.mimeTypes)
+        resultDeferred.complete(ResultEvent.Success(output))
+    }
 }
 
 /** Events emitted when a session concludes. */
@@ -46,6 +69,6 @@ sealed interface ResultEvent {
     /** The session was canceled by the user. */
     data object Cancelled : ResultEvent
 
-    // TODO(b/507620846): Add `data class Success(val items: List<Item>)` when URI resolution is
-    // implemented.
+    /** The session successfully processed the items, generating an intent. */
+    data class Success(val intent: Intent) : ResultEvent
 }
