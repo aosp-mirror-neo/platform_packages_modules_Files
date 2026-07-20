@@ -16,8 +16,6 @@
 
 package com.android.filesapp.clients.shared.configuration
 
-import android.content.Intent
-import android.provider.DocumentsContract
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -39,61 +37,12 @@ class Session @Inject constructor() {
         private set
 
     /**
-     * Initializes the session by parsing the provided ingress [Intent].
+     * Initializes the session with the provided [RuntimeConfiguration].
      *
      * This should be called early in the activity lifecycle (e.g., onCreate or onNewIntent) to
      * establish the application's operating mode and constraints.
      */
-    fun initialize(intent: Intent) {
-        val type =
-            when (intent.action) {
-                Intent.ACTION_OPEN_DOCUMENT -> SessionType.OpenDocument
-                Intent.ACTION_CREATE_DOCUMENT -> SessionType.CreateDocument
-                Intent.ACTION_GET_CONTENT -> SessionType.GetContent
-                Intent.ACTION_OPEN_DOCUMENT_TREE -> SessionType.OpenDocumentTree
-                else -> SessionType.Manager
-            }
-
-        state =
-            when (type) {
-                SessionType.OpenDocument,
-                SessionType.GetContent ->
-                    RuntimeConfiguration(
-                        type = type,
-                        localOnly = intent.getBoolean(Intent.EXTRA_LOCAL_ONLY),
-                        mimeTypes = intent.getMimeTypes(),
-                        allowMultiple = intent.getBoolean(Intent.EXTRA_ALLOW_MULTIPLE),
-                        openableOnly = intent.isOpenableOnly(),
-                        excludeSelf = intent.getBoolean(DocumentsContract.EXTRA_EXCLUDE_SELF),
-                        prompt = intent.getPrompt(),
-                        showAdvanced = intent.showsAdvanced(),
-                    )
-                SessionType.CreateDocument ->
-                    RuntimeConfiguration(
-                        type = type,
-                        localOnly = intent.getBoolean(Intent.EXTRA_LOCAL_ONLY),
-                        mimeTypes = intent.getMimeTypes(),
-                        title = intent.getString(Intent.EXTRA_TITLE),
-                        openableOnly = intent.isOpenableOnly(),
-                        excludeSelf = intent.getBoolean(DocumentsContract.EXTRA_EXCLUDE_SELF),
-                        prompt = intent.getPrompt(),
-                        showAdvanced = intent.showsAdvanced(),
-                    )
-                SessionType.OpenDocumentTree ->
-                    RuntimeConfiguration(
-                        type = type,
-                        localOnly = intent.getBoolean(Intent.EXTRA_LOCAL_ONLY),
-                        excludeSelf = intent.getBoolean(DocumentsContract.EXTRA_EXCLUDE_SELF),
-                        prompt = intent.getPrompt(),
-                        showAdvanced = intent.showsAdvanced(),
-                    )
-                SessionType.Manager ->
-                    RuntimeConfiguration(
-                        type = type,
-                        allowMultiple = true,
-                        showAdvanced = intent.showsAdvanced(),
-                    )
-                else -> RuntimeConfiguration(type = type, showAdvanced = intent.showsAdvanced())
-            }
+    fun initialize(config: RuntimeConfiguration) {
+        state = config
     }
 }
