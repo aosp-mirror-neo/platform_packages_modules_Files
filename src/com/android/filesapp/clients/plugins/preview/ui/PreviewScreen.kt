@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.plugins.preview.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -57,21 +56,18 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
     ) { innerPadding ->
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
-        ) { page ->
-            val item = items[page]
-            val isChecked = localSelection.contains(item)
-            Box(modifier = Modifier.fillMaxSize()) {
-                UniversalMediaRenderer(file = item)
+        PreviewMediaPager(
+            items = items,
+            pagerState = pagerState,
+            modifier = Modifier.padding(innerPadding),
+            itemOverlay = { item ->
                 MediaSelectionCheckbox(
-                    isChecked = isChecked,
+                    isChecked = localSelection.contains(item),
                     onCheckedChange = { viewModel.toggleSelection(item) },
                     modifier =
                         Modifier.align(Alignment.TopStart).padding(MaterialTheme.sizes.extraSmall3),
                 )
-            }
-        }
+            },
+        )
     }
 }

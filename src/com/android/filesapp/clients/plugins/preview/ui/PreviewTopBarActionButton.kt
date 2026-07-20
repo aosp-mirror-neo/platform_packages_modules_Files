@@ -27,7 +27,7 @@ import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 
-/** An icon button that triggers the Preview Dialog from the top bar on Desktop. */
+/** An icon button that triggers the Preview Overlay from the top bar on Desktop. */
 @Composable
 fun PreviewTopBarActionButton(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current

@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.plugins.preview
 
+import com.android.filesapp.clients.plugins.preview.ui.DesktopPreviewScreen
 import com.android.filesapp.clients.plugins.preview.ui.PreviewActionButton
 import com.android.filesapp.clients.plugins.preview.ui.PreviewScreen
 import com.android.filesapp.clients.plugins.preview.ui.PreviewTopBarActionButton
@@ -39,18 +40,32 @@ import kotlinx.coroutines.flow.map
 /**
  * PreviewPlugin contributes the preview screen overlay/dialog and its selection bar trigger action.
  *
- * Registers the OverlayContent and DialogContent slots (for the layout) and the
- * SecondarySelectionBarAction slot (for the trigger button).
+ * Registers the OverlayContent slot (for the layout) and the SecondarySelectionBarAction slot (for
+ * the trigger button).
  */
 class PreviewPlugin @Inject constructor(private val selection: Selection<Item>) : Plugin {
     override val id: String = "preview_plugin"
 
     override val slotRegistrations =
         listOf(
-            // Register the main Preview Overlay Content
+            // Register Desktop Preview Overlay Content
             SlotRegistration(
                 type = SingleSlot.OverlayContent,
                 supportedRoutes = setOf(Preview::class),
+                visibility = AdaptiveVisibility.DesktopOnly(),
+                content = {
+                    PluginContent(
+                        id = "desktop_preview_screen_content",
+                        priority = Order.FIRST,
+                        content = { DesktopPreviewScreen() },
+                    )
+                },
+            ),
+            // Register Mobile Preview Overlay Content
+            SlotRegistration(
+                type = SingleSlot.OverlayContent,
+                supportedRoutes = setOf(Preview::class),
+                visibility = AdaptiveVisibility.MobileOnly(),
                 content = {
                     PluginContent(
                         id = "preview_screen_content",
