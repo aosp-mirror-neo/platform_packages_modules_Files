@@ -111,4 +111,8 @@
   <string name="search_filter_location">Location</string>
   <string name="search_filter_type">Type</string>
   <string name="search_filter_modified">Last modified</string>
+
+  <!-- Pagination strings -->
+  <string name="previous_page">Previous page</string>
+  <string name="next_page">Next page</string>
 </resources>
