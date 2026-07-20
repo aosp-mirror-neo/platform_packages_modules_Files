@@ -35,13 +35,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.theme.radii
+import com.android.filesapp.clients.shared.ui.SourceAttributableIcon
 import com.android.filesapp.shared.MimeType
+import com.android.filesapp.shared.capability.SourceAttributable
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideSubcomposition
 import com.bumptech.glide.integration.compose.RequestState
 import com.bumptech.glide.load.engine.DiskCacheStrategy
-import com.android.filesapp.clients.shared.theme.radii
 
 /**
  * Thumbnail renders a visual representation of an item, either a MIME type icon or a generic
@@ -53,6 +54,7 @@ fun Thumbnail(
     mimeType: MimeType,
     selectionState: ItemSelectionState = ItemSelectionState.None,
     modifier: Modifier = Modifier,
+    sourceAttributable: SourceAttributable? = null,
 ) {
     Box(
         modifier =
@@ -71,6 +73,22 @@ fun Thumbnail(
                 contentDescription = null,
                 modifier = Modifier.size(24.dp).testTag("thumbnail_check_select"),
                 tint = MaterialTheme.colorScheme.primary,
+            )
+            return@Box
+        }
+
+        if (sourceAttributable != null) {
+            SourceAttributableIcon(
+                capability = sourceAttributable,
+                size = 28.dp,
+                modifier = Modifier.testTag("thumbnail_source_attributable_image"),
+                tint = MaterialTheme.colorScheme.primary,
+                fallback = {
+                    FallbackIcon(
+                        imageVector = Icons.Filled.Folder,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                },
             )
             return@Box
         }
