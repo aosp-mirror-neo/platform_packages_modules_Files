@@ -28,6 +28,7 @@ import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -52,7 +53,15 @@ class PickerLayoutTest {
 
     @Test
     fun mobile_sheetPeekHeightIs75PercentOfScreenHeight() {
-        withPickerLayout(isDesktop = false) { Box(modifier = Modifier.fillMaxSize()) }
+        var containerHeightPx = 0f
+        withPickerLayout(isDesktop = false) {
+            val windowInfo = LocalWindowInfo.current
+            // PickerLayout uses LocalWindowInfo.containerSize directly to calculate the
+            // 75% peek height. We extract it here since it may differ from the `Screen` bounds
+            // we capture below if the view is not completely edge-to-edge (like in desktop modes).
+            containerHeightPx = windowInfo.containerSize.height.toFloat()
+            Box(modifier = Modifier.fillMaxSize())
+        }
 
         composeTestRule.waitForIdle()
 
@@ -66,8 +75,11 @@ class PickerLayoutTest {
             with(composeTestRule.density) { (screenBounds.bottom - screenBounds.top).toPx() }
         val dragHandleTopPx = with(composeTestRule.density) { dragHandleBounds.top.toPx() }
 
-        // The sheet (peeking from bottom) should start at 25% of the container height.
-        val expectedTopPx = screenHeightPx * 0.25f
+        // PickerLayout sets the peek height based on windowInfo.containerSize.height.
+        val sheetPeekHeightPx = containerHeightPx * 0.75f
+        // The bottom sheet drag handle should start above the bottom of the Screen bounds
+        // by exactly the evaluated peek height.
+        val expectedTopPx = screenHeightPx - sheetPeekHeightPx
 
         assertThat(dragHandleTopPx).isWithin(10f).of(expectedTopPx)
     }
