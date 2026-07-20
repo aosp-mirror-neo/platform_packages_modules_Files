@@ -24,12 +24,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.theme.sizes
@@ -56,14 +56,19 @@ fun SidebarItem(@StringRes labelStringResId: Int, icon: ImageVector, route: Rout
  * external provider) and cannot be represented by a static resource ID.
  *
  * @param labelText The raw string text to display as the label.
- * @param icon The [ImageVector] icon to display.
+ * @param icon The composable to render as the item's icon.
  * @param route The [Route] to navigate to when clicked and to check against for selection state.
  * @param modifier The [Modifier] to apply to the item.
  */
 @Composable
-fun SidebarItem(labelText: String, icon: ImageVector, route: Route, modifier: Modifier = Modifier) {
+fun SidebarItem(
+    labelText: String,
+    icon: @Composable () -> Unit,
+    route: Route,
+    modifier: Modifier = Modifier,
+) {
     val navigator = LocalNavigator.current
-    val primaryRoute by navigator.primaryRoute.collectAsState()
+    val primaryRoute by navigator.primaryRoute.collectAsStateWithLifecycle()
 
     val isSelected = route.matchesSelectedRoute(primaryRoute)
 
@@ -77,9 +82,31 @@ fun SidebarItem(labelText: String, icon: ImageVector, route: Route, modifier: Mo
     NavigationDrawerItem(
         label = { Text(labelText, style = labelTextStyle) },
         selected = isSelected,
-        icon = { Icon(icon, contentDescription = null) },
+        icon = icon,
         shape = CircleShape,
         onClick = { navigator.navigate(route) },
         modifier = modifier.height(MaterialTheme.sizes.medium4),
+    )
+}
+
+/**
+ * Shared UI component for a sidebar item that handles navigation and selection state.
+ *
+ * Use this version when the label text is dynamic (e.g., from a database, user input, or an
+ * external provider) and cannot be represented by a static resource ID, and the icon is an
+ * [ImageVector].
+ *
+ * @param labelText The raw string text to display as the label.
+ * @param icon The [ImageVector] icon to display.
+ * @param route The [Route] to navigate to when clicked and to check against for selection state.
+ * @param modifier The [Modifier] to apply to the item.
+ */
+@Composable
+fun SidebarItem(labelText: String, icon: ImageVector, route: Route, modifier: Modifier = Modifier) {
+    SidebarItem(
+        labelText = labelText,
+        icon = { Icon(icon, contentDescription = null) },
+        route = route,
+        modifier = modifier,
     )
 }
