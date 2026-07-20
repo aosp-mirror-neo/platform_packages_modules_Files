@@ -19,6 +19,7 @@ package com.android.filesapp.clients.core.shell
 import android.util.Log
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -91,8 +92,10 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
         parentResolver = pluginManager.parentByChild::get,
     )
 
+    val isDesktop = LocalAdaptiveProperties.current.isDesktop
+
     val startDestination =
-        if (LocalAdaptiveProperties.current.isDesktop) {
+        if (isDesktop) {
             Route.Recents
         } else {
             Route.Home
@@ -100,119 +103,143 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
 
     val clock = Clock.systemDefaultZone()
     val primaryRoute = navigator.primaryRoute.collectAsStateWithLifecycle()
+    val activeRoute = navigator.activeRoute.collectAsStateWithLifecycle()
     Log.d("FilesScreen", "primaryRoute ${primaryRoute.value}")
     CompositionLocalProvider(LocalNavigator provides navigator, LocalClock provides clock) {
-        Skeleton(
-            rootsList = { onRootClicked ->
-                val sidebarItems =
-                    pluginManager.generateContentForSlot(
-                        MultiSlot.SidebarItems,
-                        maxItems = Int.MAX_VALUE,
-                        primaryRoute = primaryRoute.value,
-                    )
-                LazyColumn(
-                    modifier =
-                        Modifier.fillMaxHeight()
-                            .padding(
-                                horizontal = MaterialTheme.spacing.extraSmall6,
-                                vertical = MaterialTheme.spacing.small1,
-                            )
-                ) {
-                    items(items = sidebarItems, key = { it.id }, contentType = { "plugin_item" }) {
-                        item ->
-                        item.content()
-                    }
-                }
-            },
-            topBar = { showNavIcon, onNavIconClicked ->
-                TopAppBar(
-                    windowInsets = WindowInsets(0.dp),
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                    title = {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                pluginManager.contentForSlot(
-                                    SingleSlot.PrimaryTopBarSlot,
-                                    maxItems = 1,
-                                    primaryRoute = primaryRoute.value,
+        Box(modifier = Modifier.fillMaxSize()) {
+            Skeleton(
+                rootsList = { onRootClicked ->
+                    val sidebarItems =
+                        pluginManager.generateContentForSlot(
+                            MultiSlot.SidebarItems,
+                            maxItems = Int.MAX_VALUE,
+                            primaryRoute = primaryRoute.value,
+                        )
+                    LazyColumn(
+                        modifier =
+                            Modifier.fillMaxHeight()
+                                .padding(
+                                    horizontal = MaterialTheme.spacing.extraSmall6,
+                                    vertical = MaterialTheme.spacing.small1,
                                 )
-                            }
-                            if (
-                                LocalAdaptiveProperties.current.windowSizeClass.widthSizeClass ==
-                                    WindowWidthSizeClass.Expanded
+                    ) {
+                        items(
+                            items = sidebarItems,
+                            key = { it.id },
+                            contentType = { "plugin_item" },
+                        ) { item ->
+                            item.content()
+                        }
+                    }
+                },
+                topBar = { showNavIcon, onNavIconClicked ->
+                    TopAppBar(
+                        windowInsets = WindowInsets(0.dp),
+                        colors =
+                            TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                        title = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(modifier = Modifier.weight(1f)) {
                                     pluginManager.contentForSlot(
-                                        SingleSlot.SecondaryTopBarSlot,
+                                        SingleSlot.PrimaryTopBarSlot,
                                         maxItems = 1,
                                         primaryRoute = primaryRoute.value,
                                     )
                                 }
+                                if (
+                                    LocalAdaptiveProperties.current.windowSizeClass
+                                        .widthSizeClass == WindowWidthSizeClass.Expanded
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        pluginManager.contentForSlot(
+                                            SingleSlot.SecondaryTopBarSlot,
+                                            maxItems = 1,
+                                            primaryRoute = primaryRoute.value,
+                                        )
+                                    }
+                                }
                             }
-                        }
-                    },
-                    navigationIcon = {
-                        if (showNavIcon) {
-                            IconButton(onClick = onNavIconClicked) {
-                                Icon(
-                                    Icons.Default.Menu,
-                                    contentDescription =
-                                        stringResource(id = R.string.show_roots_button),
+                        },
+                        navigationIcon = {
+                            if (showNavIcon) {
+                                IconButton(onClick = onNavIconClicked) {
+                                    Icon(
+                                        Icons.Default.Menu,
+                                        contentDescription =
+                                            stringResource(id = R.string.show_roots_button),
+                                    )
+                                }
+                            }
+                        },
+                        actions = {
+                            val actions =
+                                pluginManager.generateContentForSlot(
+                                    MultiSlot.TopBarActionItemsSlot,
+                                    maxItems = 3,
+                                    primaryRoute = primaryRoute.value,
                                 )
-                            }
-                        }
-                    },
-                    actions = {
-                        val actions =
-                            pluginManager.generateContentForSlot(
-                                MultiSlot.TopBarActionItemsSlot,
-                                maxItems = 3,
-                                primaryRoute = primaryRoute.value,
-                            )
-                        actions.forEach { it.content() }
+                            actions.forEach { it.content() }
 
-                        val overflowActions =
-                            pluginManager.generateContentForSlot(
-                                MultiSlot.TopBarOverflowMenuItemsSlot,
-                                maxItems = Int.MAX_VALUE,
-                                primaryRoute = primaryRoute.value,
-                            )
-                        if (overflowActions.isNotEmpty()) {
-                            TopBarOverflowMenu(overflowActions)
-                        }
-                    },
-                )
-            },
-            content = {
-                // This uses a distributed slot-based navigation pattern where most UI slots
-                // remain route-aware. However, the main content and dialogs are now explicitly
-                // parented within the NavHost.
-                //
-                // Individual plugins decide their own visibility based on the current route.
-                // Because much of the UI stays in place while the route changes, the system can
-                // reuse existing elements and avoid unnecessary redraws.
-                NavHost(
-                    navController = navController,
-                    startDestination = startDestination,
-                    enterTransition = { EnterTransition.None },
-                    exitTransition = { ExitTransition.None },
-                    popEnterTransition = { EnterTransition.None },
-                    popExitTransition = { ExitTransition.None },
-                ) {
-                    addRoutes(pluginManager.rootRoutes, pluginManager, navigator, routeTypeMap)
+                            val overflowActions =
+                                pluginManager.generateContentForSlot(
+                                    MultiSlot.TopBarOverflowMenuItemsSlot,
+                                    maxItems = Int.MAX_VALUE,
+                                    primaryRoute = primaryRoute.value,
+                                )
+                            if (overflowActions.isNotEmpty()) {
+                                TopBarOverflowMenu(overflowActions)
+                            }
+                        },
+                    )
+                },
+                content = {
+                    // This uses a distributed slot-based navigation pattern where most UI slots
+                    // remain route-aware. However, the main content and dialogs are now explicitly
+                    // parented within the NavHost.
+                    //
+                    // Individual plugins decide their own visibility based on the current route.
+                    // Because much of the UI stays in place while the route changes, the system can
+                    // reuse existing elements and avoid unnecessary redraws.
+                    NavHost(
+                        navController = navController,
+                        startDestination = startDestination,
+                        enterTransition = { EnterTransition.None },
+                        exitTransition = { ExitTransition.None },
+                        popEnterTransition = { EnterTransition.None },
+                        popExitTransition = { ExitTransition.None },
+                    ) {
+                        addRoutes(
+                            pluginManager.rootRoutes,
+                            pluginManager,
+                            navigator,
+                            routeTypeMap,
+                            isDesktop,
+                        )
+                    }
+                },
+                bottomBar = {
+                    pluginManager.contentForSlot(
+                        SingleSlot.BottomBar,
+                        maxItems = 1,
+                        primaryRoute = primaryRoute.value,
+                    )
+                },
+            )
+
+            val currentActiveRoute = activeRoute.value
+            if (isDesktop && currentActiveRoute is Route.OverlayRoute) {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f))) {
+                    pluginManager.contentForSlot(
+                        SingleSlot.OverlayContent,
+                        maxItems = 1,
+                        primaryRoute = currentActiveRoute,
+                    )
                 }
-            },
-            bottomBar = {
-                pluginManager.contentForSlot(
-                    SingleSlot.BottomBar,
-                    maxItems = 1,
-                    primaryRoute = primaryRoute.value,
-                )
-            },
-        )
+            }
+        }
     }
 }
 
@@ -230,6 +257,7 @@ private fun NavGraphBuilder.addRoutes(
     pluginManager: PluginManager,
     navigator: Navigator,
     routeTypeMap: Map<KType, NavType<*>>,
+    isDesktop: Boolean,
 ) {
     routes.forEach { routeClass ->
         val children = pluginManager.childrenByGraph[routeClass]
@@ -245,17 +273,25 @@ private fun NavGraphBuilder.addRoutes(
                 )
             }
         } else if (routeClass in pluginManager.overlayRoutes) {
-            dialog(
-                routeClass,
-                typeMap = routeTypeMap,
-                dialogProperties = DialogProperties(usePlatformDefaultWidth = false),
-            ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    pluginManager.contentForSlot(
-                        SingleSlot.OverlayContent,
-                        maxItems = 1,
-                        primaryRoute = it.toRoute(routeClass),
-                    )
+            if (isDesktop) {
+                composable(routeClass, typeMap = routeTypeMap) {
+                    // The route is registered here to ensure it is navigable by the navController,
+                    // but the actual visual contents are handled and rendered higher up in the
+                    // layout tree by observing the `activeRoute`.
+                }
+            } else {
+                dialog(
+                    routeClass,
+                    typeMap = routeTypeMap,
+                    dialogProperties = DialogProperties(usePlatformDefaultWidth = false),
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        pluginManager.contentForSlot(
+                            SingleSlot.OverlayContent,
+                            maxItems = 1,
+                            primaryRoute = it.toRoute(routeClass),
+                        )
+                    }
                 }
             }
         } else if (children != null) {
@@ -293,7 +329,7 @@ private fun NavGraphBuilder.addRoutes(
                         startDestination = children.startDestination,
                         modifier = Modifier.weight(1f),
                     ) {
-                        addRoutes(children.all, pluginManager, navigator, routeTypeMap)
+                        addRoutes(children.all, pluginManager, navigator, routeTypeMap, isDesktop)
                     }
                 }
             }
