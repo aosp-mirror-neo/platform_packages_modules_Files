@@ -16,12 +16,9 @@
 
 package com.android.filesapp.clients.plugins.pickersaver
 
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import com.android.filesapp.R
-import com.android.filesapp.clients.shared.configuration.SessionResult
+import com.android.filesapp.clients.plugins.pickersaver.ui.DesktopCancelActionSlot
+import com.android.filesapp.clients.plugins.pickersaver.ui.PrimaryActionButton
 import com.android.filesapp.clients.shared.plugin.Order
 import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
@@ -34,7 +31,7 @@ import javax.inject.Inject
  *
  * It registers a 'Cancel' action in the picker footer to allow users to dismiss the session.
  */
-class PickerSaverPlugin @Inject constructor(private val sessionResult: SessionResult) : Plugin {
+class PickerSaverPlugin @Inject constructor() : Plugin {
     override val id: String = "picker_saver_plugin"
 
     override val slotRegistrations =
@@ -45,16 +42,29 @@ class PickerSaverPlugin @Inject constructor(private val sessionResult: SessionRe
                     PluginContent(
                         id = "picker_saver_cancel_action",
                         priority = Order.FIRST,
-                        content = { CancelActionSlot(sessionResult) },
+                        content = { DesktopCancelActionSlot() },
                     )
                 },
-            )
+            ),
+            SlotRegistration(
+                type = SingleSlot.PickerFooterPrimaryAction,
+                content = {
+                    PluginContent(
+                        id = "picker_saver_open_action",
+                        priority = Order.FIRST,
+                        content = { PrimaryActionButton(textResId = R.string.open_button) },
+                    )
+                },
+            ),
+            SlotRegistration(
+                type = SingleSlot.PrimarySelectionBarAction,
+                content = {
+                    PluginContent(
+                        id = "picker_saver_mobile_open_action",
+                        priority = Order.FIRST,
+                        content = { PrimaryActionButton(textResId = R.string.open_button) },
+                    )
+                },
+            ),
         )
-}
-
-@Composable
-private fun CancelActionSlot(sessionResult: SessionResult) {
-    TextButton(onClick = { sessionResult.cancel() }) {
-        Text(stringResource(id = R.string.dialog_cancel_button))
-    }
 }
