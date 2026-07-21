@@ -50,6 +50,7 @@ import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
 import com.android.filesapp.clients.shared.theme.radii
+import com.android.filesapp.shared.Root
 
 /**
  * CompactRow renders a single item in a dense, compact list.
@@ -116,6 +117,8 @@ fun ListItemScope.CompactRow() {
         Thumbnail(
             mimeType = mimeType,
             selectionState = selectionState.value,
+            sourceAttributable =
+                currentItem.capabilities.sourceAttributable.takeIf { currentItem is Root },
             modifier =
                 Modifier.pointerGestures(
                     touch = TouchInputHandler(onTap = { onIntent(ItemIntent.RangeToggle) }),

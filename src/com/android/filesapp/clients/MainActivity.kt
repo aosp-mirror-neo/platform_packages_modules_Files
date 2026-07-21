@@ -29,6 +29,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.core.configuration.ResultEvent
 import com.android.filesapp.clients.core.configuration.SessionResultDeferred
+import com.android.filesapp.clients.core.configuration.toRuntimeConfiguration
 import com.android.filesapp.clients.core.shell.FilesScreen
 import com.android.filesapp.clients.core.shell.FilesTheme
 import com.android.filesapp.clients.core.shell.ManagerLayout
@@ -91,12 +92,12 @@ class MainActivity : Hilt_MainActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        session.initialize(intent)
+        session.initialize(intent.toRuntimeConfiguration())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        session.initialize(intent)
+        session.initialize(intent.toRuntimeConfiguration())
         enableEdgeToEdge()
 
         lifecycleScope.launch {

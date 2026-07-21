@@ -21,6 +21,7 @@ import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.localservice.FlowResult
 import kotlinx.coroutines.flow.Flow
 
@@ -44,4 +45,43 @@ interface DataSource {
      * @return A [FlowResult] emitting the item and its updates.
      */
     fun resolveItem(itemId: ItemId): FlowResult<Item>
+
+    /**
+     * Observe the result of a query to list children of a directory.
+     *
+     * @param parentItemId item ID of the directory to list. Must be a root or a directory ID, and
+     *   belong to this data source.
+     * @return auto-updating flow of the latest directory contents.
+     */
+    fun children(parentItemId: ItemId): FlowResult<List<PackedItem>>
+
+    /**
+     * Searches for items matching the given search term.
+     *
+     * @param searchTerm the term to search for.
+     * @param parentItemId item ID of the directory to search in. Must be a root or a directory ID,
+     *   and belong to this data source.
+     * @return auto-updating flow of the latest search result sets for the query.
+     */
+    fun search(parentItemId: ItemId, searchTerm: String): FlowResult<List<PackedItem>>
+
+    /**
+     * Returns recent/suggested documents for a specific root ID under this data source.
+     *
+     * @param rootItemId item ID of the root to return recent files for. Must be a root ID, and
+     *   belong to this data source.
+     * @return auto-updating flow of the latest recent files.
+     */
+    fun recents(rootItemId: ItemId): FlowResult<List<PackedItem>>
+
+    /**
+     * Converts a packed representation of this item to an [Item] with concrete backend's
+     * capabilities attached.
+     *
+     * @param item packed item to convert.
+     * @param overridden subset of capabilities to override backend-specific capabilities for the
+     *   item.
+     * @return The decorated [Item].
+     */
+    fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item
 }

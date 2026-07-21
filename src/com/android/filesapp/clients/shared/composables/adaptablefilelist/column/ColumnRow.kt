@@ -49,6 +49,7 @@ import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
 import com.android.filesapp.clients.shared.theme.radii
+import com.android.filesapp.shared.Root
 
 /**
  * ColumnRow renders a single item as a multi-column row.
@@ -85,6 +86,8 @@ fun ListItemScope.ColumnRow() {
         Thumbnail(
             mimeType = mimeType,
             selectionState = selectionState.value,
+            sourceAttributable =
+                currentItem.capabilities.sourceAttributable.takeIf { currentItem is Root },
             modifier =
                 Modifier.pointerGestures(
                     touch = TouchInputHandler(onTap = { onIntent(ItemIntent.RangeToggle) }),

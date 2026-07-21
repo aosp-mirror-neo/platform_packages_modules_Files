@@ -17,6 +17,7 @@ package com.android.filesapp.services.local.documents
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.UserHandle
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
@@ -26,6 +27,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.android.filesapp.services.local.DataSource
+import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
@@ -54,6 +56,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -108,50 +111,23 @@ class DocumentsAuthority(
 
     override fun resolveItem(itemId: ItemId): FlowResult<Item> = flow {
         emit(LoadingResponse.Loading(null))
-        // TODO(b/513057020): Remove redundant source and user ID checks.
-        if (itemId.source != sourceName) {
-            emit(
-                LoadingResponse.Error(
-                    IllegalArgumentException(
-                        "resolveItem: not a DocumentsProvider item, itemId=$itemId"
-                    )
-                )
-            )
-            return@flow
-        }
-        if (itemId.userId != userHandle.identifier) {
-            emit(
-                LoadingResponse.Error(
-                    IllegalArgumentException(
-                        "resolveItem: userId mismatch, itemId=$itemId, userHandle=$userHandle"
-                    )
-                )
-            )
-            return@flow
-        }
-        val uri = itemId.internalId.toUri()
-        val auth = uri.authority
-        if (auth == null || auth != authority.authorityName) {
-            emit(
-                LoadingResponse.Error(
-                    IllegalArgumentException("resolveItem: unknown authority, itemId=$itemId")
-                )
-            )
-            return@flow
-        }
-        when {
-            DocumentsContract.isRootUri(userContext, uri) -> {
-                val rootId = DocumentsContract.getRootId(uri)!!
+        val id =
+            itemId.toInternalId().getOrElse {
+                emit(LoadingResponse.Error(it))
+                return@flow
+            }
+        when (id) {
+            is EntryId.Root -> {
                 emitAll(
                     observeRootsInternal().map { response ->
                         when (response) {
                             is LoadingResponse.Loading -> LoadingResponse.Loading(null)
                             is LoadingResponse.Success -> {
                                 response.data
-                                    .find { it.rootId == rootId }
+                                    .find { it.rootId == id }
                                     ?.let { LoadingResponse.Success(it.toItem()) }
                                     ?: LoadingResponse.Error(
-                                        FileNotFoundException("root not found: $rootId")
+                                        FileNotFoundException("root not found: $id")
                                     )
                             }
                             is LoadingResponse.Error -> LoadingResponse.Error(response.error)
@@ -159,8 +135,7 @@ class DocumentsAuthority(
                     }
                 )
             }
-            DocumentsContract.isDocumentUri(userContext, uri) -> {
-                val id = DocumentsContract.getDocumentId(uri)
+            is EntryId.Document -> {
                 emitAll(
                     observeDocumentsInternal(DocumentsQuery.Document(authority.authorityName, id))
                         .map {
@@ -180,15 +155,26 @@ class DocumentsAuthority(
                         }
                 )
             }
-            else -> {
-                emit(
-                    LoadingResponse.Error(
-                        IllegalArgumentException("resolveItem: unknown URI type, itemId=$itemId")
-                    )
-                )
-                return@flow
-            }
         }
+    }
+
+    override fun children(parentItemId: ItemId): FlowResult<List<PackedItem>> {
+        // TODO(b/535759198)
+        return flowOf(LoadingResponse.Success(emptyList()))
+    }
+
+    override fun search(parentItemId: ItemId, searchTerm: String): FlowResult<List<PackedItem>> {
+        // TODO(b/535759198)
+        return flowOf(LoadingResponse.Success(emptyList()))
+    }
+
+    override fun recents(rootItemId: ItemId): FlowResult<List<PackedItem>> {
+        // TODO(b/535759198)
+        return flowOf(LoadingResponse.Success(emptyList()))
+    }
+
+    override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
+        TODO("b/535759198")
     }
 
     /**
@@ -230,18 +216,13 @@ class DocumentsAuthority(
 
     private fun DocumentsRoot.toItem(): Root {
         return Root(
-            id =
-                ItemId(
-                    sourceName,
-                    DocumentsContract.buildRootUri(authority, rootId).toString(),
-                    userHandle.identifier,
-                ),
+            id = rootId.toItemId(),
             displayName = displayName,
             lastModifiedMs = null,
             // TODO(b/505174337): Shared handlers.
             capabilities =
                 ItemCapabilities(
-                    queryable = DocumentsQueryable(documentId),
+                    queryable = DocumentsQueryable(documentId.value),
                     sourceAttributable = sourceIconHandler,
                 ),
             totalBytes = capacityBytes,
@@ -250,24 +231,17 @@ class DocumentsAuthority(
     }
 
     private fun Document.toItem(): Item {
-        val documentUri = DocumentsContract.buildDocumentUri(authority, id)
-        val itemId =
-            ItemId(
-                source = sourceName,
-                internalId = documentUri.toString(),
-                userId = userHandle.identifier,
-            )
-        val resolvable = UriResolvable { documentUri }
+        val resolvable = UriResolvable { id.toUri() }
 
         return if (mimeType is MimeType.Dir) {
             Directory(
-                id = itemId,
+                id = id.toItemId(),
                 displayName = displayName,
                 lastModifiedMs = lastModifiedMs,
                 // TODO(b/505174337): Shared handlers.
                 capabilities =
                     ItemCapabilities(
-                        queryable = DocumentsQueryable(id),
+                        queryable = DocumentsQueryable(id.value),
                         sourceAttributable = sourceIconHandler,
                         uriResolvable = resolvable,
                     ),
@@ -276,7 +250,7 @@ class DocumentsAuthority(
             val openable = Openable {
                 withContext(backgroundDispatcher) {
                     runCatching {
-                        val uri = DocumentsContract.buildDocumentUri(authority, id)
+                        val uri = id.toUri()
                         userContext.contentResolver.openFileDescriptor(uri, "r")
                             ?: throw FileNotFoundException(
                                 "openFileDescriptor returned null for $uri"
@@ -285,7 +259,7 @@ class DocumentsAuthority(
                 }
             }
             File(
-                id = itemId,
+                id = id.toItemId(),
                 displayName = displayName,
                 lastModifiedMs = lastModifiedMs,
                 capabilities =
@@ -300,6 +274,58 @@ class DocumentsAuthority(
                 size = size ?: 0,
             )
         }
+    }
+
+    fun ItemId.toInternalId(): Result<EntryId> {
+        val expectedSource = this@DocumentsAuthority.sourceName
+        if (source != expectedSource) {
+            return Result.failure(
+                IllegalArgumentException("source mismatch: want=$expectedSource itemId=$this")
+            )
+        }
+        val expectedUserId: Int = userHandle.identifier
+        if (userId != expectedUserId) {
+            return Result.failure(
+                IllegalArgumentException("userId mismatch, want=$expectedUserId itemId=$this")
+            )
+        }
+        val uri = internalId.toUri()
+        val expectedAuthority = authority.authorityName
+        if (uri.authority == null || uri.authority != expectedAuthority) {
+            return Result.failure(
+                IllegalArgumentException(
+                    "authority mismatch, want=$expectedAuthority, itemId=$this"
+                )
+            )
+        }
+        return when {
+            DocumentsContract.isRootUri(userContext, uri) -> {
+                Result.success(EntryId.Root(DocumentsContract.getRootId(uri)))
+            }
+            DocumentsContract.isDocumentUri(userContext, uri) -> {
+                Result.success(EntryId.Document(DocumentsContract.getDocumentId(uri)))
+            }
+            else ->
+                Result.failure(
+                    IllegalArgumentException("resolveItem: unknown URI type, itemId=$this")
+                )
+        }
+    }
+
+    fun EntryId.toUri(): Uri {
+        return when (this) {
+            is EntryId.Root -> DocumentsContract.buildRootUri(authority.authorityName, value)
+            is EntryId.Document ->
+                DocumentsContract.buildDocumentUri(authority.authorityName, value)
+        }
+    }
+
+    fun EntryId.toItemId(): ItemId {
+        return ItemId(
+            source = sourceName,
+            internalId = toUri().toString(),
+            userId = userHandle.identifier,
+        )
     }
 
     /**

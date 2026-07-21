@@ -14,11 +14,12 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.configuration
+package com.android.filesapp.clients.core.configuration
 
 import android.content.Intent
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.configuration.SessionType
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
 import org.junit.Test
