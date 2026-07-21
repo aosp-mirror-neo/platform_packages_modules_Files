@@ -19,7 +19,9 @@ package com.android.filesapp.clients.core.configuration
 import android.content.Intent
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.configuration.SessionType
 import com.android.filesapp.shared.capability.UriResolvable
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,7 +47,7 @@ class SessionResultImplTest {
     fun setUp() {
         session = Session()
         // Initialize as a GetContent intent.
-        session.initialize(Intent(Intent.ACTION_GET_CONTENT))
+        session.initialize(RuntimeConfiguration(type = SessionType.GetContent))
         sessionResultImpl = SessionResultImpl(session)
     }
 
