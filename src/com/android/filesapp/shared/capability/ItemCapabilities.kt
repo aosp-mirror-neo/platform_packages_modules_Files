@@ -47,4 +47,15 @@ data class ItemCapabilities(
             sourceAttributable?.let { Capability.SOURCE_ATTRIBUTABLE },
             uriResolvable?.let { Capability.URI_RESOLVABLE },
         )
+
+    /** Replace this object's capabilities with non-null capabilities from [other]. */
+    fun overrideWith(other: ItemCapabilities): ItemCapabilities {
+        return ItemCapabilities(
+            deletable = other.deletable ?: deletable,
+            queryable = other.queryable ?: queryable,
+            parentQueryable = other.parentQueryable ?: parentQueryable,
+            openable = other.openable ?: openable,
+            sourceAttributable = other.sourceAttributable ?: sourceAttributable,
+        )
+    }
 }

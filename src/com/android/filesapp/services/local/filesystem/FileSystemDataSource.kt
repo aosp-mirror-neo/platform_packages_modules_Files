@@ -32,6 +32,7 @@ import androidx.paging.PagingState
 import com.android.filesapp.R
 import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.ObservationManager
+import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
@@ -63,6 +64,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -228,6 +230,25 @@ class FileSystemDataSource(
                 }
             }
         }
+    }
+
+    override fun children(parentItemId: ItemId): FlowResult<List<PackedItem>> {
+        // TODO(b/535759198)
+        return flowOf(LoadingResponse.Success(emptyList()))
+    }
+
+    override fun search(parentItemId: ItemId, searchTerm: String): FlowResult<List<PackedItem>> {
+        // TODO(b/535759198)
+        return flowOf(LoadingResponse.Success(emptyList()))
+    }
+
+    override fun recents(rootItemId: ItemId): FlowResult<List<PackedItem>> {
+        // TODO(b/535759198)
+        return flowOf(LoadingResponse.Success(emptyList()))
+    }
+
+    override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
+        TODO("b/535759198")
     }
 
     /**
