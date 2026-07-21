@@ -19,7 +19,6 @@ package com.android.filesapp.clients.core.configuration
 import android.content.Intent
 import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.configuration.SessionResult
-import com.android.filesapp.clients.shared.configuration.setSafResult
 import com.android.filesapp.shared.capability.UriResolvable
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
