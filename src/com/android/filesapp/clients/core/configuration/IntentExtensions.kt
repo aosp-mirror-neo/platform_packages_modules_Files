@@ -14,13 +14,15 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.clients.shared.configuration
+package com.android.filesapp.clients.core.configuration
 
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.SessionType
 
 /**
  * Aggregates all requested MIME types into a unique set for content filtering.
@@ -129,4 +131,57 @@ fun Intent.setSafResult(uris: List<Uri>, type: SessionType, mimeTypes: Set<Strin
     }
 
     return this
+}
+
+/** Parses the [Intent] into a [RuntimeConfiguration] for the system session. */
+fun Intent.toRuntimeConfiguration(): RuntimeConfiguration {
+    val type =
+        when (this.action) {
+            Intent.ACTION_OPEN_DOCUMENT -> SessionType.OpenDocument
+            Intent.ACTION_CREATE_DOCUMENT -> SessionType.CreateDocument
+            Intent.ACTION_GET_CONTENT -> SessionType.GetContent
+            Intent.ACTION_OPEN_DOCUMENT_TREE -> SessionType.OpenDocumentTree
+            else -> SessionType.Manager
+        }
+
+    return when (type) {
+        SessionType.OpenDocument,
+        SessionType.GetContent ->
+            RuntimeConfiguration(
+                type = type,
+                localOnly = this.getBoolean(Intent.EXTRA_LOCAL_ONLY),
+                mimeTypes = this.getMimeTypes(),
+                allowMultiple = this.getBoolean(Intent.EXTRA_ALLOW_MULTIPLE),
+                openableOnly = this.isOpenableOnly(),
+                excludeSelf = this.getBoolean(DocumentsContract.EXTRA_EXCLUDE_SELF),
+                prompt = this.getPrompt(),
+                showAdvanced = this.showsAdvanced(),
+            )
+        SessionType.CreateDocument ->
+            RuntimeConfiguration(
+                type = type,
+                localOnly = this.getBoolean(Intent.EXTRA_LOCAL_ONLY),
+                mimeTypes = this.getMimeTypes(),
+                title = this.getString(Intent.EXTRA_TITLE),
+                openableOnly = this.isOpenableOnly(),
+                excludeSelf = this.getBoolean(DocumentsContract.EXTRA_EXCLUDE_SELF),
+                prompt = this.getPrompt(),
+                showAdvanced = this.showsAdvanced(),
+            )
+        SessionType.OpenDocumentTree ->
+            RuntimeConfiguration(
+                type = type,
+                localOnly = this.getBoolean(Intent.EXTRA_LOCAL_ONLY),
+                excludeSelf = this.getBoolean(DocumentsContract.EXTRA_EXCLUDE_SELF),
+                prompt = this.getPrompt(),
+                showAdvanced = this.showsAdvanced(),
+            )
+        SessionType.Manager ->
+            RuntimeConfiguration(
+                type = type,
+                allowMultiple = true,
+                showAdvanced = this.showsAdvanced(),
+            )
+        else -> RuntimeConfiguration(type = type, showAdvanced = this.showsAdvanced())
+    }
 }
