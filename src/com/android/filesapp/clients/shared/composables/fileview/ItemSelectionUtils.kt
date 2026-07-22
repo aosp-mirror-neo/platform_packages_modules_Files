@@ -39,21 +39,9 @@ fun rememberItemIntentHandler(
 ): (Item, ItemIntent) -> Unit {
     return remember(selection, onActivate) {
         { item, intent ->
-            val currentSelection = selection.state.value
-            val isMultiSelectActive =
-                currentSelection.selectionMode == SelectionMode.Multi &&
-                    currentSelection.items.isNotEmpty()
-
             when (intent) {
                 ItemIntent.RangeToggle -> {
                     selection.toggle(item, SelectionMode.Multi)
-                }
-                ItemIntent.ToggleOrActivate -> {
-                    if (isMultiSelectActive) {
-                        selection.toggle(item, SelectionMode.Multi)
-                    } else {
-                        onActivate(item)
-                    }
                 }
                 ItemIntent.Activate -> {
                     onActivate(item)
