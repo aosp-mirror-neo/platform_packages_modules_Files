@@ -191,6 +191,46 @@ class LocalServiceImplTest {
             }
         }
 
+    @Test
+    fun testObserveRoots_filtersDuplicates() =
+        runTest(testDispatcher) {
+            val localService =
+                LocalServiceImpl(
+                    dataSourceProvider,
+                    backgroundScope,
+                    fileOperationManager,
+                    PagedQueryManager(backgroundScope),
+                )
+            val rootsChannel = localService.observeRoots(userHandle).produceIn(backgroundScope)
+
+            fun receive(): LoadingResponse<List<Root>> {
+                val result = rootsChannel.tryReceive()
+                assertWithMessage("channel not empty").that(result.isSuccess).isTrue()
+                return result.getOrThrow()
+            }
+
+            fun receiveSuccess(): List<Root> {
+                val response = receive()
+                assertThat(response).isInstanceOf(LoadingResponse.Success::class.java)
+                return (response as LoadingResponse.Success).data
+            }
+
+            assertThat(receive()).isInstanceOf(LoadingResponse.Loading::class.java)
+
+            val sourceA = DataSourceName("source_a")
+            val fakeSrcA = FakeDataSource(userHandle, sourceA)
+            val rootA1 = createRoot("source_a", "root-a1", "A1")
+            fakeSrcA.rootsFlow.value = listOf(rootA1, rootA1) // Duplicate roots!
+
+            dataSourceProvider.dataSourcesFlow.emit(
+                VersionedMap<DataSourceName, DataSource>().updated(sourceA to fakeSrcA)
+            )
+
+            val roots = receiveSuccess()
+            assertThat(roots).hasSize(1)
+            assertThat(roots[0].id).isEqualTo(rootA1.id)
+        }
+
     class FakeDataSource(
         override val userHandle: UserHandle,
         override val sourceName: DataSourceName,
