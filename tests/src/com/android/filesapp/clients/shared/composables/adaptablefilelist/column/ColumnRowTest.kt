@@ -69,7 +69,7 @@ class ColumnRowTest {
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
             mimeType = MimeType.File.Type("text", "plain"),
-            capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
+            capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
         )
 
     private fun createTestScope(

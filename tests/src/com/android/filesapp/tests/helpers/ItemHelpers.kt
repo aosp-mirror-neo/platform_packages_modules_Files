@@ -41,7 +41,7 @@ val DEFAULT_TEST_ROOT =
         lastModifiedMs = 0L,
         totalBytes = 1024L * 1024 * 100,
         availableBytes = 1024L * 1024 * 50,
-        capabilities = ItemCapabilities(sourceAttributable = fakeSourceAttributable),
+        capabilities = ItemCapabilities.with(sourceAttributable = fakeSourceAttributable),
     )
 
 // Creates a File with sensible defaults for testing
@@ -49,7 +49,8 @@ fun createTestFile(
     id: String = "1",
     displayName: String = "test.txt",
     lastModifiedMs: Long = 0L,
-    capabilities: ItemCapabilities = ItemCapabilities(sourceAttributable = fakeSourceAttributable),
+    capabilities: ItemCapabilities =
+        ItemCapabilities.with(sourceAttributable = fakeSourceAttributable),
     parent: Container = DEFAULT_TEST_ROOT,
     mimeType: MimeType.File = MimeType.File.Type("text", "plain"),
     size: Long = 1024L,
@@ -72,7 +73,7 @@ fun createTestDirectory(
     lastModifiedMs: Long = 0L,
     parent: Container = DEFAULT_TEST_ROOT,
     capabilities: ItemCapabilities =
-        ItemCapabilities(
+        ItemCapabilities.with(
             parentQueryable = ParentQueryable { parent },
             sourceAttributable = fakeSourceAttributable,
         ),
@@ -91,7 +92,8 @@ fun createTestRoot(
     id: String = "root",
     displayName: String = "Test Root",
     lastModifiedMs: Long = 0L,
-    capabilities: ItemCapabilities = ItemCapabilities(sourceAttributable = fakeSourceAttributable),
+    capabilities: ItemCapabilities =
+        ItemCapabilities.with(sourceAttributable = fakeSourceAttributable),
     totalBytes: Long = 1024L * 1024 * 100,
     availableBytes: Long = 1024L * 1024 * 50,
     source: DataSourceName = DataSourceName("test"),

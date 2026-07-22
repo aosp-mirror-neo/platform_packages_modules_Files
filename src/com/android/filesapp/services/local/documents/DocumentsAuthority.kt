@@ -218,7 +218,7 @@ class DocumentsAuthority(
                         displayName = item.displayName,
                         lastModifiedMs = item.lastModifiedMs,
                         capabilities =
-                            ItemCapabilities(
+                            ItemCapabilities.with(
                                     sourceAttributable = sourceIconHandler,
                                     uriResolvable = resolvable,
                                 )
@@ -241,7 +241,7 @@ class DocumentsAuthority(
                         displayName = item.displayName,
                         lastModifiedMs = item.lastModifiedMs,
                         capabilities =
-                            ItemCapabilities(
+                            ItemCapabilities.with(
                                     openable = openable,
                                     sourceAttributable = sourceIconHandler,
                                     uriResolvable = resolvable,
@@ -299,7 +299,7 @@ class DocumentsAuthority(
             displayName = displayName,
             lastModifiedMs = null,
             // TODO(b/505174337): Shared handlers.
-            capabilities = ItemCapabilities(sourceAttributable = sourceIconHandler),
+            capabilities = ItemCapabilities.with(sourceAttributable = sourceIconHandler),
             totalBytes = capacityBytes,
             availableBytes = availableBytes,
         )
@@ -315,7 +315,7 @@ class DocumentsAuthority(
                 lastModifiedMs = lastModifiedMs,
                 // TODO(b/505174337): Shared handlers.
                 capabilities =
-                    ItemCapabilities(
+                    ItemCapabilities.with(
                         sourceAttributable = sourceIconHandler,
                         uriResolvable = resolvable,
                     ),
@@ -337,7 +337,7 @@ class DocumentsAuthority(
                 displayName = displayName,
                 lastModifiedMs = lastModifiedMs,
                 capabilities =
-                    ItemCapabilities(
+                    ItemCapabilities.with(
                         openable = openable,
                         sourceAttributable = sourceIconHandler,
                         uriResolvable = resolvable,

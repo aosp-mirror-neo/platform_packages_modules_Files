@@ -30,13 +30,39 @@ package com.android.filesapp.shared.capability
  * ```
  */
 data class ItemCapabilities(
-    val deletable: Deletable? = null,
-    val queryable: Queryable? = null,
-    val parentQueryable: ParentQueryable? = null,
-    val openable: Openable? = null,
-    val sourceAttributable: SourceAttributable? = null,
-    val uriResolvable: UriResolvable? = null,
+    val deletable: Deletable?,
+    val queryable: Queryable?,
+    val parentQueryable: ParentQueryable?,
+    val openable: Openable?,
+    val sourceAttributable: SourceAttributable?,
+    val uriResolvable: UriResolvable?,
 ) {
+    companion object {
+        /**
+         * Create [ItemCapabilities] with a subset of capabilities, with unspecified capabilities
+         * set to null.
+         */
+        fun with(
+            deletable: Deletable? = null,
+            queryable: Queryable? = null,
+            parentQueryable: ParentQueryable? = null,
+            openable: Openable? = null,
+            sourceAttributable: SourceAttributable? = null,
+            uriResolvable: UriResolvable? = null,
+        ) =
+            ItemCapabilities(
+                deletable,
+                queryable,
+                parentQueryable,
+                openable,
+                sourceAttributable,
+                uriResolvable,
+            )
+
+        /** Empty capability set. */
+        val NONE = with()
+    }
+
     /** A list of all capabilities supported by this item, derived from the presence of handlers. */
     val all: List<Capability<*>> =
         listOfNotNull(
