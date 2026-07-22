@@ -49,6 +49,7 @@ import com.android.filesapp.clients.shared.composables.fileview.interaction.item
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
+import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.theme.radii
 
 /**
@@ -60,6 +61,7 @@ import com.android.filesapp.clients.shared.theme.radii
 fun ListItemScope.CompactRow() {
     val focusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
+    val selection = LocalSelection.current
 
     val currentItem = item
     val mimeType = currentItem.displayMimeType
@@ -110,7 +112,12 @@ fun ListItemScope.CompactRow() {
                 .padding(horizontal = 8.dp, vertical = 1.dp)
                 .clip(cornerShape)
                 .background(backgroundColor)
-                .itemInteraction(inputModeManager, focusRequester, onIntent)
+                .itemInteraction(
+                    inputModeManager,
+                    focusRequester,
+                    isSelectionActive = { selection.state.value.items.isNotEmpty() },
+                    onIntent,
+                )
                 .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Thumbnail(

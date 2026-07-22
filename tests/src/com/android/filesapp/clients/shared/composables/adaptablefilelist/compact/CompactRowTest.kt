@@ -34,6 +34,9 @@ import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
+import com.android.filesapp.clients.shared.selection.LocalSelection
+import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.clients.shared.selection.SelectionState
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
@@ -49,10 +52,12 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 class CompactRowTest {
@@ -90,23 +95,11 @@ class CompactRowTest {
 
     @Test
     fun displayName_isDisplayed() {
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) {
-                with(createTestScope()) { CompactRow() }
-            }
-        }
-
-        composeTestRule.onNodeWithText("test_file.txt").assertExists()
+        withCompactRow { composeTestRule.onNodeWithText("test_file.txt").assertExists() }
     }
 
     @Test
     fun subtitle_isDisplayed() {
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) {
-                with(createTestScope()) { CompactRow() }
-            }
-        }
-
         val timePattern = context.getString(R.string.last_modified_time)
         val expectedTime =
             LocalDateTime.now(fixedClock).format(DateTimeFormatter.ofPattern(timePattern))
@@ -116,7 +109,7 @@ class CompactRowTest {
         val expectedSize = Formatter.formatShortFileSize(context, 1024L)
         val expectedSubtitle = "txt • $expectedSize • $expectedTime"
 
-        composeTestRule.onNodeWithText(expectedSubtitle).assertExists()
+        withCompactRow { composeTestRule.onNodeWithText(expectedSubtitle).assertExists() }
     }
 
     @Test
@@ -129,111 +122,115 @@ class CompactRowTest {
                 capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
             )
 
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) {
-                with(createTestScope(item = directoryItem)) { CompactRow() }
-            }
+        withCompactRow(item = directoryItem) {
+            val folderText = context.getString(R.string.folder_type)
+            val timePattern = context.getString(R.string.last_modified_time)
+            val expectedTime =
+                LocalDateTime.now(fixedClock).format(DateTimeFormatter.ofPattern(timePattern))
+
+            composeTestRule.onNodeWithText(folderText, substring = true).assertExists()
+            composeTestRule.onNodeWithText(expectedTime, substring = true).assertExists()
+            // Size should be omitted for directories
+            composeTestRule
+                .onNodeWithText(context.getString(R.string.empty_size))
+                .assertDoesNotExist()
         }
-
-        val folderText = context.getString(R.string.folder_type)
-        val timePattern = context.getString(R.string.last_modified_time)
-        val expectedTime =
-            LocalDateTime.now(fixedClock).format(DateTimeFormatter.ofPattern(timePattern))
-
-        composeTestRule.onNodeWithText(folderText, substring = true).assertExists()
-        composeTestRule.onNodeWithText(expectedTime, substring = true).assertExists()
-        // Size should be omitted for directories
-        composeTestRule.onNodeWithText(context.getString(R.string.empty_size)).assertDoesNotExist()
     }
 
     @Test
     fun touchTapOnThumbnail_triggersRangeToggle() {
         var receivedIntent: ItemIntent? = null
 
+        withCompactRow(onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
+        }
+    }
+
+    private fun withCompactRow(
+        item: Item = testItem,
+        selectionState: ItemSelectionState = ItemSelectionState.None,
+        selectedItems: Set<Item> = emptySet(),
+        onIntent: (ItemIntent) -> Unit = mock(),
+        block: ((ItemIntent) -> Unit) -> Unit = {},
+    ) {
+        val scope =
+            createTestScope(
+                item = item,
+                selectionState = selectionState,
+                onIntentHandler = onIntent,
+            )
+        val selection = mock<Selection<Item>>()
+        whenever(selection.state)
+            .thenReturn(MutableStateFlow(SelectionState(items = selectedItems)))
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) {
-                with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
+            CompositionLocalProvider(
+                LocalClock provides fixedClock,
+                LocalSelection provides selection,
+            ) {
+                with(scope) { CompactRow() }
             }
         }
-
-        // Thumbnail is identified by its test tag or its container
-        composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
-
-        assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
+        block(onIntent)
     }
 
     @Test
-    fun touchTapOnRow_triggersToggleOrActivate() {
+    fun touchTapOnRow_whenNoSelection_triggersActivate() {
         var receivedIntent: ItemIntent? = null
 
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) {
-                with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
-            }
+        withCompactRow(onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Activate)
         }
+    }
 
-        composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
+    @Test
+    fun touchTapOnRow_whenSelectionActive_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
 
-        assertThat(receivedIntent).isEqualTo(ItemIntent.ToggleOrActivate)
+        withCompactRow(selectedItems = setOf(testItem), onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
+        }
     }
 
     @Test
     fun touchLongPress_triggersRangeToggle() {
         var receivedIntent: ItemIntent? = null
 
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) {
-                with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
-            }
+        withCompactRow(onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
         }
-
-        composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
-
-        assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
     }
 
     @Test
     fun mouseClickOnThumbnail_triggersRangeToggle() {
         var receivedIntent: ItemIntent? = null
 
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) {
-                with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
-            }
+        withCompactRow(onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
         }
-
-        composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
-
-        assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
     }
 
     @Test
     fun mouseClickOnRow_triggersSingleSelect() {
         var receivedIntent: ItemIntent? = null
 
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) {
-                with(createTestScope(onIntentHandler = { receivedIntent = it })) { CompactRow() }
-            }
+        withCompactRow(onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithText("test_file.txt").performMouseInput { click() }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.SingleSelect)
         }
-
-        composeTestRule.onNodeWithText("test_file.txt").performMouseInput { click() }
-
-        assertThat(receivedIntent).isEqualTo(ItemIntent.SingleSelect)
     }
 
     @Test
     fun mouseDoubleClick_triggersActivate() {
-        var intents = mutableListOf<ItemIntent>()
+        val intents = mutableListOf<ItemIntent>()
 
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) {
-                with(createTestScope(onIntentHandler = { intents.add(it) })) { CompactRow() }
-            }
+        withCompactRow(onIntent = { intents.add(it) }) {
+            composeTestRule.onNodeWithText("test_file.txt").performMouseInput { doubleClick() }
+            assertThat(intents).contains(ItemIntent.Activate)
         }
-
-        composeTestRule.onNodeWithText("test_file.txt").performMouseInput { doubleClick() }
-
-        assertThat(intents).contains(ItemIntent.Activate)
     }
 }
