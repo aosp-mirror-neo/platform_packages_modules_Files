@@ -49,43 +49,25 @@ class SelectionImpl<T : Item> @Inject constructor() : Selection<T> {
                 return@update SelectionState(setOf(item), nextCounts, mode)
             }
 
-            val isTransitioningToMulti =
-                current.selectionMode == SelectionMode.Single && mode == SelectionMode.Multi
             val isRemoving = item in current.items
 
             val nextItems =
-                if (isTransitioningToMulti) {
-                    // When transitioning to Multi mode, reset the selection. Since single selection
-                    // items lack a checkbox indicating they are part of a multi-select set, keeping
-                    // them during the transition is confusing as the user hasn't explicitly toggled
-                    // them into the new Multi group.
-                    setOf(item)
-                } else if (isRemoving) {
-                    // Deselect the item if it is already selected.
+                if (isRemoving) {
                     current.items - item
                 } else {
-                    // Select the item while preserving existing multi-selection items.
                     current.items + item
                 }
 
             val nextCounts =
-                if (isTransitioningToMulti) {
-                    mutableMapOf<Capability<*>, Int>().apply {
-                        for (capability in item.capabilities.all) {
-                            put(capability, 1)
-                        }
-                    }
-                } else {
-                    current.capabilityCounts.toMutableMap().apply {
-                        for (capability in item.capabilities.all) {
-                            val currentCount = get(capability) ?: 0
-                            val nextCount = if (isRemoving) currentCount - 1 else currentCount + 1
+                current.capabilityCounts.toMutableMap().apply {
+                    for (capability in item.capabilities.all) {
+                        val currentCount = get(capability) ?: 0
+                        val nextCount = if (isRemoving) currentCount - 1 else currentCount + 1
 
-                            if (nextCount > 0) {
-                                put(capability, nextCount)
-                            } else {
-                                remove(capability)
-                            }
+                        if (nextCount > 0) {
+                            put(capability, nextCount)
+                        } else {
+                            remove(capability)
                         }
                     }
                 }

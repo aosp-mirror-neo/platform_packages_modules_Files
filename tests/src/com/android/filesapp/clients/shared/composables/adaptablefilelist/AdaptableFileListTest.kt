@@ -158,16 +158,50 @@ class AdaptableFileListTest {
     }
 
     @Test
-    fun rowLongPress_startsMultiSelect() {
+    fun rowLongPress_togglesSelection_clearsPreviousSelectionOnTransitions() {
         val onActivate: (Item) -> Unit = mock()
         val layout = CompactLayout(onActivate = onActivate)
 
         withAdaptableFileList(layout = layout) { selection ->
-            // Long press on row body to start selection
+            // Long press testFile when nothing is selected (starts multi-select mode)
             composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
 
             verifyNoInteractions(onActivate)
-            assertThat(selection.selectedItems).contains(testFile)
+            assertThat(selection.selectedItems).containsExactly(testFile)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Reset to Single select active to set up transition scenario
+            selection.toggle(testFile, mode = SelectionMode.Single)
+            assertThat(selection.selectedItems).containsExactly(testFile)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
+
+            // Long press testFile when single-select is active on same item (remains selected and
+            // transitions to multi-select mode)
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
+
+            assertThat(selection.selectedItems).containsExactly(testFile)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Reset to Single select active to set up transition scenario for different item
+            selection.toggle(testFile, mode = SelectionMode.Single)
+            assertThat(selection.selectedItems).containsExactly(testFile)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
+
+            // Long press testFile2 when single-select is active (clears previous selection and
+            // transitions to multi-select mode)
+            composeTestRule.onNodeWithText("test_file_2.txt").performTouchInput { longClick() }
+
+            assertThat(selection.selectedItems).containsExactly(testFile2)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Long press testFile when multi-select is active (toggles selection on, preserving
+            // previous selection)
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
+            assertThat(selection.selectedItems).containsExactly(testFile2, testFile)
+
+            // Long press testFile2 when multi-select is active (toggles selection off)
+            composeTestRule.onNodeWithText("test_file_2.txt").performTouchInput { longClick() }
+            assertThat(selection.selectedItems).containsExactly(testFile)
         }
     }
 
@@ -219,3 +253,6 @@ class AdaptableFileListTest {
 
 private val Selection<Item>.selectedItems: Set<Item>
     get() = state.value.items
+
+private val Selection<Item>.selectionMode: SelectionMode
+    get() = state.value.selectionMode

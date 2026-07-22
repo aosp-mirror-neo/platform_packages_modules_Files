@@ -128,12 +128,12 @@ fun ListItemScope.CompactRow() {
                 currentItem.capabilities.sourceAttributable.takeIf { currentItem is Root },
             modifier =
                 Modifier.pointerGestures(
-                    touch = TouchInputHandler(onTap = { onIntent(ItemIntent.RangeToggle) }),
+                    touch = TouchInputHandler(onTap = { onIntent(ItemIntent.Toggle) }),
                     mouse =
                         MouseInputHandler(
                             onSingleClick = {
                                 focusRequester.requestFocus()
-                                onIntent(ItemIntent.RangeToggle)
+                                onIntent(ItemIntent.Toggle)
                             }
                         ),
                 ),

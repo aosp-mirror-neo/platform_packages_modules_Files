@@ -33,12 +33,9 @@ sealed interface ItemIntent {
      */
     data object Activate : ItemIntent
 
-    /** Add or remove this item from the range (checked) selection. */
-    data object RangeToggle : ItemIntent
+    /** Toggles selection of this item. */
+    data object Toggle : ItemIntent
 
-    /**
-     * Deselect all others and select only this item (i.e., mouse single-click). This is a
-     * mouse-only intent.
-     */
+    /** Selects only this item, replacing any existing selection (e.g. mouse single-click). */
     data object SingleSelect : ItemIntent
 }

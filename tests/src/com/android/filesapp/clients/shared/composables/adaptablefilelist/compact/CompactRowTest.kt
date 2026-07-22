@@ -36,6 +36,7 @@ import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionSta
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.clients.shared.selection.SelectionMode
 import com.android.filesapp.clients.shared.selection.SelectionState
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.DataSourceName
@@ -72,9 +73,9 @@ class CompactRowTest {
         File(
             id = ItemId(DataSourceName("source"), "1", 0),
             displayName = "test_file.txt",
+            mimeType = MimeType.File.Type("text", "plain"),
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
-            mimeType = MimeType.File.Type("text", "plain"),
             capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
         )
 
@@ -83,7 +84,7 @@ class CompactRowTest {
         selectionState: ItemSelectionState = ItemSelectionState.None,
         isFirst: Boolean = false,
         isLast: Boolean = false,
-        onIntentHandler: (ItemIntent) -> Unit = {},
+        onIntentHandler: (ItemIntent) -> Unit = mock(),
     ): ListItemScope =
         object : ListItemScope {
             override val item: Item = item
@@ -92,6 +93,48 @@ class CompactRowTest {
             override val isLast: Boolean = isLast
             override val onIntent = onIntentHandler
         }
+
+    /**
+     * Helper to render CompactRow inside a test composition with mocked dependencies
+     *
+     * @param selectionState The visual select state of the row under test
+     * @param selectionMode The active mode of the mock selection manager
+     */
+    private fun withCompactRow(
+        item: Item = testItem,
+        selectionState: ItemSelectionState = ItemSelectionState.None,
+        selectionMode: SelectionMode = SelectionMode.Multi,
+        selectedItems: Set<Item> = emptySet(),
+        selection: Selection<Item> = mock(),
+        isFirst: Boolean = false,
+        isLast: Boolean = false,
+        onIntent: (ItemIntent) -> Unit = mock(),
+        block: () -> Unit = {},
+    ) {
+        val scope =
+            createTestScope(
+                item = item,
+                selectionState = selectionState,
+                isFirst = isFirst,
+                isLast = isLast,
+                onIntentHandler = onIntent,
+            )
+        whenever(selection.state)
+            .thenReturn(
+                MutableStateFlow(
+                    SelectionState(items = selectedItems, selectionMode = selectionMode)
+                )
+            )
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalClock provides fixedClock,
+                LocalSelection provides selection,
+            ) {
+                with(scope) { CompactRow() }
+            }
+        }
+        block()
+    }
 
     @Test
     fun displayName_isDisplayed() {
@@ -138,40 +181,23 @@ class CompactRowTest {
     }
 
     @Test
-    fun touchTapOnThumbnail_triggersRangeToggle() {
+    fun touchTapOnThumbnail_whenSingleSelectActive_triggersToggle() {
         var receivedIntent: ItemIntent? = null
 
-        withCompactRow(onIntent = { receivedIntent = it }) {
+        withCompactRow(selectionMode = SelectionMode.Single, onIntent = { receivedIntent = it }) {
             composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
         }
     }
 
-    private fun withCompactRow(
-        item: Item = testItem,
-        selectionState: ItemSelectionState = ItemSelectionState.None,
-        selectedItems: Set<Item> = emptySet(),
-        onIntent: (ItemIntent) -> Unit = mock(),
-        block: ((ItemIntent) -> Unit) -> Unit = {},
-    ) {
-        val scope =
-            createTestScope(
-                item = item,
-                selectionState = selectionState,
-                onIntentHandler = onIntent,
-            )
-        val selection = mock<Selection<Item>>()
-        whenever(selection.state)
-            .thenReturn(MutableStateFlow(SelectionState(items = selectedItems)))
-        composeTestRule.setContent {
-            CompositionLocalProvider(
-                LocalClock provides fixedClock,
-                LocalSelection provides selection,
-            ) {
-                with(scope) { CompactRow() }
-            }
+    @Test
+    fun touchTapOnThumbnail_whenMultiSelectActive_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
         }
-        block(onIntent)
     }
 
     @Test
@@ -190,27 +216,73 @@ class CompactRowTest {
 
         withCompactRow(selectedItems = setOf(testItem), onIntent = { receivedIntent = it }) {
             composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
         }
     }
 
     @Test
-    fun touchLongPress_triggersRangeToggle() {
+    fun touchLongPress_whenNoSelection_triggersToggle() {
         var receivedIntent: ItemIntent? = null
 
-        withCompactRow(onIntent = { receivedIntent = it }) {
+        withCompactRow(
+            selectionState = ItemSelectionState.None,
+            onIntent = { receivedIntent = it },
+        ) {
             composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
         }
     }
 
     @Test
-    fun mouseClickOnThumbnail_triggersRangeToggle() {
+    fun touchLongPress_whenSingleSelectActive_triggersToggle() {
         var receivedIntent: ItemIntent? = null
 
-        withCompactRow(onIntent = { receivedIntent = it }) {
+        withCompactRow(selectionMode = SelectionMode.Single, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun touchLongPress_whenMultiSelectActive_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseClickOnThumbnail_whenNoSelection_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(
+            selectionState = ItemSelectionState.None,
+            onIntent = { receivedIntent = it },
+        ) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.RangeToggle)
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseClickOnThumbnail_whenSingleSelectActive_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Single, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseClickOnThumbnail_whenMultiSelectActive_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
         }
     }
 
