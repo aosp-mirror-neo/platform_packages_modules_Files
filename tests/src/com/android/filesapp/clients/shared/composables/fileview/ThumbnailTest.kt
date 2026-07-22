@@ -101,6 +101,18 @@ class ThumbnailTest {
     }
 
     @Test
+    fun thumbnail_highlighted_doesNotShowCheckIcon() {
+        composeTestRule.setContent {
+            Thumbnail(
+                mimeType = MimeType.File.Type("text", "plain"),
+                selectionState = ItemSelectionState.Highlighted,
+            )
+        }
+
+        composeTestRule.onNodeWithTag("thumbnail_check_select").assertDoesNotExist()
+    }
+
+    @Test
     fun thumbnail_emptyMimeType_showsFallback() {
         composeTestRule.setContent { Thumbnail(mimeType = MimeType.File.Unknown) }
 

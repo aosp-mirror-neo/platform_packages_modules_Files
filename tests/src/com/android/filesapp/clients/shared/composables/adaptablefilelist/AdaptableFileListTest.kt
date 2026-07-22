@@ -32,6 +32,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.paging.PagingData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
+import com.android.filesapp.clients.core.shell.FilesTheme
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.ColumnLayout
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactLayout
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
@@ -85,15 +86,18 @@ class AdaptableFileListTest {
         layout: Layout,
         items: List<Item> = listOf(testFile, testFile2),
         selection: SelectionImpl<Item> = SelectionImpl(),
+        isDesktop: Boolean = false,
         block: (SelectionImpl<Item>) -> Unit,
     ) {
         val state = ItemsState(items = flowOf(PagingData.from(items)))
         composeTestRule.setContent {
-            CompositionLocalProvider(
-                LocalSelection provides selection,
-                LocalClock provides systemClock,
-            ) {
-                AdaptableFileList(state = state, layout = layout)
+            FilesTheme(isDesktopOverride = isDesktop) {
+                CompositionLocalProvider(
+                    LocalSelection provides selection,
+                    LocalClock provides systemClock,
+                ) {
+                    AdaptableFileList(state = state, layout = layout)
+                }
             }
         }
         block(selection)
