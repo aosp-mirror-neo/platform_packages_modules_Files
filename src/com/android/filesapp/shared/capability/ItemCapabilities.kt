@@ -56,6 +56,7 @@ data class ItemCapabilities(
             parentQueryable = other.parentQueryable ?: parentQueryable,
             openable = other.openable ?: openable,
             sourceAttributable = other.sourceAttributable ?: sourceAttributable,
+            uriResolvable = other.uriResolvable ?: uriResolvable,
         )
     }
 }

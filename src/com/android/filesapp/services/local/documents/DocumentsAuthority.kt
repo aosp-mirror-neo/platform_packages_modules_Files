@@ -219,9 +219,10 @@ class DocumentsAuthority(
                         lastModifiedMs = item.lastModifiedMs,
                         capabilities =
                             ItemCapabilities(
-                                sourceAttributable = sourceIconHandler,
-                                uriResolvable = resolvable,
-                            ),
+                                    sourceAttributable = sourceIconHandler,
+                                    uriResolvable = resolvable,
+                                )
+                                .overrideWith(overridden),
                     )
                 } else {
                     val openable = Openable {
@@ -241,10 +242,11 @@ class DocumentsAuthority(
                         lastModifiedMs = item.lastModifiedMs,
                         capabilities =
                             ItemCapabilities(
-                                openable = openable,
-                                sourceAttributable = sourceIconHandler,
-                                uriResolvable = resolvable,
-                            ),
+                                    openable = openable,
+                                    sourceAttributable = sourceIconHandler,
+                                    uriResolvable = resolvable,
+                                )
+                                .overrideWith(overridden),
                         mimeType = MimeType.File(item.mimeType),
                         // TODO(b/505174337): File.size should be nullable.
                         size = item.size ?: 0,
