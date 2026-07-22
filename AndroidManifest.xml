@@ -90,7 +90,7 @@
     <provider
         android:name=".providers.local.LocalDocumentsProvider"
         android:label="@string/local_storage_provider_label"
-        android:authorities="com.android.filesapp.local.documents"
+        android:authorities="${applicationId}.local.documents"
         android:permission="android.permission.MANAGE_DOCUMENTS"
         android:forceUriPermissions="true"
         android:grantUriPermissions="true"
