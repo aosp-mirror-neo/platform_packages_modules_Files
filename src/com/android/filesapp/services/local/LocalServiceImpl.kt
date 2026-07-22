@@ -124,7 +124,11 @@ constructor(
                             // Apply protection here! e.g., cap at 50 per source
                             currentRoots[sourceName] = response.take(50)
                         }
-                        send(LoadingResponse.Success(currentRoots.values.flatten()))
+                        send(
+                            LoadingResponse.Success(
+                                currentRoots.values.flatten().distinctBy { it.id }
+                            )
+                        )
                     }
                 }
 
