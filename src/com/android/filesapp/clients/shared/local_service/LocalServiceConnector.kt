@@ -21,6 +21,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import android.util.Log
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import com.android.filesapp.shared.localservice.LocalService
 import com.android.filesapp.shared.localservice.LocalServiceBinder
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -39,7 +42,7 @@ import kotlinx.coroutines.flow.asStateFlow
 @Singleton
 class LocalServiceConnector
 @Inject
-constructor(@param:ApplicationContext private val context: Context) {
+constructor(@param:ApplicationContext private val context: Context) : DefaultLifecycleObserver {
     private val _service = MutableStateFlow<LocalService?>(null)
     /** Emits the currently active [LocalService] or null if the service is not connected. */
     val service: StateFlow<LocalService?> = _service.asStateFlow()
@@ -55,16 +58,37 @@ constructor(@param:ApplicationContext private val context: Context) {
             }
         }
 
-    /** Binds to the [LocalService] based on the defined Intent action. */
-    fun bind() {
-        val intent = Intent("com.android.filesapp.BIND_LOCAL_SERVICE")
+    /**
+     * Binds to the [LocalService] based on the defined Intent action.
+     *
+     * We use `onCreate` instead of `onStart`/`onResume` so that the local bound service is kept
+     * alive when the app instance goes into the background, ensuring uninterrupted service.
+     */
+    override fun onCreate(owner: LifecycleOwner) {
+        val intent = Intent(BIND_ACTION)
         intent.setPackage(context.packageName)
         context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        Log.d(TAG, "Binding to LocalService")
     }
 
-    /** Unbinds the [LocalService]. */
-    fun unbind() {
-        context.unbindService(connection)
+    /**
+     * Unbinds the [LocalService].
+     *
+     * We use `onDestroy` to match the `onCreate` binding, ensuring the service is only explicitly
+     * un-bound and destroyed when the activity itself is fully finished.
+     */
+    override fun onDestroy(owner: LifecycleOwner) {
+        try {
+            context.unbindService(connection)
+        } catch (e: IllegalArgumentException) {
+            Log.w(TAG, "Service was not registered", e)
+        }
         _service.value = null
+        Log.d(TAG, "Unbinding from LocalService")
+    }
+
+    companion object {
+        private const val TAG = "LocalServiceConnector"
+        private const val BIND_ACTION = "com.android.filesapp.BIND_LOCAL_SERVICE"
     }
 }
