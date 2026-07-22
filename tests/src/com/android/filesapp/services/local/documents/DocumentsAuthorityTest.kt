@@ -692,7 +692,7 @@ class DocumentsAuthorityTest {
                         lastModifiedMs = 987654321L,
                         mimeType = "text/plain",
                     ),
-                    ItemCapabilities(),
+                    ItemCapabilities.NONE,
                 )
 
             assertThat(item).isInstanceOf(File::class.java)
@@ -729,7 +729,7 @@ class DocumentsAuthorityTest {
                         lastModifiedMs = 123456789L,
                         mimeType = MimeType.Dir.value,
                     ),
-                    ItemCapabilities(),
+                    ItemCapabilities.NONE,
                 )
 
             assertThat(item).isInstanceOf(Directory::class.java)
@@ -767,7 +767,7 @@ class DocumentsAuthorityTest {
                         lastModifiedMs = null,
                         mimeType = null,
                     ),
-                    ItemCapabilities(),
+                    ItemCapabilities.NONE,
                 )
             } catch (e: Throwable) {
                 exception = e

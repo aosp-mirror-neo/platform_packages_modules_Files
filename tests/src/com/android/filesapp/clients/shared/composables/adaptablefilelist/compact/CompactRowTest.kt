@@ -75,7 +75,7 @@ class CompactRowTest {
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
             mimeType = MimeType.File.Type("text", "plain"),
-            capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
+            capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
         )
 
     private fun createTestScope(
@@ -119,7 +119,7 @@ class CompactRowTest {
                 id = ItemId(DataSourceName("source"), "2", 0),
                 displayName = "test_dir",
                 lastModifiedMs = fixedClock.millis(),
-                capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
+                capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
             )
 
         withCompactRow(item = directoryItem) {

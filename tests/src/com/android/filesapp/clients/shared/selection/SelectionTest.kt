@@ -138,7 +138,7 @@ class SelectionTest {
     @Test
     fun match_reflectsMatch() = runTest {
         val deletable = mock<Deletable>()
-        val item = createTestFile("1", capabilities = ItemCapabilities(deletable = deletable))
+        val item = createTestFile("1", capabilities = ItemCapabilities.with(deletable = deletable))
         val selection = SelectionImpl<Item>()
         val matchFlow = selection.match(Capability.DELETABLE)
 
@@ -151,8 +151,8 @@ class SelectionTest {
     @Test
     fun match_reflectsNoMatchWhenOneMissing() = runTest {
         val deletable = mock<Deletable>()
-        val item1 = createTestFile("1", capabilities = ItemCapabilities(deletable = deletable))
-        val item2 = createTestFile("2", capabilities = ItemCapabilities(deletable = null))
+        val item1 = createTestFile("1", capabilities = ItemCapabilities.with(deletable = deletable))
+        val item2 = createTestFile("2", capabilities = ItemCapabilities.with(deletable = null))
         val selection = SelectionImpl<Item>()
         val matchFlow = selection.match(Capability.DELETABLE)
 
@@ -167,8 +167,10 @@ class SelectionTest {
         val deletable1 = mock<Deletable>()
         val deletable2 = mock<Deletable>()
 
-        val item1 = createTestFile("1", capabilities = ItemCapabilities(deletable = deletable1))
-        val item2 = createTestFile("2", capabilities = ItemCapabilities(deletable = deletable2))
+        val item1 =
+            createTestFile("1", capabilities = ItemCapabilities.with(deletable = deletable1))
+        val item2 =
+            createTestFile("2", capabilities = ItemCapabilities.with(deletable = deletable2))
 
         val selection = SelectionImpl<Item>()
         val matchFlow = selection.match(Capability.DELETABLE)

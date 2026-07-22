@@ -92,7 +92,7 @@ constructor(@param:ServiceCoroutineScope private val serviceScope: CoroutineScop
                         pagingData.map {
                             dataSource.hydrate(
                                 it,
-                                ItemCapabilities(
+                                ItemCapabilities.with(
                                     queryable =
                                         InMemoryQueryable(
                                             it.itemId.toString(),

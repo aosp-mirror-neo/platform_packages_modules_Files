@@ -28,7 +28,7 @@ data class File(
     override val id: ItemId,
     override val displayName: String,
     override val lastModifiedMs: Long?,
-    override val capabilities: ItemCapabilities = ItemCapabilities(),
+    override val capabilities: ItemCapabilities = ItemCapabilities.NONE,
     val mimeType: MimeType.File,
     val size: Long,
 ) : Item

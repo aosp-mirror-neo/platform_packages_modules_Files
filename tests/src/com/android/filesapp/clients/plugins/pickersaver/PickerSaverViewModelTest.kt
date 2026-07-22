@@ -111,7 +111,9 @@ class PickerSaverViewModelTest {
         viewModel = createViewModel()
         val resolvable = UriResolvable { Uri.EMPTY }
         val mockItem =
-            mock<Item> { on { capabilities } doReturn ItemCapabilities(uriResolvable = resolvable) }
+            mock<Item> {
+                on { capabilities } doReturn ItemCapabilities.with(uriResolvable = resolvable)
+            }
         selectionStateFlow.value = SelectionState(items = setOf(mockItem))
 
         viewModel.onPrimaryActionClick()

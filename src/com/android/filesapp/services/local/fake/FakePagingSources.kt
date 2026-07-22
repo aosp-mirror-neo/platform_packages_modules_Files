@@ -63,7 +63,7 @@ class EndlessPagingSource(
                     mimeType = MimeType.File.Type("text", "plain"),
                     size = 1024L,
                     capabilities =
-                        ItemCapabilities(
+                        ItemCapabilities.with(
                             parentQueryable = { parent },
                             sourceAttributable = fakeSourceAttributable,
                         ),
@@ -117,7 +117,7 @@ class StaticPagingSource(
                         mimeType = config.mimeType,
                         size = config.bytes,
                         capabilities =
-                            ItemCapabilities(
+                            ItemCapabilities.with(
                                 parentQueryable = { parent },
                                 sourceAttributable = fakeSourceAttributable,
                             ),
@@ -128,7 +128,7 @@ class StaticPagingSource(
                         displayName = config.name,
                         lastModifiedMs = System.currentTimeMillis(),
                         capabilities =
-                            ItemCapabilities(
+                            ItemCapabilities.with(
                                 queryable = queryableFactory(config, itemId),
                                 parentQueryable = { parent },
                                 sourceAttributable = fakeSourceAttributable,
@@ -181,7 +181,7 @@ class SizedPagingSource(
                     mimeType = MimeType.File.Type("text", "plain"),
                     size = 512L,
                     capabilities =
-                        ItemCapabilities(
+                        ItemCapabilities.with(
                             parentQueryable = ParentQueryable { parent },
                             sourceAttributable = fakeSourceAttributable,
                         ),

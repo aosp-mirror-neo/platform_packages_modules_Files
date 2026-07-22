@@ -187,7 +187,7 @@ class FileSystemDataSource(
                             totalBytes = dir.totalSpace,
                             availableBytes = dir.usableSpace,
                             capabilities =
-                                ItemCapabilities(
+                                ItemCapabilities.with(
                                     queryable = FileSystemQueryable(dir),
                                     sourceAttributable = sourceIconHandler,
                                 ),
@@ -300,7 +300,7 @@ class FileSystemDataSource(
                 displayName = javaFile.name,
                 lastModifiedMs = javaFile.lastModified(),
                 capabilities =
-                    ItemCapabilities(
+                    ItemCapabilities.with(
                         queryable = FileSystemQueryable(javaFile),
                         deletable = deletable,
                         parentQueryable = FileSystemParentQueryable(javaFile),
@@ -326,7 +326,7 @@ class FileSystemDataSource(
                 mimeType = MimeType.File(mimeType),
                 size = javaFile.length(),
                 capabilities =
-                    ItemCapabilities(
+                    ItemCapabilities.with(
                         deletable = deletable,
                         // TODO(b/526476541): Should be shared.
                         parentQueryable = FileSystemParentQueryable(javaFile),
@@ -489,7 +489,7 @@ class FileSystemDataSource(
                     ItemId(sourceName, "/", userHandle.identifier),
                     "/",
                     0,
-                    ItemCapabilities(),
+                    ItemCapabilities.NONE,
                     0,
                     0,
                 )

@@ -76,7 +76,7 @@ class RecentsViewModelTest {
                 lastModifiedMs = 123456789L,
                 mimeType = MimeType.File.Type("text", "plain"),
                 size = 1024L,
-                capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
+                capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
             )
         val mockService = mock<LocalService>()
         whenever(mockService.query(any(), eq(Query.Recents), any()))
