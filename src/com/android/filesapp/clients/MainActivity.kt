@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.filesapp.clients.core.PluginManager
+import com.android.filesapp.clients.core.SelectionNavigationCoordinator
 import com.android.filesapp.clients.core.configuration.ResultEvent
 import com.android.filesapp.clients.core.configuration.SessionResultDeferred
 import com.android.filesapp.clients.core.configuration.toRuntimeConfiguration
@@ -78,6 +79,9 @@ class MainActivity : Hilt_MainActivity() {
 
     /** Bridge for signaling session completion. */
     @Inject lateinit var sessionResult: SessionResultDeferred
+
+    /** Coordinates clearing of selection when navigation routes change. */
+    @Inject lateinit var selectionNavigationCoordinator: SelectionNavigationCoordinator
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
