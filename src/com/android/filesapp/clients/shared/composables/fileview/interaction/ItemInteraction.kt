@@ -39,6 +39,7 @@ import com.android.filesapp.clients.shared.input.pointerGestures
 fun Modifier.itemInteraction(
     inputModeManager: InputModeManager,
     focusRequester: FocusRequester,
+    isSelectionActive: () -> Boolean,
     onIntent: (ItemIntent) -> Unit,
 ): Modifier {
     return this.onFocusChanged {
@@ -66,7 +67,13 @@ fun Modifier.itemInteraction(
                 TouchInputHandler(
                     // Touch interactions handle toggle/activation directly without requesting focus
                     // to avoid showing focus rings and unnecessary focus state transitions.
-                    onTap = { onIntent(ItemIntent.ToggleOrActivate) },
+                    onTap = {
+                        if (isSelectionActive()) {
+                            onIntent(ItemIntent.RangeToggle)
+                        } else {
+                            onIntent(ItemIntent.Activate)
+                        }
+                    },
                     onLongPress = { onIntent(ItemIntent.RangeToggle) },
                 ),
             mouse =

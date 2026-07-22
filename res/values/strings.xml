@@ -83,6 +83,7 @@
 
   <string name="delete_button">Delete</string>
   <string name="dialog_cancel_button">Cancel</string>
+  <string name="open_button">Open</string>
   <string name="delete_confirmation_message">Are you sure you want to delete?</string>
 
   <string name="selection_bar_cancel">Clear selection</string>
@@ -102,6 +103,10 @@
   <string name="preview_button_label">Preview</string>
   <string name="overflow_menu">More options</string>
   <string name="back">Back</string>
+  <string name="preview_previous">Previous</string>
+  <string name="preview_next">Next</string>
+  <string name="preview_open_in_new">Open in new</string>
+  <string name="preview_info">Info</string>
 
   <!-- Search Plugin strings -->
   <string name="search_files_everywhere">Search files everywhere</string>

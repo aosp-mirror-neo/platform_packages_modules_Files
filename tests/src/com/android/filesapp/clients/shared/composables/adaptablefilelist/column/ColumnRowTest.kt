@@ -33,6 +33,9 @@ import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
+import com.android.filesapp.clients.shared.selection.LocalSelection
+import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.clients.shared.selection.SelectionState
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.File
@@ -46,11 +49,13 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 class ColumnRowTest {
@@ -69,7 +74,7 @@ class ColumnRowTest {
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
             mimeType = MimeType.File.Type("text", "plain"),
-            capabilities = ItemCapabilities(parentQueryable = ParentQueryable { mock() }),
+            capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
         )
 
     private fun createTestScope(
@@ -90,6 +95,7 @@ class ColumnRowTest {
     private fun withColumnRow(
         item: Item = testItem,
         selectionState: ItemSelectionState = ItemSelectionState.None,
+        selectedItems: Set<Item> = emptySet(),
         onIntent: (ItemIntent) -> Unit = mock(),
         block: ((ItemIntent) -> Unit) -> Unit,
     ) {
@@ -99,8 +105,16 @@ class ColumnRowTest {
                 selectionState = selectionState,
                 onIntentHandler = onIntent,
             )
+        val selection = mock<Selection<Item>>()
+        whenever(selection.state)
+            .thenReturn(MutableStateFlow(SelectionState(items = selectedItems)))
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalClock provides fixedClock) { with(scope) { ColumnRow() } }
+            CompositionLocalProvider(
+                LocalClock provides fixedClock,
+                LocalSelection provides selection,
+            ) {
+                with(scope) { ColumnRow() }
+            }
         }
         block(onIntent)
     }
@@ -152,11 +166,20 @@ class ColumnRowTest {
     }
 
     @Test
-    fun touchClickOnRow_triggersToggleOrActivate() {
+    fun tap_whenNoSelection_triggersActivate() {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { click() }
 
-            verify(onIntent).invoke(ItemIntent.ToggleOrActivate)
+            verify(onIntent).invoke(ItemIntent.Activate)
+        }
+    }
+
+    @Test
+    fun tap_whenSelectionActive_triggersToggle() {
+        withColumnRow(selectedItems = setOf(testItem)) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { click() }
+
+            verify(onIntent).invoke(ItemIntent.RangeToggle)
         }
     }
 

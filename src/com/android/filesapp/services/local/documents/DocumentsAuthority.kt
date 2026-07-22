@@ -21,11 +21,6 @@ import android.net.Uri
 import android.os.UserHandle
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
-import androidx.paging.InvalidatingPagingSourceFactory
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
 import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.SharedFlowMap
@@ -36,15 +31,12 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
-import com.android.filesapp.shared.SortState
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Openable
-import com.android.filesapp.shared.capability.Queryable
 import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
-import com.android.filesapp.shared.localservice.PagedQueryResult
 import java.io.FileNotFoundException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -54,11 +46,10 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -158,9 +149,50 @@ class DocumentsAuthority(
         }
     }
 
-    override fun children(parentItemId: ItemId): FlowResult<List<PackedItem>> {
-        // TODO(b/535759198)
-        return flowOf(LoadingResponse.Success(emptyList()))
+    override fun children(parentItemId: ItemId): FlowResult<List<PackedItem>> = flow {
+        val id =
+            parentItemId
+                .toInternalId()
+                .fold(
+                    onSuccess = { it },
+                    onFailure = {
+                        emit(LoadingResponse.Error(it))
+                        return@flow
+                    },
+                )
+
+        val children: suspend (EntryId.Document) -> FlowResult<List<PackedItem>> =
+            { docId: EntryId.Document ->
+                val dq = DocumentsQuery.Children(authority.authorityName, docId.value)
+                observeDocumentsInternal(dq).map { response ->
+                    response.map { docs ->
+                        docs.map { doc ->
+                            PackedItem(
+                                doc.id.toItemId(),
+                                doc.displayName,
+                                doc.size,
+                                doc.lastModifiedMs,
+                                doc.mimeType.value,
+                            )
+                        }
+                    }
+                }
+            }
+
+        when (id) {
+            is EntryId.Root -> {
+                // root ID -> root doc ID
+                val root =
+                    (observeRootsInternal().first { it is LoadingResponse.Success }
+                            as LoadingResponse.Success)
+                        .data
+                        .first { it.rootId == id }
+                emitAll(children(root.documentId))
+            }
+            is EntryId.Document -> {
+                emitAll(children(id))
+            }
+        }
     }
 
     override fun search(parentItemId: ItemId, searchTerm: String): FlowResult<List<PackedItem>> {
@@ -174,7 +206,54 @@ class DocumentsAuthority(
     }
 
     override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
-        TODO("b/535759198")
+        return when (val id = item.itemId.toInternalId().getOrThrow()) {
+            is EntryId.Root -> {
+                throw IllegalStateException("hydrate should not be called on roots")
+            }
+            is EntryId.Document -> {
+                val resolvable = UriResolvable { id.toUri() }
+                if (item.mimeType == MimeType.Dir.value) {
+                    Directory(
+                        id = id.toItemId(),
+                        displayName = item.displayName,
+                        lastModifiedMs = item.lastModifiedMs,
+                        capabilities =
+                            ItemCapabilities.with(
+                                    sourceAttributable = sourceIconHandler,
+                                    uriResolvable = resolvable,
+                                )
+                                .overrideWith(overridden),
+                    )
+                } else {
+                    val openable = Openable {
+                        withContext(backgroundDispatcher) {
+                            runCatching {
+                                val uri = id.toUri()
+                                userContext.contentResolver.openFileDescriptor(uri, "r")
+                                    ?: throw FileNotFoundException(
+                                        "openFileDescriptor returned null for $uri"
+                                    )
+                            }
+                        }
+                    }
+                    File(
+                        id = id.toItemId(),
+                        displayName = item.displayName,
+                        lastModifiedMs = item.lastModifiedMs,
+                        capabilities =
+                            ItemCapabilities.with(
+                                    openable = openable,
+                                    sourceAttributable = sourceIconHandler,
+                                    uriResolvable = resolvable,
+                                )
+                                .overrideWith(overridden),
+                        mimeType = MimeType.File(item.mimeType),
+                        // TODO(b/505174337): File.size should be nullable.
+                        size = item.size ?: 0,
+                    )
+                }
+            }
+        }
     }
 
     /**
@@ -220,11 +299,7 @@ class DocumentsAuthority(
             displayName = displayName,
             lastModifiedMs = null,
             // TODO(b/505174337): Shared handlers.
-            capabilities =
-                ItemCapabilities(
-                    queryable = DocumentsQueryable(documentId.value),
-                    sourceAttributable = sourceIconHandler,
-                ),
+            capabilities = ItemCapabilities.with(sourceAttributable = sourceIconHandler),
             totalBytes = capacityBytes,
             availableBytes = availableBytes,
         )
@@ -240,8 +315,7 @@ class DocumentsAuthority(
                 lastModifiedMs = lastModifiedMs,
                 // TODO(b/505174337): Shared handlers.
                 capabilities =
-                    ItemCapabilities(
-                        queryable = DocumentsQueryable(id.value),
+                    ItemCapabilities.with(
                         sourceAttributable = sourceIconHandler,
                         uriResolvable = resolvable,
                     ),
@@ -263,7 +337,7 @@ class DocumentsAuthority(
                 displayName = displayName,
                 lastModifiedMs = lastModifiedMs,
                 capabilities =
-                    ItemCapabilities(
+                    ItemCapabilities.with(
                         openable = openable,
                         sourceAttributable = sourceIconHandler,
                         uriResolvable = resolvable,
@@ -326,64 +400,5 @@ class DocumentsAuthority(
             internalId = toUri().toString(),
             userId = userHandle.identifier,
         )
-    }
-
-    /**
-     * Lists children of a given document.
-     *
-     * @param parentDocumentId The ID of the document to query the children for.
-     * @see [android.provider.DocumentsProvider.queryChildDocuments]
-     */
-    inner class DocumentsQueryable(val parentDocumentId: String) : Queryable {
-        override suspend fun children(
-            observeScope: CoroutineScope,
-            sortState: SortState,
-            pagingConfig: PagingConfig,
-        ): PagedQueryResult {
-            val query = DocumentsQuery.Children(authority.authorityName, parentDocumentId)
-            var currentValue: LoadingResponse<out List<Document>> = LoadingResponse.Loading(null)
-            val factory = InvalidatingPagingSourceFactory {
-                object : PagingSource<Int, Item>() {
-                    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Item> {
-                        val pageNumber = params.key ?: 0
-                        val loadSize = params.loadSize
-                        val startOffset = pageNumber * loadSize
-                        val value = currentValue
-                        val docs =
-                            when (value) {
-                                is LoadingResponse.Success -> value.data
-                                is LoadingResponse.Error -> return LoadResult.Error(value.error)
-                                is LoadingResponse.Loading -> emptyList()
-                            }
-                        val endOffset = minOf(startOffset + loadSize, docs.size)
-                        val pagedDocs =
-                            if (startOffset < docs.size) docs.subList(startOffset, endOffset)
-                            else emptyList()
-
-                        return LoadResult.Page(
-                            data = pagedDocs.map { it.toItem() },
-                            prevKey = if (pageNumber > 0) pageNumber - 1 else null,
-                            nextKey = if (endOffset < docs.size) pageNumber + 1 else null,
-                        )
-                    }
-
-                    // TODO(b/505174337): Implement refresh key.
-                    override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
-                }
-            }
-            val docFlow = observeDocumentsInternal(query)
-            // TODO(b/505174337): Coroutine leak.
-            observeScope.launch {
-                docFlow
-                    .filter { it !is LoadingResponse.Loading }
-                    .collect {
-                        currentValue = it
-                        factory.invalidate()
-                    }
-            }
-            return PagedQueryResult(
-                Pager(config = pagingConfig, pagingSourceFactory = factory).flow
-            )
-        }
     }
 }

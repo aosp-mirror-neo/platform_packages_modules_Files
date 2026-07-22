@@ -37,7 +37,9 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.selection.LocalSelection
+import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionImpl
+import com.android.filesapp.clients.shared.selection.SelectionMode
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Item
@@ -68,14 +70,24 @@ class AdaptableFileListTest {
             lastModifiedMs = 123456789L,
         )
 
+    private val testFile2 =
+        createTestFile(
+            id = "2",
+            displayName = "test_file_2.txt",
+            mimeType = MimeType.File.Type("text", "plain"),
+            size = 2048L,
+            lastModifiedMs = 987654321L,
+        )
+
     private val systemClock = Clock.systemDefaultZone()
 
     private fun withAdaptableFileList(
         layout: Layout,
+        items: List<Item> = listOf(testFile, testFile2),
         selection: SelectionImpl<Item> = SelectionImpl(),
         block: (SelectionImpl<Item>) -> Unit,
     ) {
-        val state = ItemsState(items = flowOf(PagingData.from(listOf(testFile))))
+        val state = ItemsState(items = flowOf(PagingData.from(items)))
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalSelection provides selection,
@@ -88,15 +100,60 @@ class AdaptableFileListTest {
     }
 
     @Test
-    fun rowTap_whenNoSelection_triggersOnActivate() {
+    fun rowTap_triggersOnActivate_whenNoSelection() {
         val onActivate: (Item) -> Unit = mock()
         val layout = CompactLayout(onActivate = onActivate)
 
         withAdaptableFileList(layout = layout) { selection ->
+            // Tap row body when nothing is selected (triggers activation)
             composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
 
             verify(onActivate).invoke(testFile)
-            assertThat(selection.state.value.items).isEmpty()
+            assertThat(selection.selectedItems).isEmpty()
+        }
+    }
+
+    @Test
+    fun rowTap_togglesSelection_whenSingleSelectActive() {
+        val onActivate: (Item) -> Unit = mock()
+        val layout = CompactLayout(onActivate = onActivate)
+
+        withAdaptableFileList(layout = layout) { selection ->
+            // Single select testFile when nothing is selected
+            selection.toggle(testFile, mode = SelectionMode.Single)
+            assertThat(selection.selectedItems).containsExactly(testFile)
+
+            // TODO(b/536661523): update to preserve selection in a future CL that defines when
+            // selection should be cleared when transitioning to multi-mode
+            // Tap testFile2 when single-select is active (toggles selection on, discarding previous
+            // selection)
+            composeTestRule.onNodeWithText("test_file_2.txt").performTouchInput { click() }
+
+            verifyNoInteractions(onActivate)
+            assertThat(selection.selectedItems).containsExactly(testFile2)
+        }
+    }
+
+    @Test
+    fun rowTap_togglesSelection_whenMultiSelectActive() {
+        val onActivate: (Item) -> Unit = mock()
+        val layout = CompactLayout(onActivate = onActivate)
+
+        withAdaptableFileList(layout = layout) { selection ->
+            // Multi select testFile when nothing is selected
+            selection.toggle(testFile, mode = SelectionMode.Multi)
+            assertThat(selection.selectedItems).containsExactly(testFile)
+
+            // Tap testFile2 when multi-select is active (toggles selection on, preserving previous
+            // selection)
+            composeTestRule.onNodeWithText("test_file_2.txt").performTouchInput { click() }
+            assertThat(selection.selectedItems).containsExactly(testFile, testFile2)
+
+            // Tap testFile when multi-select is active (toggles selection off)
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
+
+            verifyNoInteractions(onActivate)
+            assertThat(selection.selectedItems).containsExactly(testFile2)
         }
     }
 
@@ -110,25 +167,7 @@ class AdaptableFileListTest {
             composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
 
             verifyNoInteractions(onActivate)
-            assertThat(selection.state.value.items).contains(testFile)
-        }
-    }
-
-    @Test
-    fun rowTap_whenMultiSelectActive_togglesSelection_insteadOfActivate() {
-        val onActivate: (Item) -> Unit = mock()
-        val layout = CompactLayout(onActivate = onActivate)
-
-        withAdaptableFileList(layout = layout) { selection ->
-            // 1. Start multi-select via long press
-            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
-            assertThat(selection.state.value.items).contains(testFile)
-
-            // 2. Tap row body - should TOGGLE (remove) since multi-select is active
-            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
-
-            verifyNoInteractions(onActivate)
-            assertThat(selection.state.value.items).isEmpty()
+            assertThat(selection.selectedItems).contains(testFile)
         }
     }
 
@@ -177,3 +216,6 @@ class AdaptableFileListTest {
         }
     }
 }
+
+private val Selection<Item>.selectedItems: Set<Item>
+    get() = state.value.items

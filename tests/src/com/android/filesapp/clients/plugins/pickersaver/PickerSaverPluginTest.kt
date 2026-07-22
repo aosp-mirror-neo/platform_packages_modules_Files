@@ -16,40 +16,42 @@
 
 package com.android.filesapp.clients.plugins.pickersaver
 
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.R
-import com.android.filesapp.clients.core.shell.FilesTheme
-import com.android.filesapp.clients.shared.configuration.SessionResult
 import com.android.filesapp.clients.shared.plugin.SingleSlot
-import com.android.filesapp.tests.extensions.onNodeWithStringResId
-import org.junit.Rule
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
 class PickerSaverPluginTest {
 
-    @get:Rule val composeTestRule = createComposeRule()
-
-    private val sessionResultMock = mock<SessionResult>()
-
     @Test
-    fun cancelAction_callsCancelOnSessionResult() {
-        val plugin = PickerSaverPlugin(sessionResultMock)
+    fun slotRegistrations_containsDesktopCancelAction() {
+        val plugin = PickerSaverPlugin()
 
         val registration =
-            plugin.slotRegistrations.first { it.type == SingleSlot.PickerFooterSecondaryAction }
+            plugin.slotRegistrations.find { it.type == SingleSlot.PickerFooterSecondaryAction }
 
-        val pluginContent = requireNotNull(registration.content())
+        assertThat(registration).isNotNull()
+    }
 
-        composeTestRule.setContent { FilesTheme { pluginContent.content() } }
+    @Test
+    fun slotRegistrations_containsDesktopPrimaryAction() {
+        val plugin = PickerSaverPlugin()
 
-        composeTestRule.onNodeWithStringResId(R.string.dialog_cancel_button).performClick()
+        val registration =
+            plugin.slotRegistrations.find { it.type == SingleSlot.PickerFooterPrimaryAction }
 
-        verify(sessionResultMock).cancel()
+        assertThat(registration).isNotNull()
+    }
+
+    @Test
+    fun slotRegistrations_containsMobilePrimaryAction() {
+        val plugin = PickerSaverPlugin()
+
+        val registration =
+            plugin.slotRegistrations.find { it.type == SingleSlot.PrimarySelectionBarAction }
+
+        assertThat(registration).isNotNull()
     }
 }

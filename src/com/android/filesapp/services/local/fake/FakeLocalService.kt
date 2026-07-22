@@ -179,7 +179,7 @@ class FakeLocalService(
                                     totalBytes = totalBytes,
                                     availableBytes = availableBytes,
                                     capabilities =
-                                        ItemCapabilities(
+                                        ItemCapabilities.with(
                                             queryable =
                                                 object : Queryable {
                                                     override suspend fun children(
@@ -211,7 +211,7 @@ class FakeLocalService(
                                 mimeType = match.mimeType,
                                 size = match.bytes,
                                 capabilities =
-                                    ItemCapabilities(
+                                    ItemCapabilities.with(
                                         parentQueryable = { currentParent },
                                         sourceAttributable = fakeSourceIcon,
                                     ),
@@ -224,7 +224,7 @@ class FakeLocalService(
                                     displayName = match.name,
                                     lastModifiedMs = match.lastModifiedMs,
                                     capabilities =
-                                        ItemCapabilities(
+                                        ItemCapabilities.with(
                                             parentQueryable = { currentParent },
                                             queryable =
                                                 object : Queryable {
@@ -294,7 +294,7 @@ class FakeLocalService(
                     totalBytes = totalBytes,
                     availableBytes = availableBytes,
                     capabilities =
-                        ItemCapabilities(
+                        ItemCapabilities.with(
                             queryable =
                                 object : Queryable {
                                     override suspend fun children(
@@ -353,7 +353,7 @@ class FakeLocalService(
                                         displayName = childConfig.name,
                                         lastModifiedMs = childConfig.lastModifiedMs,
                                         capabilities =
-                                            ItemCapabilities(
+                                            ItemCapabilities.with(
                                                 parentQueryable = { parentContainer },
                                                 sourceAttributable = fakeSourceIcon,
                                             ),
@@ -376,7 +376,7 @@ class FakeLocalService(
                                         displayName = childConfig.name,
                                         lastModifiedMs = childConfig.lastModifiedMs,
                                         capabilities =
-                                            ItemCapabilities(
+                                            ItemCapabilities.with(
                                                 parentQueryable = { parentContainer },
                                                 sourceAttributable = fakeSourceIcon,
                                             ),

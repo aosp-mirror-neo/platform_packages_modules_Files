@@ -31,7 +31,7 @@ data class Root(
     override val id: ItemId,
     override val displayName: String,
     override val lastModifiedMs: Long? = null,
-    override val capabilities: ItemCapabilities = ItemCapabilities(),
+    override val capabilities: ItemCapabilities = ItemCapabilities.NONE,
 
     /** The total number of bytes available in this root. */
     val totalBytes: Long?,
@@ -51,5 +51,5 @@ data class Directory(
     override val id: ItemId,
     override val displayName: String,
     override val lastModifiedMs: Long?,
-    override val capabilities: ItemCapabilities = ItemCapabilities(),
+    override val capabilities: ItemCapabilities = ItemCapabilities.NONE,
 ) : Container
