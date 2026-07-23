@@ -21,11 +21,15 @@ import com.android.filesapp.clients.shared.navigation.Route.OverlayRoute.Preview
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.clients.shared.selection.SelectionState
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.CapabilityMatch
+import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.shared.capability.Openable
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -56,6 +60,39 @@ class PreviewPluginTest {
         val registration =
             plugin.slotRegistrations.find { it.type == SingleSlot.SecondarySelectionBarAction }
         assertThat(registration).isNotNull()
+    }
+
+    @Test
+    fun secondarySelectionBarAction_returnsContentWhenOpenableItemsSelected() {
+        val plugin = PreviewPlugin(selection)
+        val registration =
+            plugin.slotRegistrations.find { it.type == SingleSlot.SecondarySelectionBarAction }!!
+
+        val openable = mock<Openable>()
+        val item =
+            mock<Item>().apply {
+                whenever(capabilities).thenReturn(ItemCapabilities.with(openable = openable))
+            }
+        val selectionState =
+            SelectionState(items = setOf(item), capabilityCounts = mapOf(Capability.OPENABLE to 1))
+        whenever(selection.state).thenReturn(MutableStateFlow(selectionState))
+
+        val content = registration.content()
+        assertThat(content).isNotNull()
+        assertThat(content?.id).isEqualTo("preview_selection_bar_action")
+    }
+
+    @Test
+    fun secondarySelectionBarAction_returnsNullWhenNoOpenableItemsSelected() {
+        val plugin = PreviewPlugin(selection)
+        val registration =
+            plugin.slotRegistrations.find { it.type == SingleSlot.SecondarySelectionBarAction }!!
+
+        val selectionState = SelectionState<Item>(items = emptySet())
+        whenever(selection.state).thenReturn(MutableStateFlow(selectionState))
+
+        val content = registration.content()
+        assertThat(content).isNull()
     }
 
     @Test
