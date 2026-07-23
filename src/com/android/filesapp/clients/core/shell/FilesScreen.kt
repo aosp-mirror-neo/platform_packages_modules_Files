@@ -134,6 +134,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                 },
                 topBar = { showNavIcon, onNavIconClicked ->
                     TopAppBar(
+                        modifier = Modifier.padding(bottom = 16.dp),
                         windowInsets = WindowInsets(0.dp),
                         colors =
                             TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
