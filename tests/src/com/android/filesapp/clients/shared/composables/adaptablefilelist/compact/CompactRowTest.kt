@@ -289,6 +289,16 @@ class CompactRowTest {
     }
 
     @Test
+    fun mouseDoubleClickOnThumbnail_triggersActivate() {
+        val intents = mutableListOf<ItemIntent>()
+
+        withCompactRow(onIntent = { intents.add(it) }) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { doubleClick() }
+            assertThat(intents).contains(ItemIntent.Activate)
+        }
+    }
+
+    @Test
     fun mouseCtrlClickOnThumbnail_whenNoSelection_triggersToggle() {
         var receivedIntent: ItemIntent? = null
 
