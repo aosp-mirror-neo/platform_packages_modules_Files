@@ -26,14 +26,14 @@ package com.android.filesapp.clients.shared.composables.fileview
  */
 enum class ItemSelectionState {
     /**
-     * The item is selected and should be rendered with a background highlight. This typically
-     * corresponds to passive selection (e.g. mouse single click).
+     * The item is selected and should be rendered with a background highlight without a checkbox.
+     * This corresponds to passive selection (e.g. single click) or desktop multi-select mode.
      */
     Highlighted,
 
     /**
-     * The item is selected and should be rendered with a checked state (e.g. a visible checkbox).
-     * This typically corresponds to active multi-select mode.
+     * The item is selected and should be rendered with a background highlight and a checkbox. This
+     * corresponds to active multi-select mode on non-desktop form factors.
      */
     CheckSelect,
 

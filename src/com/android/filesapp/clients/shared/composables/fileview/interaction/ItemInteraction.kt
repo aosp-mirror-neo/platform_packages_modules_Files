@@ -69,12 +69,12 @@ fun Modifier.itemInteraction(
                     // to avoid showing focus rings and unnecessary focus state transitions.
                     onTap = {
                         if (isSelectionActive()) {
-                            onIntent(ItemIntent.RangeToggle)
+                            onIntent(ItemIntent.Toggle)
                         } else {
                             onIntent(ItemIntent.Activate)
                         }
                     },
-                    onLongPress = { onIntent(ItemIntent.RangeToggle) },
+                    onLongPress = { onIntent(ItemIntent.Toggle) },
                 ),
             mouse =
                 MouseInputHandler(

@@ -40,6 +40,7 @@ import com.android.filesapp.clients.shared.composables.fileview.interaction.Item
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemSelectionState
 import com.android.filesapp.clients.shared.selection.LocalSelection
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.shared.Item
 
 /**
@@ -54,6 +55,7 @@ import com.android.filesapp.shared.Item
 fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Modifier) {
     val lazyListState = rememberLazyListState()
     val selection = LocalSelection.current
+    val isDesktop = LocalAdaptiveProperties.current.isDesktop
     val pagingItems = state.items.collectAsLazyPagingItems()
 
     val handleIntent = rememberItemIntentHandler(selection, layout.onActivate)
@@ -80,7 +82,8 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
                         index ->
                         val item = pagingItems[index] ?: return@items
 
-                        val itemSelectionState = rememberItemSelectionState(item.id, selection)
+                        val itemSelectionState =
+                            rememberItemSelectionState(item.id, selection, isDesktop)
 
                         val scope =
                             ListItemScopeImpl(

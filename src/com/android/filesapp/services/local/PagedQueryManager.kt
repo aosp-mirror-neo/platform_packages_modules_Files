@@ -21,7 +21,6 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.paging.map
-import com.android.filesapp.services.local.filesystem.FileSystemDataSource
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -110,10 +109,6 @@ constructor(@param:ServiceCoroutineScope private val serviceScope: CoroutineScop
     // TODO(b/535759198): Implement packed representation for roots to make all PackedItem->Item
     //  conversion paths uniform, then this function can be dropped.
     fun <T : Item> wrapItem(item: T, dataSource: DataSource): T {
-        // TODO(b/535759198): Implement hydrate()/children() for FileSystemDataSource first.
-        if (item.id.source == FileSystemDataSource.SOURCE_NAME) {
-            return item
-        }
         val capabilities =
             item.capabilities.copy(
                 queryable =

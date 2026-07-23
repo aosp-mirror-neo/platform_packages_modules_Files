@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * ItemsState provides the necessary data and layout configuration for the
  * [com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList] or
- * file grid. It holds a stream of [Item]s and the layout strategy to transform them into renderable
- * rows or grid items.
+ * [com.android.filesapp.clients.shared.composables.filegrid.FileGrid]. It holds a stream of [Item]s
+ * and the layout strategy to transform them into renderable rows or grid items.
  */
 @Stable data class ItemsState(val items: Flow<PagingData<Item>>)

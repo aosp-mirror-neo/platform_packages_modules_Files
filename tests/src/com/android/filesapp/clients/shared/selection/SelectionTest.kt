@@ -81,37 +81,19 @@ class SelectionTest {
     }
 
     @Test
-    fun selection_toggle_transitionSingleToMulti_onSameItem_remains_selected() = runTest {
-        val selection = SelectionImpl<Item>()
-        val item1 = createTestFile("item1")
-
-        // Enter single mode via a single click.
-        selection.toggle(item1, SelectionMode.Single)
-        assertThat(selection.state.value.items).containsExactly(item1)
-        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
-
-        // Mimic a long press on the same item to start multi selection. The item should remain
-        // selected and the mode should change to multi.
-        selection.toggle(item1, SelectionMode.Multi)
-        assertThat(selection.state.value.items).containsExactly(item1)
-        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
-    }
-
-    @Test
-    fun selection_toggle_transitionSingleToMulti_onDifferentItem_resetsSelection() = runTest {
+    fun selection_toggle_transitionSingleToMulti_preservesSelection() = runTest {
         val selection = SelectionImpl<Item>()
         val item1 = createTestFile("item1")
         val item2 = createTestFile("item2")
 
-        // Enter single mode via a single click.
+        // Enter single mode via single select
         selection.toggle(item1, SelectionMode.Single)
         assertThat(selection.state.value.items).containsExactly(item1)
         assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
 
-        // Mimic a long press on another item's thumbnail to start multi selection. The single
-        // selection should be replaced by the new multi selection.
+        // Toggle item2 into multi mode (preserves item1)
         selection.toggle(item2, SelectionMode.Multi)
-        assertThat(selection.state.value.items).containsExactly(item2)
+        assertThat(selection.state.value.items).containsExactly(item1, item2)
         assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
     }
 

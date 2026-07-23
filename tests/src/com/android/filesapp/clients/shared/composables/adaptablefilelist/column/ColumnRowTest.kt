@@ -35,6 +35,7 @@ import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionSta
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.clients.shared.selection.SelectionMode
 import com.android.filesapp.clients.shared.selection.SelectionState
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.DataSourceName
@@ -92,12 +93,20 @@ class ColumnRowTest {
             override val onIntent = onIntentHandler
         }
 
+    /**
+     * Helper to render ColumnRow inside a test composition with mocked dependencies
+     *
+     * @param selectionState The visual select state of the row under test
+     * @param selectionMode The active mode of the mock selection manager
+     */
     private fun withColumnRow(
         item: Item = testItem,
         selectionState: ItemSelectionState = ItemSelectionState.None,
+        selectionMode: SelectionMode = SelectionMode.Multi,
         selectedItems: Set<Item> = emptySet(),
+        selection: Selection<Item> = mock(),
         onIntent: (ItemIntent) -> Unit = mock(),
-        block: ((ItemIntent) -> Unit) -> Unit,
+        block: ((ItemIntent) -> Unit) -> Unit = {},
     ) {
         val scope =
             createTestScope(
@@ -105,9 +114,12 @@ class ColumnRowTest {
                 selectionState = selectionState,
                 onIntentHandler = onIntent,
             )
-        val selection = mock<Selection<Item>>()
         whenever(selection.state)
-            .thenReturn(MutableStateFlow(SelectionState(items = selectedItems)))
+            .thenReturn(
+                MutableStateFlow(
+                    SelectionState(items = selectedItems, selectionMode = selectionMode)
+                )
+            )
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalClock provides fixedClock,
@@ -150,18 +162,50 @@ class ColumnRowTest {
     }
 
     @Test
-    fun interactionOnThumbnail_touch_triggersRangeToggle() {
-        withColumnRow { onIntent ->
+    fun interactionOnThumbnail_touch_whenNoSelection_triggersToggle() {
+        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
-            verify(onIntent).invoke(ItemIntent.RangeToggle)
+            verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
 
     @Test
-    fun interactionOnThumbnail_mouse_triggersRangeToggle() {
-        withColumnRow { onIntent ->
+    fun interactionOnThumbnail_touch_whenSingleSelectActive_triggersToggle() {
+        withColumnRow(selectionMode = SelectionMode.Single) { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun interactionOnThumbnail_touch_whenMultiSelectActive_triggersToggle() {
+        withColumnRow(selectionMode = SelectionMode.Multi) { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun interactionOnThumbnail_mouse_whenNoSelection_triggersToggle() {
+        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
-            verify(onIntent).invoke(ItemIntent.RangeToggle)
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun interactionOnThumbnail_mouse_whenSingleSelectActive_triggersToggle() {
+        withColumnRow(selectionMode = SelectionMode.Single) { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun interactionOnThumbnail_mouse_whenMultiSelectActive_triggersToggle() {
+        withColumnRow(selectionMode = SelectionMode.Multi) { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
+            verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
 
@@ -179,16 +223,34 @@ class ColumnRowTest {
         withColumnRow(selectedItems = setOf(testItem)) { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { click() }
 
-            verify(onIntent).invoke(ItemIntent.RangeToggle)
+            verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
 
     @Test
-    fun touchLongClick_triggersRangeToggle() {
-        withColumnRow { onIntent ->
+    fun touchLongClick_whenNoSelection_triggersToggle() {
+        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { longClick() }
 
-            verify(onIntent).invoke(ItemIntent.RangeToggle)
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun touchLongClick_whenSingleSelectActive_triggersToggle() {
+        withColumnRow(selectionMode = SelectionMode.Single) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { longClick() }
+
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun touchLongClick_whenMultiSelectActive_triggersToggle() {
+        withColumnRow(selectionMode = SelectionMode.Multi) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { longClick() }
+
+            verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
 

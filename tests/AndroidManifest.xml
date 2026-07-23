@@ -13,6 +13,7 @@
      limitations under the License.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="com.android.filesapp.tests">
 
   <application android:debuggable="true">
@@ -20,7 +21,11 @@
     <activity
         android:name=".HiltTestActivity"
         android:exported="true">
-      <intent-filter>
+    </activity>
+
+    <!-- Remove the launcher intent filter merged from FilesAppCore to prevent duplicate launcher icons -->
+    <activity android:name="com.android.filesapp.clients.MainActivity">
+      <intent-filter tools:node="remove">
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
