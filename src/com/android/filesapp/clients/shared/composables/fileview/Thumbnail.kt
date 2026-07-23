@@ -34,8 +34,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.android.filesapp.clients.shared.theme.radii
+import com.android.filesapp.clients.shared.theme.RadiusTokens
 import com.android.filesapp.clients.shared.ui.SourceAttributableIcon
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.SourceAttributable
@@ -43,6 +44,17 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideSubcomposition
 import com.bumptech.glide.integration.compose.RequestState
 import com.bumptech.glide.load.engine.DiskCacheStrategy
+
+object Thumbnail {
+    /**
+     * container: the size of the Thumbnail container. icon: the size of the Thumbnail icon inside
+     * the container. cornerRadius: the corner radius of the Thumbnail container.
+     */
+    enum class Size(val container: Dp, val icon: Dp, val cornerRadius: Dp) {
+        Small(32.dp, 24.dp, RadiusTokens().small),
+        Large(112.dp, 64.dp, RadiusTokens().medium),
+    }
+}
 
 /**
  * Thumbnail renders a visual representation of an item, either a MIME type icon or a generic
@@ -52,6 +64,7 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy
 @Composable
 fun Thumbnail(
     mimeType: MimeType,
+    size: Thumbnail.Size = Thumbnail.Size.Small,
     selectionState: ItemSelectionState = ItemSelectionState.None,
     modifier: Modifier = Modifier,
     sourceAttributable: SourceAttributable? = null,
@@ -59,19 +72,19 @@ fun Thumbnail(
     Box(
         modifier =
             modifier
-                .size(32.dp)
+                .size(size.container)
                 .background(
                     MaterialTheme.colorScheme.surfaceContainerLowest,
-                    RoundedCornerShape(MaterialTheme.radii.small),
+                    RoundedCornerShape(size.cornerRadius),
                 )
-                .clip(RoundedCornerShape(MaterialTheme.radii.small)),
+                .clip(RoundedCornerShape(size.cornerRadius)),
         contentAlignment = Alignment.Center,
     ) {
         if (selectionState == ItemSelectionState.CheckSelect) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,
-                modifier = Modifier.size(24.dp).testTag("thumbnail_check_select"),
+                modifier = Modifier.size(size.icon).testTag("thumbnail_check_select"),
                 tint = MaterialTheme.colorScheme.primary,
             )
             return@Box
@@ -100,11 +113,15 @@ fun Thumbnail(
                 if (mimeType is MimeType.Dir) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.outline
 
-            FallbackIcon(imageVector = fallbackIcon, tint = iconTint)
+            FallbackIcon(
+                imageVector = fallbackIcon,
+                tint = iconTint,
+                modifier = Modifier.size(size.icon),
+            )
         } else {
             GlideSubcomposition(
                 model = mimeType,
-                modifier = Modifier.size(24.dp).testTag("thumbnail_image"),
+                modifier = Modifier.size(size.icon).testTag("thumbnail_image"),
                 requestBuilderTransform = {
                     // MIME icons are resolved from the local system registry. Since they are small
                     // and always available on disk, we disable the cache to avoid redundant write
@@ -120,13 +137,14 @@ fun Thumbnail(
                         FallbackIcon(
                             imageVector = Icons.Filled.Description,
                             tint = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(size.icon),
                         )
                     }
                     is RequestState.Success -> {
                         Image(
                             painter = painter,
                             contentDescription = null,
-                            modifier = Modifier.size(24.dp).testTag("thumbnail_success_image"),
+                            modifier = Modifier.size(size.icon).testTag("thumbnail_success_image"),
                         )
                     }
                 }
@@ -136,11 +154,11 @@ fun Thumbnail(
 }
 
 @Composable
-private fun FallbackIcon(imageVector: ImageVector, tint: Color) {
+private fun FallbackIcon(imageVector: ImageVector, tint: Color, modifier: Modifier = Modifier) {
     Icon(
         imageVector = imageVector,
         contentDescription = null,
-        modifier = Modifier.size(24.dp).testTag("thumbnail_fallback"),
+        modifier = modifier.testTag("thumbnail_fallback"),
         tint = tint,
     )
 }

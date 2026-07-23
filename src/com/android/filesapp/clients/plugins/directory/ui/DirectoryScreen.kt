@@ -22,25 +22,33 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.rememberResponsiveFileListLayout
+import com.android.filesapp.clients.shared.composables.filegrid.FileGrid
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.obtainViewModel
-import com.android.filesapp.shared.ViewMode.List
 import com.android.filesapp.shared.ViewMode.Grid
-import androidx.compose.material3.Text
 
 /**
- * DirectoryScreen renders files and directories using the [AdaptableFileList]. [DirectoryViewModel]
- * is responsible for loading the items to be displayed.
+ * DirectoryScreen renders files and directories using the [AdaptableFileList] or [FileGrid]
+ * depending on the view mode. [DirectoryViewModel] is responsible for loading the items to be
+ * displayed.
  */
 @Composable
 fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val layout =
-        rememberResponsiveFileListLayout(
-            onActivate = viewModel::onActivate,
-            onColumnHeaderClicked = viewModel::updateSort,
-        )
-    when (uiState.viewMode) {
-        List -> AdaptableFileList(state = uiState.itemsState, layout = layout)
-        Grid -> Text("Grid mode")
+    val isDesktop = LocalAdaptiveProperties.current.isDesktop
+
+    when {
+        uiState.viewMode == Grid && isDesktop -> {
+            FileGrid(state = uiState.itemsState, viewModel::onActivate)
+        }
+        else -> {
+            // Fall back to List layout if it's either in List mode or not desktop.
+            val listLayout =
+                rememberResponsiveFileListLayout(
+                    onActivate = viewModel::onActivate,
+                    onColumnHeaderClicked = viewModel::updateSort,
+                )
+            AdaptableFileList(state = uiState.itemsState, layout = listLayout)
+        }
     }
 }

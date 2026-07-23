@@ -18,13 +18,14 @@ package com.android.filesapp.clients.shared.composables.fileview.interaction
 
 /**
  * Defines internal intents that are emitted from rows or grid items within the
- * [com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList] or file
- * grid.
+ * [com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList] or
+ * [com.android.filesapp.clients.shared.composables.filegrid.FileGrid].
  *
  * These intents are an internal implementation detail and are NOT to be leaked outside the list or
  * grid component. They allow rows or grid items to emit high-level signals (e.g., [Activate]) which
- * the [com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList] or file
- * grid then translates into either internal selection updates or external layout action handlers.
+ * the [com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList] or
+ * [com.android.filesapp.clients.shared.composables.filegrid.FileGrid] then translates into either
+ * internal selection updates or external layout action handlers.
  */
 sealed interface ItemIntent {
     /**
