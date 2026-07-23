@@ -79,16 +79,6 @@ class MainActivity : Hilt_MainActivity() {
     /** Bridge for signaling session completion. */
     @Inject lateinit var sessionResult: SessionResultDeferred
 
-    override fun onStart() {
-        super.onStart()
-        localServiceConnector.bind()
-    }
-
-    override fun onStop() {
-        super.onStop()
-        localServiceConnector.unbind()
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -97,6 +87,7 @@ class MainActivity : Hilt_MainActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(localServiceConnector)
         session.initialize(intent.toRuntimeConfiguration())
         enableEdgeToEdge()
 
