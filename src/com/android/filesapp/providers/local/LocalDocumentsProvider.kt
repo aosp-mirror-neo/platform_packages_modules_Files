@@ -163,7 +163,7 @@ class LocalDocumentsProvider : DocumentsProvider() {
     }
 
     companion object {
-        const val AUTHORITY = "com.android.filesapp.local.documents"
+        const val AUTHORITY_SUFFIX = ".local.documents"
 
         private val DEFAULT_ROOT_PROJECTION =
             arrayOf(
