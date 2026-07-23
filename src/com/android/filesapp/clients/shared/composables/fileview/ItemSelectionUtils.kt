@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionMode
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -68,13 +69,16 @@ fun rememberItemIntentHandler(
 fun rememberItemSelectionState(
     itemId: ItemId,
     selection: Selection<Item>,
+    isDesktop: Boolean = LocalAdaptiveProperties.current.isDesktop,
 ): State<ItemSelectionState> {
-    return remember(itemId, selection) {
+    return remember(itemId, selection, isDesktop) {
             selection.state
                 .map { state ->
                     if (state.items.any { it.id == itemId }) {
                         when (state.selectionMode) {
-                            SelectionMode.Multi -> ItemSelectionState.CheckSelect
+                            SelectionMode.Multi ->
+                                if (isDesktop) ItemSelectionState.Highlighted
+                                else ItemSelectionState.CheckSelect
                             SelectionMode.Single -> ItemSelectionState.Highlighted
                         }
                     } else {
