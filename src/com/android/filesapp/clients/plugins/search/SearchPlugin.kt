@@ -16,13 +16,18 @@
 
 package com.android.filesapp.clients.plugins.search
 
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.plugin.AdaptiveVisibility
+import com.android.filesapp.clients.shared.plugin.MultiSlot
+import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.clients.shared.plugin.Order
 import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
 import javax.inject.Inject
+import kotlinx.coroutines.flow.flowOf
 
 /** SearchPlugin provides the search box functionality and dedicated search route. */
 class SearchPlugin @Inject constructor() : Plugin {
@@ -34,6 +39,7 @@ class SearchPlugin @Inject constructor() : Plugin {
             SlotRegistration(
                 type = SingleSlot.PrimaryTopBarSlot,
                 supportedRoutes = setOf(Route.Home::class),
+                visibility = AdaptiveVisibility.MobileOnly(),
                 content = {
                     PluginContent(
                         id = "search_box_collapsed",
@@ -46,6 +52,7 @@ class SearchPlugin @Inject constructor() : Plugin {
             SlotRegistration(
                 type = SingleSlot.PrimaryTopBarSlot,
                 supportedRoutes = setOf(Route.Search::class),
+                visibility = AdaptiveVisibility.MobileOnly(),
                 content = {
                     PluginContent(
                         id = "search_box_active",
@@ -58,6 +65,7 @@ class SearchPlugin @Inject constructor() : Plugin {
             SlotRegistration(
                 type = SingleSlot.MainContent,
                 supportedRoutes = setOf(Route.Search::class),
+                visibility = AdaptiveVisibility.Always(),
                 content = {
                     PluginContent(
                         id = "search_screen",
@@ -66,5 +74,27 @@ class SearchPlugin @Inject constructor() : Plugin {
                     )
                 },
             ),
+        )
+
+    override val multiSlotRegistrations =
+        listOf(
+            MultiSlotRegistration(
+                type = MultiSlot.TopBarActionItemsSlot,
+                visibility =
+                    AdaptiveVisibility.DesktopOnly(
+                        widthSizeClasses = setOf(WindowWidthSizeClass.Expanded)
+                    ),
+                produceContent = {
+                    flowOf(
+                        listOf(
+                            PluginContent(
+                                id = "desktop_search_box",
+                                priority = Order.FIRST,
+                                content = { DesktopSearchBox() },
+                            )
+                        )
+                    )
+                },
+            )
         )
 }

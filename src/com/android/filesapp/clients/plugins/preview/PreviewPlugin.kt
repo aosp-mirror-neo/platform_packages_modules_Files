@@ -30,6 +30,7 @@ import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
 import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.clients.shared.selection.match
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.CapabilityMatch
@@ -78,11 +79,17 @@ class PreviewPlugin @Inject constructor(private val selection: Selection<Item>) 
             SlotRegistration(
                 type = SingleSlot.SecondarySelectionBarAction,
                 content = {
-                    PluginContent(
-                        id = "preview_selection_bar_action",
-                        priority = Order.FIRST,
-                        content = { PreviewActionButton() },
-                    )
+                    val isMatch =
+                        selection.state.value.match(Capability.OPENABLE) is CapabilityMatch.Match
+                    if (isMatch) {
+                        PluginContent(
+                            id = "preview_selection_bar_action",
+                            priority = Order.FIRST,
+                            content = { PreviewActionButton() },
+                        )
+                    } else {
+                        null
+                    }
                 },
             ),
         )

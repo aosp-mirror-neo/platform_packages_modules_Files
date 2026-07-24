@@ -322,29 +322,31 @@ class FileSystemDataSource(
         }
     }
 
-    private fun getItem(path: Path): Result<PackedItem> {
-        val attrs = Files.readAttributes(path, BasicFileAttributes::class.java)
-        val extension = MimeTypeMap.getFileExtensionFromUrl(path.absolutePathString())
-        val mimeType =
-            if (attrs.isDirectory) {
-                MimeType.Dir.value
+    private suspend fun getItem(path: Path): Result<PackedItem> =
+        withContext(backgroundDispatcher) {
+            val attrs = Files.readAttributes(path, BasicFileAttributes::class.java)
+            val extension = MimeTypeMap.getFileExtensionFromUrl(path.absolutePathString())
+            val mimeType =
+                if (attrs.isDirectory) {
+                    MimeType.Dir.value
+                } else {
+                    MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase())
+                }
+            if (path.exists()) {
+                Result.success(
+                    PackedItem(
+                        itemId =
+                            ItemId(sourceName, path.absolutePathString(), userHandle.identifier),
+                        displayName = path.name,
+                        lastModifiedMs = attrs.lastModifiedTime().toMillis(),
+                        mimeType = mimeType,
+                        size = attrs.size(),
+                    )
+                )
             } else {
-                MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase())
+                Result.failure(FileNotFoundException("not found: $path"))
             }
-        if (!path.exists()) {
-            return Result.failure(FileNotFoundException("not found: $path"))
         }
-
-        return Result.success(
-            PackedItem(
-                itemId = ItemId(sourceName, path.absolutePathString(), userHandle.identifier),
-                displayName = path.name,
-                lastModifiedMs = attrs.lastModifiedTime().toMillis(),
-                mimeType = mimeType,
-                size = attrs.size(),
-            )
-        )
-    }
 
     /** If a given [path] matches an existing root, returns the root. */
     private fun getRoot(path: Path): Root? {
