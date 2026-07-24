@@ -16,6 +16,7 @@
 
 package com.android.filesapp.services.local
 
+import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.ItemId
 
 sealed interface PackedItemType {
@@ -39,16 +40,55 @@ sealed interface PackedItemType {
 
 /**
  * Value type representation of an item (file or directory) from any backend, suitable for storage.
+ *
+ * NOTE: In Soong, annotations are processed via KAPT on generated Java stubs rather than Kotlin
+ * AST. In the generated Java code, the JvmInline value class type "DataSourceName" is stripped and
+ * replaced with a raw String. As a result, the Room compiler cannot find a matching constructor for
+ * nested ItemId objects. We store the fields flatly (source, internalId, userId) to avoid this
+ * constructor mapping issue. This workaround would be unnecessary if Soong supported KSP, which is
+ * tracked in b/301063825.
  */
 data class PackedItem(
     val type: PackedItemType,
-    val itemId: ItemId,
+    val source: String,
+    val internalId: String,
+    val userId: Int,
     val displayName: String,
     val size: Long?,
     val lastModifiedMs: Long?,
     val mimeType: String?,
     // Root only
-    val totalBytes: Long?,
-    val availableBytes: Long?,
+    val totalBytes: Long? = null,
+    val availableBytes: Long? = null,
     val itemCapabilities: Long = 0L,
-)
+) {
+    val itemId: ItemId
+        get() = ItemId(DataSourceName(source), internalId, userId)
+
+    companion object {
+        operator fun invoke(
+            type: PackedItemType,
+            itemId: ItemId,
+            displayName: String,
+            size: Long?,
+            lastModifiedMs: Long?,
+            mimeType: String?,
+            totalBytes: Long? = null,
+            availableBytes: Long? = null,
+            itemCapabilities: Long = 0L,
+        ): PackedItem =
+            PackedItem(
+                type = type,
+                source = itemId.source.value,
+                internalId = itemId.internalId,
+                userId = itemId.userId,
+                displayName = displayName,
+                size = size,
+                lastModifiedMs = lastModifiedMs,
+                mimeType = mimeType,
+                totalBytes = totalBytes,
+                availableBytes = availableBytes,
+                itemCapabilities = itemCapabilities,
+            )
+    }
+}
