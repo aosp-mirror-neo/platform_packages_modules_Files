@@ -18,7 +18,10 @@ package com.android.filesapp.services.local.documents
 import android.provider.DocumentsContract
 import com.android.filesapp.shared.MimeType
 
-/** Type-safe wrapper for a DocumentsProvider document ID or a root ID. */
+/**
+ * Type-safe wrapper for a DocumentsProvider document ID or a root ID. Unique within the scope of a
+ * single provider.
+ */
 sealed interface EntryId {
     /** @see [android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID] */
     @JvmInline value class Document(val value: String) : EntryId

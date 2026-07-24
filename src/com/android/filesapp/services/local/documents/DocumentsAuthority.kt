@@ -350,7 +350,19 @@ class DocumentsAuthority(
         }
     }
 
-    fun ItemId.toInternalId(): Result<EntryId> {
+    /**
+     * [DocumentsContract.isDocumentUri] without a binder call so it's safe to call from the UI
+     * thread.
+     */
+    private fun isDocumentUri(uri: Uri) =
+        uri.pathSegments.let { it.size == 2 && it[0] == "document" }
+
+    /**
+     * [DocumentsContract.isRootUri] without a binder call so it's safe to call from the UI thread.
+     */
+    private fun isRootUri(uri: Uri) = uri.pathSegments.let { it.size == 2 && it[0] == "root" }
+
+    private fun ItemId.toInternalId(): Result<EntryId> {
         val expectedSource = this@DocumentsAuthority.sourceName
         if (source != expectedSource) {
             return Result.failure(
@@ -373,10 +385,10 @@ class DocumentsAuthority(
             )
         }
         return when {
-            DocumentsContract.isRootUri(userContext, uri) -> {
+            isRootUri(uri) -> {
                 Result.success(EntryId.Root(DocumentsContract.getRootId(uri)))
             }
-            DocumentsContract.isDocumentUri(userContext, uri) -> {
+            isDocumentUri(uri) -> {
                 Result.success(EntryId.Document(DocumentsContract.getDocumentId(uri)))
             }
             else ->
@@ -386,7 +398,7 @@ class DocumentsAuthority(
         }
     }
 
-    fun EntryId.toUri(): Uri {
+    private fun EntryId.toUri(): Uri {
         return when (this) {
             is EntryId.Root -> DocumentsContract.buildRootUri(authority.authorityName, value)
             is EntryId.Document ->
@@ -394,7 +406,7 @@ class DocumentsAuthority(
         }
     }
 
-    fun EntryId.toItemId(): ItemId {
+    private fun EntryId.toItemId(): ItemId {
         return ItemId(
             source = sourceName,
             internalId = toUri().toString(),
