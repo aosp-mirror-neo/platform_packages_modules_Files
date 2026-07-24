@@ -98,7 +98,11 @@ constructor(
                                         rootUpdates.send(
                                             Pair(
                                                 sourceName,
-                                                roots.map { pagedQueryManager.wrapItem(it, source) },
+                                                roots.map {
+                                                    // TODO: avoid cast?
+                                                    pagedQueryManager.hydrateItem(it, source)
+                                                        as Root
+                                                },
                                             )
                                         )
                                     }
@@ -184,7 +188,7 @@ constructor(
                     val dataSourceName = target.itemId.source
                     dataSources[dataSourceName]?.let { dataSource ->
                         dataSource.resolveItem(target.itemId).map { response ->
-                            response.map { pagedQueryManager.wrapItem(it, dataSource) }
+                            response.map { pagedQueryManager.hydrateItem(it, dataSource) }
                         }
                     }
                         ?: flowOf(

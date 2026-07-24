@@ -59,10 +59,14 @@ class LocalServiceImplTest {
         dataSourceProvider = FakeDataSourceProvider()
     }
 
-    private fun createRoot(source: String, id: String, title: String): Root {
-        return Root(
-            id = ItemId(DataSourceName(source), id, 0),
+    private fun createRoot(source: String, id: String, title: String): PackedItem {
+        return PackedItem(
+            type = PackedItemType.Root,
+            itemId = ItemId(DataSourceName(source), id, 0),
             displayName = title,
+            size = null,
+            lastModifiedMs = null,
+            mimeType = null,
             totalBytes = 1000L,
             availableBytes = 123L,
         )
@@ -228,19 +232,19 @@ class LocalServiceImplTest {
 
             val roots = receiveSuccess()
             assertThat(roots).hasSize(1)
-            assertThat(roots[0].id).isEqualTo(rootA1.id)
+            assertThat(roots[0].id).isEqualTo(rootA1.itemId)
         }
 
     class FakeDataSource(
         override val userHandle: UserHandle,
         override val sourceName: DataSourceName,
-        val rootsFlow: MutableStateFlow<List<Root>> = MutableStateFlow(emptyList()),
+        val rootsFlow: MutableStateFlow<List<PackedItem>> = MutableStateFlow(emptyList()),
     ) : DataSource {
-        var flowToReturn: Flow<List<Root>> = rootsFlow
+        var flowToReturn: Flow<List<PackedItem>> = rootsFlow
 
-        override fun observeRoots(): Flow<List<Root>> = flowToReturn
+        override fun observeRoots(): Flow<List<PackedItem>> = flowToReturn
 
-        override fun resolveItem(itemId: ItemId): FlowResult<Item> {
+        override fun resolveItem(itemId: ItemId): FlowResult<PackedItem> {
             TODO("Not implemented")
         }
 
@@ -260,7 +264,13 @@ class LocalServiceImplTest {
         }
 
         override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
-            TODO("b/535759198")
+            return Root(
+                id = item.itemId,
+                displayName = item.displayName,
+                lastModifiedMs = null,
+                totalBytes = item.totalBytes,
+                availableBytes = item.availableBytes,
+            )
         }
     }
 

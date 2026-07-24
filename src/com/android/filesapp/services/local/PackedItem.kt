@@ -47,4 +47,7 @@ data class PackedItem(
     val size: Long?,
     val lastModifiedMs: Long?,
     val mimeType: String?,
+    // Root only
+    val totalBytes: Long?,
+    val availableBytes: Long?,
 )

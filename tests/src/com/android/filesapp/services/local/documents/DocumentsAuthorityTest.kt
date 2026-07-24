@@ -31,7 +31,7 @@ import android.os.UserHandle
 import android.provider.DocumentsContract
 import android.system.Os
 import android.system.OsConstants
-import androidx.paging.PagingSource
+import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
@@ -50,7 +50,6 @@ import com.google.common.truth.Truth.assertThat
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -70,6 +69,11 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentsAuthorityTest {
+    companion object {
+        const val PACKAGE = "org.example.a"
+        const val AUTHORITY = "$PACKAGE.documents"
+        val AUTHORITY_ID = AuthorityId(PACKAGE, AUTHORITY)
+    }
 
     data class FakeRoot(val id: String, val title: String)
 
@@ -82,10 +86,6 @@ class DocumentsAuthorityTest {
         val children: List<FakeDocument> = emptyList(),
     )
 
-    fun authId(suffix: String) = AuthorityId("org.example.$suffix", "org.example.$suffix.documents")
-
-    fun sourceName(suffix: String) = DocumentsAuthority.createSourceName(authId(suffix))
-
     private val userHandle = UserHandle.of(0)
     private val testDispatcher = UnconfinedTestDispatcher()
     private val mockContext = mock<Context>()
@@ -96,7 +96,6 @@ class DocumentsAuthorityTest {
 
     // Fake package management.
     private lateinit var fakeRoots: MutableMap<AuthorityId, List<FakeRoot>>
-    private lateinit var authorityChangesFlow: MutableStateFlow<AuthoritySet>
     private lateinit var contentObservers: MutableMap<Uri, ContentObserver>
     // Fake document query results.
     private lateinit var fakeDocuments: MutableMap<Uri, List<FakeDocument>>
@@ -106,14 +105,8 @@ class DocumentsAuthorityTest {
         // Fake authorities.
         fakeRoots =
             mutableMapOf(
-                authId("a") to listOf(FakeRoot("root-a1", "A1"), FakeRoot("root-a2", "A2")),
-                authId("b") to listOf(FakeRoot("root-b1", "B1"), FakeRoot("root-b2", "B2")),
+                AUTHORITY_ID to listOf(FakeRoot("root-a1", "A1"), FakeRoot("root-a2", "A2"))
             )
-        // The real implementation sends a non-empty initial value.
-        authorityChangesFlow =
-            MutableStateFlow(AuthoritySet().authoritiesUpdated(fakeRoots.keys.toList()))
-        whenever(mockPackageMonitor.observeDocumentsProviderAuthorities(userHandle))
-            .thenReturn(authorityChangesFlow)
 
         // Fake ContentProviderClient.
         whenever(mockContext.contentResolver).thenReturn(mockContentResolver)
@@ -185,10 +178,6 @@ class DocumentsAuthorityTest {
         contentObservers = mutableMapOf()
     }
 
-    private fun updatePackages(block: (AuthoritySet) -> AuthoritySet) {
-        authorityChangesFlow.value = block(authorityChangesFlow.value)
-    }
-
     private inner class TestCursor(val uri: Uri, columnNames: Array<String>) :
         MatrixCursor(columnNames) {
         override fun registerContentObserver(observer: ContentObserver) {
@@ -248,31 +237,36 @@ class DocumentsAuthorityTest {
         return DocumentsAuthority(
             mockContext,
             userHandle,
-            sourceName("a"),
-            authId("a"),
+            DataSourceName("com.android.filesapp.documentsprovider:$AUTHORITY"),
+            AUTHORITY_ID,
             backgroundScope,
             testDispatcher,
         )
     }
 
+    private fun createTestItemId(authority: String, internalId: Uri) =
+        ItemId(
+            source = DataSourceName("com.android.filesapp.documentsprovider:$authority"),
+            internalId = internalId.toString(),
+            userId = 0,
+        )
+
     @Test
     fun testRootAttributes() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val rootsChannel = dataSource.observeRoots()
 
+            val rootsChannel = dataSource.observeRoots()
             val roots = rootsChannel.first { it.isNotEmpty() }
 
             assertThat(roots).isRootsList("A1", "A2")
             val root = roots.find { it.displayName == "A1" }!!
             assertThat(root.displayName).isEqualTo("A1")
-            assertThat(root.id)
+            assertThat(root.itemId)
                 .isEqualTo(
-                    ItemId(
-                        sourceName("a"),
-                        DocumentsContract.buildRootUri("org.example.a.documents", "root-a1")
-                            .toString(),
-                        0,
+                    createTestItemId(
+                        authority = AUTHORITY,
+                        internalId = DocumentsContract.buildRootUri(AUTHORITY, "root-a1"),
                     )
                 )
             assertThat(root.availableBytes).isEqualTo(123L)
@@ -283,129 +277,89 @@ class DocumentsAuthorityTest {
     fun testResolveRoot() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val uri = DocumentsContract.buildRootUri("org.example.a.documents", "root-a1")
-            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
+            val itemId =
+                createTestItemId(
+                    authority = AUTHORITY,
+                    internalId = DocumentsContract.buildRootUri(AUTHORITY, "root-a1"),
+                )
 
             val item =
                 dataSource
                     .resolveItem(itemId)
-                    .filterIsInstance<LoadingResponse.Success<Item>>()
+                    .filterIsInstance<LoadingResponse.Success<PackedItem>>()
                     .first()
                     .data
 
-            assertThat(item).isInstanceOf(Root::class.java)
-            assertThat(item.displayName).isEqualTo("A1")
-            assertThat(item.id).isEqualTo(itemId)
+            assertThat(item)
+                .isEqualTo(
+                    PackedItem(
+                        type = PackedItemType.Root,
+                        itemId = itemId,
+                        displayName = "A1",
+                        size = null,
+                        lastModifiedMs = null,
+                        mimeType = null,
+                        availableBytes = 123L,
+                        totalBytes = 1000L,
+                    )
+                )
         }
 
     @Test
     fun testResolveFile() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val authority = "org.example.a.documents"
             val docId = "doc1"
-            val uri = DocumentsContract.buildDocumentUri(authority, docId)
-            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
-
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = uri)
             fakeDocuments[uri] = listOf(FakeDocument(docId, "Document 1"))
 
             val item =
                 dataSource
                     .resolveItem(itemId)
-                    .filterIsInstance<LoadingResponse.Success<Item>>()
+                    .filterIsInstance<LoadingResponse.Success<PackedItem>>()
                     .first()
                     .data
 
-            assertThat(item).isInstanceOf(File::class.java)
             assertThat(item.displayName).isEqualTo("Document 1")
-            assertThat(item.id).isEqualTo(itemId)
-            assertThat((item as File).mimeType).isEqualTo(MimeType.File.Type("text", "plain"))
-
-            val uriResolvable = requireNotNull(item.capabilities.uriResolvable)
-            assertThat(uriResolvable.resolve(false)).isEqualTo(uri)
-        }
-
-    @Test
-    fun testOpenFile() =
-        runTest(testDispatcher) {
-            val dataSource = createDataSource()
-            val authority = "org.example.a.documents"
-            val docId = "doc1"
-            val uri = DocumentsContract.buildDocumentUri(authority, docId)
-            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
-
-            fakeDocuments[uri] = listOf(FakeDocument(docId, "Document 1"))
-
-            // Create an in-memory file.
-            val fd = Os.memfd_create("test_open", 0)
-            val pfd =
-                FileOutputStream(fd).use { fos ->
-                    val bytes = "hello world".encodeToByteArray()
-                    fos.write(bytes)
-                    Os.lseek(fd, 0L, OsConstants.SEEK_SET)
-                    ParcelFileDescriptor.dup(fd)
-                }
-
-            whenever(mockContentResolver.openFileDescriptor(eq(uri), eq("r"))).thenReturn(pfd)
-
-            val item =
-                dataSource
-                    .resolveItem(itemId)
-                    .filterIsInstance<LoadingResponse.Success<Item>>()
-                    .first()
-                    .data
-
-            assertThat(item).isInstanceOf(File::class.java)
-            val fileItem = item as File
-            val openable = fileItem.capabilities.openable
-            assertThat(openable).isNotNull()
-
-            val result = openable!!.open()
-            assertThat(result.isSuccess).isTrue()
-
-            val returnedPfd = result.getOrThrow()
-            assertThat(returnedPfd).isNotNull()
-
-            // Verify we can read from the fd.
-            val content =
-                ParcelFileDescriptor.AutoCloseInputStream(returnedPfd).use { fis ->
-                    fis.readBytes().toString(Charsets.UTF_8)
-                }
-            assertThat(content).isEqualTo("hello world")
+            assertThat(item.itemId).isEqualTo(itemId)
+            assertThat(item.mimeType).isEqualTo("text/plain")
         }
 
     @Test
     fun testResolveDirectory() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val authority = "org.example.a.documents"
             val docId = "dir1"
-            val uri = DocumentsContract.buildDocumentUri(authority, docId)
-            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
-
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = uri)
             fakeDocuments[uri] =
                 listOf(FakeDocument(docId, "Directory 1", mimeType = MimeType.Dir.value))
 
             val item =
                 dataSource
                     .resolveItem(itemId)
-                    .filterIsInstance<LoadingResponse.Success<Item>>()
+                    .filterIsInstance<LoadingResponse.Success<PackedItem>>()
                     .first()
                     .data
 
-            assertThat(item).isInstanceOf(Directory::class.java)
             assertThat(item.displayName).isEqualTo("Directory 1")
-            assertThat(item.id).isEqualTo(itemId)
-
-            val uriResolvable = requireNotNull(item.capabilities.uriResolvable)
-            assertThat(uriResolvable.resolve(false)).isEqualTo(uri)
+            assertThat(item.itemId).isEqualTo(itemId)
         }
 
     @Test
     fun testResolveItem_wrongSource() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val itemId = ItemId(DataSourceName("other.source"), "some-id", 0)
+            val itemId =
+                createTestItemId(
+                    authority = "org.example.non-existent.documents",
+                    internalId =
+                        DocumentsContract.buildDocumentUri(
+                            "org.example.non-existent.documents",
+                            "some-id",
+                        ),
+                )
 
             val response =
                 dataSource
@@ -421,8 +375,9 @@ class DocumentsAuthorityTest {
     fun testResolveItem_notFound() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val uri = DocumentsContract.buildRootUri("org.example.a.documents", "non-existent")
-            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, "non-existent")
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = docUri)
+            fakeDocuments[docUri] = emptyList()
 
             val response =
                 dataSource
@@ -498,66 +453,15 @@ class DocumentsAuthorityTest {
     }
 
     @Test
-    fun testSourceAttributableCapability() =
-        runTest(testDispatcher) {
-            val dataSource = createDataSource()
-            val uri = DocumentsContract.buildRootUri("org.example.a.documents", "root-a1")
-            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
-
-            val mockConstantState = mock<Drawable.ConstantState>()
-            val mockDrawable = mock<Drawable>()
-            whenever(mockDrawable.constantState).thenReturn(mockConstantState)
-            whenever(mockPackageManager.getApplicationIcon(eq("org.example.a")))
-                .thenReturn(mockDrawable)
-
-            val item =
-                dataSource
-                    .resolveItem(itemId)
-                    .filterIsInstance<LoadingResponse.Success<Item>>()
-                    .first()
-                    .data
-
-            val sourceAttributable = item.capabilities.sourceAttributable
-            assertThat(sourceAttributable).isNotNull()
-
-            val result = requireNotNull(sourceAttributable).getIcon()
-            assertThat(result.isSuccess).isTrue()
-            assertThat(result.getOrNull()).isEqualTo(mockConstantState)
-        }
-
-    @Test
-    fun testUriResolvableCapability() =
-        runTest(testDispatcher) {
-            val dataSource = createDataSource()
-            val authority = "org.example.a.documents"
-            val docId = "doc2"
-            val uri = DocumentsContract.buildDocumentUri(authority, docId)
-            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
-
-            fakeDocuments[uri] = listOf(FakeDocument(docId, "Document 2"))
-
-            val item =
-                dataSource
-                    .resolveItem(itemId)
-                    .filterIsInstance<LoadingResponse.Success<Item>>()
-                    .first()
-                    .data
-
-            val uriResolvable = item.capabilities.uriResolvable
-            assertThat(uriResolvable).isNotNull()
-
-            val result = requireNotNull(uriResolvable).resolve(false)
-            assertThat(result).isEqualTo(uri)
-        }
-
-    @Test
     fun testChildren_directory() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val authority = "org.example.a.documents"
             val parentId = "dir1"
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, parentId)
+            val childrenUri = DocumentsContract.buildChildDocumentsUri(AUTHORITY, parentId)
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = docUri)
 
-            fakeDocuments[DocumentsContract.buildChildDocumentsUri(authority, parentId)] =
+            fakeDocuments[childrenUri] =
                 listOf(
                     FakeDocument("file1", "File 1"),
                     FakeDocument("dir2", "Directory 2", mimeType = MimeType.Dir.value),
@@ -565,13 +469,7 @@ class DocumentsAuthorityTest {
 
             val response =
                 dataSource
-                    .children(
-                        ItemId(
-                            sourceName("a"),
-                            DocumentsContract.buildDocumentUri(authority, parentId).toString(),
-                            0,
-                        )
-                    )
+                    .children(itemId)
                     .filterIsInstance<LoadingResponse.Success<List<PackedItem>>>()
                     .first()
 
@@ -588,20 +486,14 @@ class DocumentsAuthorityTest {
     fun testChildren_root() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val authority = "org.example.a.documents"
-
-            fakeDocuments[DocumentsContract.buildChildDocumentsUri(authority, "doc_root-a1")] =
-                listOf(FakeDocument("file1", "File 1"))
+            val rootUri = DocumentsContract.buildRootUri(AUTHORITY, "root-a1")
+            val childrenUri = DocumentsContract.buildChildDocumentsUri(AUTHORITY, "doc_root-a1")
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = rootUri)
+            fakeDocuments[childrenUri] = listOf(FakeDocument("file1", "File 1"))
 
             val response =
                 dataSource
-                    .children(
-                        ItemId(
-                            sourceName("a"),
-                            DocumentsContract.buildRootUri(authority, "root-a1").toString(),
-                            0,
-                        )
-                    )
+                    .children(itemId)
                     .filterIsInstance<LoadingResponse.Success<List<PackedItem>>>()
                     .first()
 
@@ -615,18 +507,16 @@ class DocumentsAuthorityTest {
     fun testChildren_error() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val authority = "org.example.a.documents"
             val parentId = "dir1"
+            val itemId =
+                createTestItemId(
+                    authority = AUTHORITY,
+                    internalId = DocumentsContract.buildDocumentUri(AUTHORITY, parentId),
+                )
 
             val response =
                 dataSource
-                    .children(
-                        ItemId(
-                            sourceName("a"),
-                            DocumentsContract.buildDocumentUri(authority, parentId).toString(),
-                            0,
-                        )
-                    )
+                    .children(itemId)
                     .filterIsInstance<LoadingResponse.Error<List<PackedItem>>>()
                     .first()
 
@@ -637,24 +527,15 @@ class DocumentsAuthorityTest {
     fun testChildren_invalidation() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val authority = "org.example.a.documents"
             val parentId = "dir1"
-            val childrenUri = DocumentsContract.buildChildDocumentsUri(authority, parentId)
+            val docId = DocumentsContract.buildDocumentUri(AUTHORITY, parentId)
+            val childrenUri = DocumentsContract.buildChildDocumentsUri(AUTHORITY, parentId)
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = docId)
 
             fakeDocuments[childrenUri] = listOf(FakeDocument("file1", "File 1"))
 
             val results = mutableListOf<LoadingResponse<List<PackedItem>>>()
-            backgroundScope.launch {
-                dataSource
-                    .children(
-                        ItemId(
-                            sourceName("a"),
-                            DocumentsContract.buildDocumentUri(authority, parentId).toString(),
-                            0,
-                        )
-                    )
-                    .collect { results.add(it) }
-            }
+            backgroundScope.launch { dataSource.children(itemId).collect { results.add(it) } }
 
             assertThat(results).isNotEmpty()
             assertThat(results.last()).isInstanceOf(LoadingResponse.Success::class.java)
@@ -679,9 +560,8 @@ class DocumentsAuthorityTest {
     fun testHydrate_file() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val authority = "org.example.a.documents"
-            val uri = DocumentsContract.buildDocumentUri(authority, "doc1")
-            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, "doc1")
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = uri)
 
             val item =
                 dataSource.hydrate(
@@ -692,24 +572,22 @@ class DocumentsAuthorityTest {
                         size = 500L,
                         lastModifiedMs = 987654321L,
                         mimeType = "text/plain",
+                        totalBytes = null,
+                        availableBytes = null,
                     ),
                     ItemCapabilities.NONE,
                 )
 
             assertThat(item).isInstanceOf(File::class.java)
-
             with(item as File) {
                 assertThat(id).isEqualTo(itemId)
                 assertThat(displayName).isEqualTo("Document 1")
                 assertThat(size).isEqualTo(500L)
                 assertThat(lastModifiedMs).isEqualTo(987654321L)
                 assertThat(mimeType).isEqualTo(MimeType.File.Type("text", "plain"))
-                with(capabilities) {
-                    assertThat(uriResolvable).isNotNull()
-                    assertThat(sourceAttributable).isNotNull()
-                    assertThat(openable).isNotNull()
-                    assertThat(uriResolvable!!.resolve(false)).isEqualTo(uri)
-                }
+                checkSourceAttributable(item = this)
+                checkUriResolvable(item = this, expectedUri = uri)
+                checkOpenable(item = this)
             }
         }
 
@@ -717,9 +595,8 @@ class DocumentsAuthorityTest {
     fun testHydrate_directory() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val authority = "org.example.a.documents"
-            val uri = DocumentsContract.buildDocumentUri(authority, "dir1")
-            val itemId = ItemId(sourceName("a"), uri.toString(), 0)
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, "dir1")
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = uri)
 
             val item =
                 dataSource.hydrate(
@@ -730,6 +607,8 @@ class DocumentsAuthorityTest {
                         size = null,
                         lastModifiedMs = 123456789L,
                         mimeType = MimeType.Dir.value,
+                        totalBytes = null,
+                        availableBytes = null,
                     ),
                     ItemCapabilities.NONE,
                 )
@@ -739,73 +618,109 @@ class DocumentsAuthorityTest {
                 assertThat(id).isEqualTo(itemId)
                 assertThat(displayName).isEqualTo("Directory 1")
                 assertThat(lastModifiedMs).isEqualTo(123456789L)
-                with(capabilities) {
-                    assertThat(uriResolvable).isNotNull()
-                    assertThat(sourceAttributable).isNotNull()
-                    assertThat(openable).isNull()
-                    assertThat(uriResolvable!!.resolve(false)).isEqualTo(uri)
-                }
+                checkSourceAttributable(item = this)
+                checkUriResolvable(item = this, expectedUri = uri)
+                assertThat(capabilities.openable).isNull()
             }
         }
 
-    // TODO(b/535759198): support hydrate on roots
     @Test
-    fun testHydrate_root_throws() =
+    fun testHydrate_root() =
         runTest(testDispatcher) {
             val dataSource = createDataSource()
-            val authority = "org.example.a.documents"
+            val uri = DocumentsContract.buildRootUri(AUTHORITY, "root-a1")
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = uri)
 
-            var exception: Throwable? = null
-            try {
+            val item =
                 dataSource.hydrate(
                     PackedItem(
                         PackedItemType.Root,
-                        itemId =
-                            ItemId(
-                                sourceName("a"),
-                                DocumentsContract.buildRootUri(authority, "root-a1").toString(),
-                                0,
-                            ),
+                        itemId = itemId,
                         displayName = "Root 1",
                         size = null,
                         lastModifiedMs = null,
                         mimeType = null,
+                        totalBytes = 1000L,
+                        availableBytes = 123L,
                     ),
                     ItemCapabilities.NONE,
                 )
-            } catch (e: Throwable) {
-                exception = e
-            }
 
-            assertThat(exception).isInstanceOf(IllegalStateException::class.java)
-            assertThat(exception?.message).contains("hydrate should not be called on roots")
+            assertThat(item).isInstanceOf(Root::class.java)
+            with(item as Root) {
+                assertThat(id).isEqualTo(itemId)
+                assertThat(displayName).isEqualTo("Root 1")
+                assertThat(lastModifiedMs).isNull()
+                assertThat(totalBytes).isEqualTo(1000L)
+                assertThat(availableBytes).isEqualTo(123L)
+                with(capabilities) {
+                    assertThat(uriResolvable).isNull()
+                    assertThat(sourceAttributable).isNotNull()
+                    assertThat(openable).isNull()
+                }
+            }
         }
+
+    private suspend fun checkOpenable(item: Item) {
+        val openable = item.capabilities.openable
+        assertThat(openable).isNotNull()
+
+        // Create an in-memory file.
+        val fd = Os.memfd_create("test_open", 0)
+        val pfd =
+            FileOutputStream(fd).use { fos ->
+                val bytes = "hello world".encodeToByteArray()
+                fos.write(bytes)
+                Os.lseek(fd, 0L, OsConstants.SEEK_SET)
+                ParcelFileDescriptor.dup(fd)
+            }
+        whenever(mockContentResolver.openFileDescriptor(eq(item.id.internalId.toUri()), eq("r")))
+            .thenReturn(pfd)
+
+        val result = openable!!.open()
+        assertThat(result.isSuccess).isTrue()
+
+        val returnedPfd = result.getOrThrow()
+        assertThat(returnedPfd).isNotNull()
+
+        // Verify we can read from the fd.
+        val content =
+            ParcelFileDescriptor.AutoCloseInputStream(returnedPfd).use { fis ->
+                fis.readBytes().toString(Charsets.UTF_8)
+            }
+        assertThat(content).isEqualTo("hello world")
+    }
+
+    private suspend fun checkSourceAttributable(item: Item) {
+        val sourceAttributable = item.capabilities.sourceAttributable
+        assertThat(sourceAttributable).isNotNull()
+
+        val mockConstantState = mock<Drawable.ConstantState>()
+        val mockDrawable = mock<Drawable>()
+        whenever(mockDrawable.constantState).thenReturn(mockConstantState)
+        whenever(mockPackageManager.getApplicationIcon(eq(PACKAGE))).thenReturn(mockDrawable)
+
+        val result = requireNotNull(sourceAttributable).getIcon()
+        assertThat(result.isSuccess).isTrue()
+        assertThat(result.getOrNull()).isEqualTo(mockConstantState)
+    }
+
+    private suspend fun checkUriResolvable(item: Item, expectedUri: Uri) {
+        val uriResolvable = item.capabilities.uriResolvable
+
+        assertThat(uriResolvable).isNotNull()
+        assertThat(uriResolvable!!.resolve(false)).isEqualTo(expectedUri)
+    }
 }
 
 private fun IterableSubject.isRootsList(vararg expectedRoots: String) {
     comparingElementsUsing(
-            from<Root, String>({ actual, expected -> actual.displayName == expected }, "equals")
+            from<PackedItem, String>(
+                { actual, expected ->
+                    actual.type == PackedItemType.Root && actual.displayName == expected
+                },
+                "is root with title",
+            )
         )
         .containsExactlyElementsIn(expectedRoots)
-}
-
-private suspend fun <K : Any, V : Any> PagingSource<K, V>.loadRefresh():
-    PagingSource.LoadResult<K, V> {
-    return load(
-        PagingSource.LoadParams.Refresh(key = null, loadSize = 10, placeholdersEnabled = false)
-    )
-}
-
-private fun <K : Any, V : Any> PagingSource.LoadResult<K, V>.asPage():
-    PagingSource.LoadResult.Page<K, V> {
-    check(this is PagingSource.LoadResult.Page)
-    return this
-}
-
-private suspend fun <K : Any, V : Any> PagingSource<K, V>.loadAppend(
-    key: K
-): PagingSource.LoadResult<K, V> {
-    return load(
-        PagingSource.LoadParams.Append(key = key, loadSize = 10, placeholdersEnabled = false)
-    )
 }

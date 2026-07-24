@@ -22,9 +22,11 @@ import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.services.local.ObservationManager
+import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Truth.assertThat
 import java.io.FileInputStream
@@ -78,11 +80,14 @@ class FileSystemDataSourceTest {
             ItemId(FileSystemDataSource.SOURCE_NAME, tempFile.absolutePath, userHandle.identifier)
         return Pair(
             tempFile,
-            dataSource
-                .resolveItem(itemId)
-                .filterIsInstance<LoadingResponse.Success<Item>>()
-                .first()
-                .data,
+            dataSource.hydrate(
+                dataSource
+                    .resolveItem(itemId)
+                    .filterIsInstance<LoadingResponse.Success<PackedItem>>()
+                    .first()
+                    .data,
+                ItemCapabilities.NONE,
+            ),
         )
     }
 

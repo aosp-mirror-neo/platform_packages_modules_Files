@@ -115,7 +115,7 @@ class FileSystemDataSource(
     private val activeJobs = ConcurrentHashMap<String, Job>()
 
     // Cache of known roots for this data source's user.
-    @Volatile private var rootCache: List<Root>? = null
+    @Volatile private var rootCache: List<PackedItem>? = null
 
     private val sourceIconDeferred: Deferred<Drawable.ConstantState> =
         serviceScope.async(backgroundDispatcher, start = CoroutineStart.LAZY) {
@@ -128,7 +128,7 @@ class FileSystemDataSource(
         runCatching { sourceIconDeferred.await() }
     }
 
-    override fun observeRoots(): Flow<List<Root>> =
+    override fun observeRoots(): Flow<List<PackedItem>> =
         flow {
                 Log.d(TAG, "Initial load of volume roots.")
                 emit(getRoots())
@@ -144,10 +144,10 @@ class FileSystemDataSource(
 
     /**
      * Queries the [StorageManager] for all currently mounted storage volumes and converts them into
-     * [Root] items.
+     * [PackedItem] items representing roots.
      */
-    private fun getRoots(): List<Root> {
-        val roots: List<Root> =
+    private fun getRoots(): List<PackedItem> {
+        val roots: List<PackedItem> =
             runCatching {
                     val storageManager =
                         requireNotNull(userContext.getSystemService(StorageManager::class.java))
@@ -171,7 +171,7 @@ class FileSystemDataSource(
                         // Override the volume name to be the device name for the primary volume
                         // only, otherwise use the volume description for this root.
                         val displayName =
-                            if (volume.isPrimary() && volume.isEmulated()) {
+                            if (volume.isPrimary && volume.isEmulated) {
                                 Settings.Global.getString(
                                     userContext.contentResolver,
                                     Settings.Global.DEVICE_NAME,
@@ -180,14 +180,15 @@ class FileSystemDataSource(
                                 volume.getDescription(userContext)
                             }
 
-                        Root(
-                            id = rootId,
-                            displayName,
+                        PackedItem(
+                            PackedItemType.Root,
+                            itemId = rootId,
+                            displayName = displayName,
+                            size = null,
                             lastModifiedMs = dir.lastModified(),
+                            mimeType = null,
                             totalBytes = dir.totalSpace,
                             availableBytes = dir.usableSpace,
-                            capabilities =
-                                ItemCapabilities.with(sourceAttributable = sourceIconHandler),
                         )
                     }
                 }
@@ -199,7 +200,7 @@ class FileSystemDataSource(
         return roots
     }
 
-    override fun resolveItem(itemId: ItemId): FlowResult<Item> {
+    override fun resolveItem(itemId: ItemId): FlowResult<PackedItem> {
         return flow {
             emit(LoadingResponse.Loading(null))
             val path =
@@ -216,8 +217,7 @@ class FileSystemDataSource(
                     emit(LoadingResponse.Error(it))
                     return@flow
                 }
-            // TODO(b/535759198): pass Queryables here
-            emit(LoadingResponse.Success(hydrate(initialItem, ItemCapabilities.NONE)))
+            emit(LoadingResponse.Success(initialItem))
 
             Log.d(TAG, "resolveItem: Starting observation for $path")
             observationManager.observeLocalFile(userHandle, path.absolutePathString()).collect {
@@ -227,8 +227,7 @@ class FileSystemDataSource(
                         emit(LoadingResponse.Error(it))
                         return@collect
                     }
-                // TODO(b/535759198): pass Queryables here
-                emit(LoadingResponse.Success(hydrate(updatedItem, ItemCapabilities.NONE)))
+                emit(LoadingResponse.Success(updatedItem))
             }
         }
     }
@@ -283,7 +282,16 @@ class FileSystemDataSource(
             else null
         return when (item.type) {
             is PackedItemType.Root -> {
-                TODO("b/535759198: implement roots")
+                Root(
+                    id = item.itemId,
+                    displayName = item.displayName,
+                    lastModifiedMs = null,
+                    capabilities =
+                        ItemCapabilities.with(sourceAttributable = sourceIconHandler)
+                            .overrideWith(overridden),
+                    totalBytes = item.totalBytes,
+                    availableBytes = item.totalBytes,
+                )
             }
             is PackedItemType.Directory -> {
                 Directory(
@@ -331,6 +339,10 @@ class FileSystemDataSource(
 
     private suspend fun getItem(path: Path): Result<PackedItem> =
         withContext(backgroundDispatcher) {
+            val root = getRoot(path)
+            if (root != null) {
+                return@withContext Result.success(root)
+            }
             val attrs = Files.readAttributes(path, BasicFileAttributes::class.java)
             val extension = MimeTypeMap.getFileExtensionFromUrl(path.absolutePathString())
             val mimeType =
@@ -349,6 +361,8 @@ class FileSystemDataSource(
                         lastModifiedMs = attrs.lastModifiedTime().toMillis(),
                         mimeType = mimeType,
                         size = attrs.size(),
+                        totalBytes = null,
+                        availableBytes = null,
                     )
                 )
             } else {
@@ -357,10 +371,10 @@ class FileSystemDataSource(
         }
 
     /** If a given [path] matches an existing root, returns the root. */
-    private fun getRoot(path: Path): Root? {
+    private fun getRoot(path: Path): PackedItem? {
         // Ensure roots are cached for this user.
         val knownRoots = rootCache ?: getRoots()
-        return knownRoots.find { it.id.internalId == path.absolutePathString() }
+        return knownRoots.find { it.itemId.internalId == path.absolutePathString() }
     }
 
     /**
@@ -391,7 +405,8 @@ class FileSystemDataSource(
         override suspend fun parent(): Container? {
             val parentPath = path.parent ?: return null
             getRoot(parentPath)?.let {
-                return it
+                // TODO(b/535759198): pass Queryables here
+                return hydrate(it, ItemCapabilities.NONE) as? Directory
             }
             val packedItem =
                 getItem(parentPath).getOrElse {
