@@ -23,6 +23,7 @@ import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.PackedItem
+import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
@@ -168,6 +169,8 @@ class DocumentsAuthority(
                     response.map { docs ->
                         docs.map { doc ->
                             PackedItem(
+                                if (doc.mimeType is MimeType.Dir) PackedItemType.Directory
+                                else PackedItemType.File,
                                 doc.id.toItemId(),
                                 doc.displayName,
                                 doc.size,
@@ -206,52 +209,52 @@ class DocumentsAuthority(
     }
 
     override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
-        return when (val id = item.itemId.toInternalId().getOrThrow()) {
-            is EntryId.Root -> {
+        val id = item.itemId.toInternalId().getOrThrow()
+        val resolvable = UriResolvable { id.toUri() }
+        return when (item.type) {
+            is PackedItemType.Root -> {
                 throw IllegalStateException("hydrate should not be called on roots")
             }
-            is EntryId.Document -> {
-                val resolvable = UriResolvable { id.toUri() }
-                if (item.mimeType == MimeType.Dir.value) {
-                    Directory(
-                        id = id.toItemId(),
-                        displayName = item.displayName,
-                        lastModifiedMs = item.lastModifiedMs,
-                        capabilities =
-                            ItemCapabilities.with(
-                                    sourceAttributable = sourceIconHandler,
-                                    uriResolvable = resolvable,
+            is PackedItemType.Directory -> {
+                Directory(
+                    id = id.toItemId(),
+                    displayName = item.displayName,
+                    lastModifiedMs = item.lastModifiedMs,
+                    capabilities =
+                        ItemCapabilities.with(
+                                sourceAttributable = sourceIconHandler,
+                                uriResolvable = resolvable,
+                            )
+                            .overrideWith(overridden),
+                )
+            }
+            is PackedItemType.File -> {
+                val openable = Openable {
+                    withContext(backgroundDispatcher) {
+                        runCatching {
+                            val uri = id.toUri()
+                            userContext.contentResolver.openFileDescriptor(uri, "r")
+                                ?: throw FileNotFoundException(
+                                    "openFileDescriptor returned null for $uri"
                                 )
-                                .overrideWith(overridden),
-                    )
-                } else {
-                    val openable = Openable {
-                        withContext(backgroundDispatcher) {
-                            runCatching {
-                                val uri = id.toUri()
-                                userContext.contentResolver.openFileDescriptor(uri, "r")
-                                    ?: throw FileNotFoundException(
-                                        "openFileDescriptor returned null for $uri"
-                                    )
-                            }
                         }
                     }
-                    File(
-                        id = id.toItemId(),
-                        displayName = item.displayName,
-                        lastModifiedMs = item.lastModifiedMs,
-                        capabilities =
-                            ItemCapabilities.with(
-                                    openable = openable,
-                                    sourceAttributable = sourceIconHandler,
-                                    uriResolvable = resolvable,
-                                )
-                                .overrideWith(overridden),
-                        mimeType = MimeType.File(item.mimeType),
-                        // TODO(b/505174337): File.size should be nullable.
-                        size = item.size ?: 0,
-                    )
                 }
+                File(
+                    id = id.toItemId(),
+                    displayName = item.displayName,
+                    lastModifiedMs = item.lastModifiedMs,
+                    capabilities =
+                        ItemCapabilities.with(
+                                openable = openable,
+                                sourceAttributable = sourceIconHandler,
+                                uriResolvable = resolvable,
+                            )
+                            .overrideWith(overridden),
+                    mimeType = MimeType.File(item.mimeType),
+                    // TODO(b/505174337): File.size should be nullable.
+                    size = item.size ?: 0,
+                )
             }
         }
     }

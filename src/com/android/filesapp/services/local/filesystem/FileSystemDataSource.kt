@@ -29,6 +29,7 @@ import com.android.filesapp.R
 import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.services.local.PackedItem
+import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
@@ -280,45 +281,51 @@ class FileSystemDataSource(
                     override val id = item.itemId
                 }
             else null
-        return if (item.mimeType == MimeType.Dir.value) {
-            Directory(
-                id = item.itemId,
-                displayName = item.displayName,
-                lastModifiedMs = item.lastModifiedMs,
-                capabilities =
-                    ItemCapabilities.with(
-                            deletable = deletable,
-                            parentQueryable = FileSystemParentQueryable(path),
-                            sourceAttributable = sourceIconHandler,
-                        )
-                        .overrideWith(overridden),
-            )
-        } else {
-            val openable = Openable {
-                withContext(backgroundDispatcher) {
-                    runCatching {
-                        ParcelFileDescriptor.open(
-                            path.toFile(),
-                            ParcelFileDescriptor.MODE_READ_ONLY,
-                        )
+        return when (item.type) {
+            is PackedItemType.Root -> {
+                TODO("b/535759198: implement roots")
+            }
+            is PackedItemType.Directory -> {
+                Directory(
+                    id = item.itemId,
+                    displayName = item.displayName,
+                    lastModifiedMs = item.lastModifiedMs,
+                    capabilities =
+                        ItemCapabilities.with(
+                                deletable = deletable,
+                                parentQueryable = FileSystemParentQueryable(path),
+                                sourceAttributable = sourceIconHandler,
+                            )
+                            .overrideWith(overridden),
+                )
+            }
+            is PackedItemType.File -> {
+                val openable = Openable {
+                    withContext(backgroundDispatcher) {
+                        runCatching {
+                            ParcelFileDescriptor.open(
+                                path.toFile(),
+                                ParcelFileDescriptor.MODE_READ_ONLY,
+                            )
+                        }
                     }
                 }
+                File(
+                    id = item.itemId,
+                    displayName = item.displayName,
+                    lastModifiedMs = item.lastModifiedMs,
+                    capabilities =
+                        ItemCapabilities.with(
+                                deletable = deletable,
+                                openable = openable,
+                                parentQueryable = FileSystemParentQueryable(path),
+                                sourceAttributable = sourceIconHandler,
+                            )
+                            .overrideWith(overridden),
+                    mimeType = MimeType.File(item.mimeType),
+                    size = item.size ?: 0,
+                )
             }
-            File(
-                id = item.itemId,
-                displayName = item.displayName,
-                lastModifiedMs = item.lastModifiedMs,
-                capabilities =
-                    ItemCapabilities.with(
-                            deletable = deletable,
-                            openable = openable,
-                            parentQueryable = FileSystemParentQueryable(path),
-                            sourceAttributable = sourceIconHandler,
-                        )
-                        .overrideWith(overridden),
-                mimeType = MimeType.File(item.mimeType),
-                size = item.size ?: 0,
-            )
         }
     }
 
@@ -335,6 +342,7 @@ class FileSystemDataSource(
             if (path.exists()) {
                 Result.success(
                     PackedItem(
+                        if (attrs.isDirectory) PackedItemType.Directory else PackedItemType.File,
                         itemId =
                             ItemId(sourceName, path.absolutePathString(), userHandle.identifier),
                         displayName = path.name,

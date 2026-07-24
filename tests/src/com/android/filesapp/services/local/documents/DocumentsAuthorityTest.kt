@@ -34,6 +34,7 @@ import android.system.OsConstants
 import androidx.paging.PagingSource
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.services.local.PackedItem
+import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
@@ -52,7 +53,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -686,6 +686,7 @@ class DocumentsAuthorityTest {
             val item =
                 dataSource.hydrate(
                     PackedItem(
+                        PackedItemType.File,
                         itemId = itemId,
                         displayName = "Document 1",
                         size = 500L,
@@ -723,6 +724,7 @@ class DocumentsAuthorityTest {
             val item =
                 dataSource.hydrate(
                     PackedItem(
+                        PackedItemType.Directory,
                         itemId = itemId,
                         displayName = "Directory 1",
                         size = null,
@@ -746,6 +748,7 @@ class DocumentsAuthorityTest {
             }
         }
 
+    // TODO(b/535759198): support hydrate on roots
     @Test
     fun testHydrate_root_throws() =
         runTest(testDispatcher) {
@@ -756,6 +759,7 @@ class DocumentsAuthorityTest {
             try {
                 dataSource.hydrate(
                     PackedItem(
+                        PackedItemType.Root,
                         itemId =
                             ItemId(
                                 sourceName("a"),
