@@ -19,6 +19,7 @@ package com.android.filesapp.clients.shared.navigation
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -425,5 +426,37 @@ class NavigatorTest {
         // Still at Home because Recents was not found in the graph
         assertThat(navigator.activeRoute.value).isEqualTo(Route.Home)
         composeTestRule.onNodeWithText("Home Screen").assertExists()
+    }
+
+    @Test
+    fun navigator_desktopOverlayDialog_updatesActiveRouteButNotPrimaryRoute() = runTest {
+        val testRoutes = setOf(Route.Home::class, Route.OverlayRoute.TestOverlayRoute::class)
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        lateinit var navController: NavHostController
+
+        composeTestRule.setContent {
+            val desktopOverlayNavigator = remember { DesktopOverlayNavigator() }
+            navController = rememberNavController(desktopOverlayNavigator)
+
+            Navigator.BindRoot(navController, navigator, testRoutes)
+
+            NavHost(navController = navController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                desktopOverlayDialog<Route.OverlayRoute.TestOverlayRoute>()
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
+        assertThat(navigator.activeRoute.value).isEqualTo(Route.Home)
+
+        // Navigate to an OverlayRoute via a desktopOverlayDialog destination
+        composeTestRule.runOnUiThread { navigator.navigate(Route.OverlayRoute.TestOverlayRoute) }
+        composeTestRule.waitForIdle()
+
+        // Verify Navigator primaryRoute RETAINS Home
+        assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
+        // Verify Navigator activeRoute UPDATES to Route.OverlayRoute.TestOverlayRoute
+        assertThat(navigator.activeRoute.value).isEqualTo(Route.OverlayRoute.TestOverlayRoute)
     }
 }

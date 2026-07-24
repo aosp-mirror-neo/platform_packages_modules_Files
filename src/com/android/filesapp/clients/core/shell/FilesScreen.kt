@@ -66,9 +66,11 @@ import androidx.navigation.toRoute
 import com.android.filesapp.R
 import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.shared.composables.TabPaneSwitcher
+import com.android.filesapp.clients.shared.navigation.DesktopOverlayNavigator
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.navigation.desktopOverlayDialog
 import com.android.filesapp.clients.shared.navigation.routeTypeMap
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.PluginContent
@@ -83,7 +85,8 @@ import kotlin.reflect.KType
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
-    val navController = rememberNavController()
+    val desktopOverlayNavigator = remember { DesktopOverlayNavigator() }
+    val navController = rememberNavController(desktopOverlayNavigator)
 
     Navigator.BindRoot(
         navController,
@@ -275,11 +278,10 @@ private fun NavGraphBuilder.addRoutes(
             }
         } else if (routeClass in pluginManager.overlayRoutes) {
             if (isDesktop) {
-                composable(routeClass, typeMap = routeTypeMap) {
-                    // The route is registered here to ensure it is navigable by the navController,
-                    // but the actual visual contents are handled and rendered higher up in the
-                    // layout tree by observing the `activeRoute`.
-                }
+                // The route is registered here to ensure it is navigable by the navController,
+                // but the actual visual contents are handled and rendered higher up in the
+                // layout tree by observing the `activeRoute`.
+                desktopOverlayDialog(routeClass, typeMap = routeTypeMap)
             } else {
                 dialog(
                     routeClass,
@@ -301,7 +303,8 @@ private fun NavGraphBuilder.addRoutes(
             // while the child routes host the content. Having this setup ensures that the UI
             // transitions are synchronized in a way that the [navigation] DSL does not provide.
             composable(routeClass, typeMap = routeTypeMap) {
-                val innerNavController = rememberNavController()
+                val desktopOverlayNavigator = remember { DesktopOverlayNavigator() }
+                val innerNavController = rememberNavController(desktopOverlayNavigator)
 
                 // Bind this nested controller to the global Navigator.
                 Navigator.BindNested(innerNavController, navigator, children.all.toSet())
