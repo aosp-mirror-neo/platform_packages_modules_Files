@@ -398,7 +398,7 @@ class DocumentsAuthority(
         }
     }
 
-    fun EntryId.toUri(): Uri {
+    private fun EntryId.toUri(): Uri {
         return when (this) {
             is EntryId.Root -> DocumentsContract.buildRootUri(authority.authorityName, value)
             is EntryId.Document ->
@@ -406,7 +406,7 @@ class DocumentsAuthority(
         }
     }
 
-    fun EntryId.toItemId(): ItemId {
+    private fun EntryId.toItemId(): ItemId {
         return ItemId(
             source = sourceName,
             internalId = toUri().toString(),
