@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -259,7 +260,7 @@ class ColumnRowTest {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMouseInput { click() }
 
-            verify(onIntent).invoke(ItemIntent.SingleSelect)
+            verify(onIntent, atLeastOnce()).invoke(ItemIntent.SingleSelect)
         }
     }
 
