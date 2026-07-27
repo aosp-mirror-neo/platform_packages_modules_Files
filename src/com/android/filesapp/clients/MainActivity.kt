@@ -54,9 +54,14 @@ import kotlinx.coroutines.launch
  *
  * This Activity serves as the host for the Compose UI content. Its primary responsibility is to
  * initialize the dependency injection graph via Hilt and bootstrap the application shell.
+ *
+ * Note: This class must remain `open` to allow [PickActivity] to inherit from it. PickActivity
+ * relies on subclassing MainActivity to reuse its window configuration and DI setup while properly
+ * rendering its own customized `Theme.FilesApp.Picker` theme (which `activity-alias` cannot apply
+ * predictably).
  */
 @AndroidEntryPoint(ComponentActivity::class)
-class MainActivity : Hilt_MainActivity() {
+open class MainActivity : Hilt_MainActivity() {
 
     /** The central manager for all UI plugins. */
     @Inject lateinit var pluginManager: PluginManager
