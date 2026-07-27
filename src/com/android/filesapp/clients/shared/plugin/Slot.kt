@@ -48,6 +48,9 @@ sealed class SingleSlot : Slot {
 
     /** Item that appears as a secondary action in the picker footer. */
     data object PickerFooterSecondaryAction : SingleSlot()
+
+    /** Item that appears as the navigation icon in the top bar. */
+    data object TopBarNavigationIconSlot : SingleSlot()
 }
 
 sealed class MultiSlot : Slot {
