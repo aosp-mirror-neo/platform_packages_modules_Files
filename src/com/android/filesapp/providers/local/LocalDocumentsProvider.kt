@@ -20,6 +20,7 @@ import android.content.res.AssetFileDescriptor
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.graphics.Point
+import android.os.Binder
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
@@ -254,6 +255,63 @@ class LocalDocumentsProvider : DocumentsProvider() {
     override fun trashDocument(documentId: String): String? {
         // TODO(b/506978697): Implement file trash semantics.
         throw UnsupportedOperationException("trashDocument is not yet implemented.")
+    }
+
+    /**
+     * Revokes active URI permission grants for the specified [documentId] and its location-redacted
+     * or unredacted counterpart.
+     *
+     * In Storage Access Framework, when an underlying physical file path mutates (e.g. during
+     * rename, move, or delete operations), its canonical Pure Path document ID changes. LDP must
+     * synchronously clear all persisted URI permission grants issued to external applications for
+     * the old document ID, preventing dangling access to obsolete paths or unintended access if a
+     * new file is later created at the same path.
+     *
+     * Under LDP's URI strategy, each physical file can be addressed via two URI aliases: the
+     * standard unredacted URI (`path:...`) and the location-redacted URI (`path.r:...`). Both
+     * counterparts are revoked simultaneously to ensure complete revocation across both privacy
+     * modes.
+     */
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    fun revokeDocumentGrants(documentId: String) {
+        val token = Binder.clearCallingIdentity()
+        try {
+            var caughtException: Throwable? = null
+
+            // 1. Attempt primary revocation
+            try {
+                revokeDocumentPermission(documentId)
+            } catch (e: Throwable) {
+                caughtException = e
+            }
+
+            // 2. Parse and attempt counterpart revocation, regardless of step 1 status
+            val parsed = LdpUriUtils.parse(documentId)
+            if (parsed != null) {
+                val alternateId =
+                    LdpUriUtils.buildDocumentId(
+                        volumeId = parsed.volumeId,
+                        relativePath = parsed.relativePath,
+                        isLocationRedacted = !parsed.isLocationRedacted,
+                    )
+                if (alternateId != null) {
+                    try {
+                        revokeDocumentPermission(alternateId)
+                    } catch (e: Throwable) {
+                        if (caughtException != null) {
+                            caughtException.addSuppressed(e)
+                        } else {
+                            caughtException = e
+                        }
+                    }
+                }
+            }
+
+            // 3. Propagate aggregated failures safely
+            caughtException?.let { throw it }
+        } finally {
+            Binder.restoreCallingIdentity(token)
+        }
     }
 
     override fun restoreDocumentFromTrash(
