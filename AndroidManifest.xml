@@ -43,10 +43,10 @@
     </activity>
 
     <!-- Represents the core ingress into FilesApp when acting as a picker / saver -->
-    <activity-alias
-        android:name=".PickActivity"
+    <activity
+        android:name=".clients.PickActivity"
         android:exported="true"
-        android:targetActivity=".clients.MainActivity">
+        android:theme="@style/Theme.FilesApp.Picker">
       <intent-filter android:priority="100">
         <action android:name="android.intent.action.OPEN_DOCUMENT" />
 
@@ -75,7 +75,7 @@
         <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
         <category android:name="android.intent.category.DEFAULT" />
       </intent-filter>
-    </activity-alias>
+    </activity>
 
     <service
         android:name=".services.local.LocalBoundService"

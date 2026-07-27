@@ -16,8 +16,10 @@
 
 package com.android.filesapp.clients.core.shell
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
@@ -29,5 +31,10 @@ import androidx.compose.ui.Modifier
  */
 @Composable
 fun ManagerLayout(content: @Composable () -> Unit) {
-    Box(modifier = Modifier.systemBarsPadding()) { content() }
+    Box(
+        modifier =
+            Modifier.background(MaterialTheme.colorScheme.surfaceContainer).systemBarsPadding()
+    ) {
+        content()
+    }
 }

@@ -16,29 +16,91 @@
 
 package com.android.filesapp.clients.plugins.search
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
+import com.android.filesapp.clients.shared.navigation.LocalNavigator
+import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
 class DesktopSearchBoxTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
+    private fun withDesktopSearchBox(block: DesktopSearchBoxTestContext.() -> Unit) {
+        val navigator = mock<Navigator>()
+        val keyboardController = mock<SoftwareKeyboardController>()
+        val mockSearchViewModel = mock<SearchViewModel>()
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalNavigator provides navigator,
+                LocalSoftwareKeyboardController provides keyboardController,
+            ) {
+                DesktopSearchBox(viewModel = mockSearchViewModel)
+            }
+        }
+
+        DesktopSearchBoxTestContext(navigator, keyboardController, mockSearchViewModel).block()
+    }
+
+    inner class DesktopSearchBoxTestContext(
+        val navigator: Navigator,
+        val keyboardController: SoftwareKeyboardController,
+        val searchViewModel: SearchViewModel,
+    )
+
     @Test
-    fun rendersDesktopSearchBox() {
-        composeTestRule.setContent { DesktopSearchBox() }
-
-        composeTestRule.onNodeWithTag("desktop_search_box").assertIsDisplayed()
-
+    fun renders() = withDesktopSearchBox {
         composeTestRule.onNodeWithStringResId(R.string.search_files_everywhere).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescriptionResId(R.string.search_icon).assertIsDisplayed()
+    }
+
+    @Test
+    fun submitsSearch_navigates() = withDesktopSearchBox {
+        // Click to focus and type text
+        val searchInput = composeTestRule.onNodeWithStringResId(R.string.search_files_everywhere)
+        searchInput.performClick()
+        searchInput.performTextInput("movies")
+
+        // Submit search using imeAction
+        composeTestRule.onNodeWithText("movies").performImeAction()
+        composeTestRule.waitForIdle()
+
+        // Should collapse keyboard, call onQueryChange, and navigate
+        verify(searchViewModel).onQueryChange("movies")
+        verify(keyboardController).hide()
+        verify(navigator).navigate(eq(Route.Search), any())
+    }
+
+    @Test
+    fun typingText_showsCancelButton() = withDesktopSearchBox {
+        val searchInput = composeTestRule.onNodeWithStringResId(R.string.search_files_everywhere)
+        searchInput.performClick()
+        composeTestRule.onNodeWithTag("cancel_button").assertDoesNotExist()
+
+        searchInput.performTextInput("movies")
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("cancel_button").assertIsDisplayed()
     }
 }

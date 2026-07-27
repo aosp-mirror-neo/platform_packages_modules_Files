@@ -16,14 +16,17 @@
 
 package com.android.filesapp.clients.plugins.search
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
@@ -31,19 +34,42 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
+import com.android.filesapp.clients.shared.navigation.LocalNavigator
+import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DesktopSearchBox() {
+fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
+    val navigator = LocalNavigator.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
     val textFieldState = rememberTextFieldState()
+
+    var isTextFieldFocused by remember { mutableStateOf(false) }
+
     val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
 
-    Box(modifier = Modifier.width(320.dp).testTag("desktop_search_box")) {
+    val searchBoxWidth by
+        animateDpAsState(
+            targetValue = if (isTextFieldFocused) 480.dp else 320.dp,
+            label = "SearchBoxWidthAnimation",
+        )
+
+    Box(modifier = Modifier.width(searchBoxWidth)) {
         val containerColor = SearchBarDefaults.colors().containerColor
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -54,7 +80,16 @@ fun DesktopSearchBox() {
             SearchBarDefaults.InputField(
                 textFieldState = textFieldState,
                 searchBarState = searchBarState,
-                onSearch = {},
+                onSearch = { query ->
+                    viewModel.onQueryChange(query)
+                    keyboardController?.hide()
+                    focusManager.clearFocus()
+                    navigator.navigate(Route.Search)
+                },
+                modifier =
+                    Modifier.onFocusChanged { focusState ->
+                        isTextFieldFocused = focusState.hasFocus
+                    },
                 placeholder = { Text(stringResource(R.string.search_files_everywhere)) },
                 leadingIcon = {
                     Icon(
@@ -62,7 +97,19 @@ fun DesktopSearchBox() {
                         contentDescription = stringResource(R.string.search_icon),
                     )
                 },
-                trailingIcon = null,
+                trailingIcon = {
+                    if (textFieldState.text.isNotEmpty()) {
+                        IconButton(
+                            onClick = { textFieldState.edit { replace(0, length, "") } },
+                            modifier = Modifier.testTag("cancel_button"),
+                        ) {
+                            Icon(
+                                Icons.Default.Clear,
+                                contentDescription = stringResource(R.string.clear_search_query),
+                            )
+                        }
+                    }
+                },
             )
         }
     }

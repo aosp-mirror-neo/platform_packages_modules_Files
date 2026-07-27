@@ -239,6 +239,7 @@ android_library {
         "src/com/android/filesapp/ApplicationModule.kt",
         "src/com/android/filesapp/FilesApplication.kt",
         "src/com/android/filesapp/clients/MainActivity.kt",
+        "src/com/android/filesapp/clients/PickActivity.kt",
         "src/com/android/filesapp/clients/core/**/*.kt",
     ],
     static_libs: [

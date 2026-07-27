@@ -176,6 +176,12 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                                             stringResource(id = R.string.show_roots_button),
                                     )
                                 }
+                            } else {
+                                pluginManager.contentForSlot(
+                                    SingleSlot.TopBarNavigationIconSlot,
+                                    maxItems = 1,
+                                    primaryRoute = primaryRoute.value,
+                                )
                             }
                         },
                         actions = {
