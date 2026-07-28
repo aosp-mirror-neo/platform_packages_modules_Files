@@ -245,6 +245,14 @@ class ColumnRowTest {
     }
 
     @Test
+    fun interactionOnThumbnail_mouseDoubleClick_triggersActivate() {
+        withColumnRow { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { doubleClick() }
+            verify(onIntent).invoke(ItemIntent.Activate)
+        }
+    }
+
+    @Test
     fun tap_whenNoSelection_triggersActivate() {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { click() }

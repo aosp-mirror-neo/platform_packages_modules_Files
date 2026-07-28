@@ -134,7 +134,11 @@ fun ListItemScope.CompactRow() {
                             onSingleClick = {
                                 focusRequester.requestFocus()
                                 onIntent(ItemIntent.Toggle)
-                            }
+                            },
+                            onDoubleClick = {
+                                focusRequester.requestFocus()
+                                onIntent(ItemIntent.Activate)
+                            },
                         ),
                 ),
         )
