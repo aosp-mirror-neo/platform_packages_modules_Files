@@ -50,7 +50,7 @@ fun ActiveSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
     // Sync input changes to ViewModel
     LaunchedEffect(textFieldState) {
         snapshotFlow { textFieldState.text.toString() }
-            .collectLatest { query -> viewModel.onQueryChange(query) }
+            .collectLatest { query -> viewModel.onQueryTextChange(query) }
     }
 
     // Request focus on launch
@@ -64,7 +64,10 @@ fun ActiveSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
             textFieldState = textFieldState,
             searchBarState = searchBarState,
             modifier = Modifier.focusRequester(focusRequester),
-            onSearch = { _ -> keyboardController?.hide() },
+            onSearch = { query ->
+                keyboardController?.hide()
+                viewModel.onSearch(query)
+            },
             onBackClick = {
                 keyboardController?.hide()
                 navigator.navigateUp()

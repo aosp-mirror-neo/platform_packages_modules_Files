@@ -23,6 +23,8 @@ import androidx.paging.testing.asPagingSourceFactory
 import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.clients.shared.user.UserProfileState
 import com.android.filesapp.shared.Item
@@ -61,6 +63,8 @@ class SearchViewModelTest {
     private val userMonitor = mock<UserMonitor>()
     private val localService = mock<LocalService>()
     private val fakeHandle = mock<UserHandle>()
+    private val navigator = mock<Navigator>()
+    private val activeRoute = MutableStateFlow<Route?>(Route.Home)
     private val userMonitorState =
         MutableStateFlow(UserProfileState(mock { on { handle } doReturn fakeHandle }, emptyList()))
     private val testDispatcher = StandardTestDispatcher()
@@ -71,6 +75,7 @@ class SearchViewModelTest {
         Dispatchers.setMain(testDispatcher)
         whenever(localServiceConnector.service).thenReturn(serviceFlow)
         whenever(userMonitor.state).thenReturn(userMonitorState)
+        whenever(navigator.activeRoute).thenReturn(activeRoute)
     }
 
     @After
@@ -93,15 +98,15 @@ class SearchViewModelTest {
 
             whenever(localService.query(anyOrNull(), anyOrNull(), anyOrNull()))
                 .thenReturn(queryResult)
-            val viewModel = SearchViewModel(localServiceConnector, userMonitor)
+            val viewModel = SearchViewModel(localServiceConnector, userMonitor, navigator)
 
             // Launch a concurrent coroutine to drive the inputs
             val inputJob = launch {
-                viewModel.onQueryChange("a")
+                viewModel.onQueryTextChange("a")
                 delay(100.milliseconds) // delay() yields and advances the virtual test clock
-                viewModel.onQueryChange("ab")
+                viewModel.onQueryTextChange("ab")
                 delay(100.milliseconds)
-                viewModel.onQueryChange("abc")
+                viewModel.onQueryTextChange("abc")
                 delay(350.milliseconds) // Advance past the 300ms debounce window
             }
 
@@ -121,7 +126,7 @@ class SearchViewModelTest {
 
     @Test
     fun toggleFilters_updatesShowFilters() {
-        val viewModel = SearchViewModel(localServiceConnector, userMonitor)
+        val viewModel = SearchViewModel(localServiceConnector, userMonitor, navigator)
         assertEquals(false, viewModel.showFilters.value)
 
         viewModel.toggleFilters()
@@ -130,4 +135,32 @@ class SearchViewModelTest {
         viewModel.toggleFilters()
         assertEquals(false, viewModel.showFilters.value)
     }
+
+    @Test
+    fun clearSearchTerm_triggersNavigateUp() =
+        runTest(testDispatcher) {
+            val viewModel = SearchViewModel(localServiceConnector, userMonitor, navigator)
+            activeRoute.value = Route.Home
+
+            // Advance initial setup
+            testDispatcher.scheduler.runCurrent()
+
+            // Trigger a search
+            viewModel.onQueryTextChange("a")
+            testDispatcher.scheduler.advanceTimeBy(300.milliseconds)
+            testDispatcher.scheduler.runCurrent()
+
+            // Wait for query evaluation
+            verify(navigator).navigate(eq(Route.Search), anyOrNull())
+
+            // Simulate the navigator executing our request
+            activeRoute.value = Route.Search
+
+            // Clear the search term
+            viewModel.onQueryTextChange("")
+            testDispatcher.scheduler.advanceTimeBy(300.milliseconds)
+            testDispatcher.scheduler.runCurrent()
+
+            verify(navigator).navigateUp()
+        }
 }
