@@ -20,6 +20,7 @@ import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -287,12 +289,106 @@ class CompactRowTest {
     }
 
     @Test
+    fun mouseDoubleClickOnThumbnail_triggersActivate() {
+        val intents = mutableListOf<ItemIntent>()
+
+        withCompactRow(onIntent = { intents.add(it) }) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { doubleClick() }
+            assertThat(intents).contains(ItemIntent.Activate)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnThumbnail_whenNoSelection_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(
+            selectionState = ItemSelectionState.None,
+            onIntent = { receivedIntent = it },
+        ) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnThumbnail_whenSingleSelectActive_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Single, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnThumbnail_whenMultiSelectActive_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
     fun mouseClickOnRow_triggersSingleSelect() {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(onIntent = { receivedIntent = it }) {
             composeTestRule.onNodeWithText("test_file.txt").performMouseInput { click() }
             assertThat(receivedIntent).isEqualTo(ItemIntent.SingleSelect)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnRow_whenNoSelection_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(
+            selectionState = ItemSelectionState.None,
+            onIntent = { receivedIntent = it },
+        ) {
+            composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnRow_whenSingleSelectActive_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Single, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnRow_whenMultiSelectActive_triggersToggle() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
         }
     }
 

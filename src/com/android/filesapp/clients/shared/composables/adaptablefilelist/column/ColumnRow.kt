@@ -103,7 +103,11 @@ fun ListItemScope.ColumnRow() {
                             onSingleClick = {
                                 focusRequester.requestFocus()
                                 onIntent(ItemIntent.Toggle)
-                            }
+                            },
+                            onDoubleClick = {
+                                focusRequester.requestFocus()
+                                onIntent(ItemIntent.Activate)
+                            },
                         ),
                 ),
         )
