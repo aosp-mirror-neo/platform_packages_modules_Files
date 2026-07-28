@@ -42,8 +42,10 @@ import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.shared.localservice.Query
 import com.android.filesapp.shared.localservice.ResolveTarget
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 
 /**
  * A fake implementation of [LocalService] for testing and local development.
@@ -92,17 +94,26 @@ class FakeLocalService(
         delay(simulatedLatencyMs)
         return when (query) {
             is Query.Search -> {
+                val results =
+                    withContext(Dispatchers.IO) {
+                        (searchConfigs(
+                                fileSystem.getRoots(),
+                                fileSystem.sourceName,
+                                userHandle,
+                                query.searchTerm,
+                            ) +
+                                searchConfigs(
+                                    docsProvider.getRoots(),
+                                    docsProvider.sourceName,
+                                    userHandle,
+                                    query.searchTerm,
+                                ))
+                            .toList()
+                    }
                 PagedQueryResult(
                     Pager(
                             config = pagingConfig,
-                            pagingSourceFactory = {
-                                SizedPagingSource(
-                                    userHandle,
-                                    DataSourceName("search"),
-                                    searchParent,
-                                    0,
-                                )
-                            },
+                            pagingSourceFactory = { ItemListPagingSource(results) },
                         )
                         .flow
                 )
@@ -154,117 +165,46 @@ class FakeLocalService(
                         else -> emptyList()
                     }
 
-                var currentParent: Container? = null
-                var targetItem: Item? = null
+                val targetItem: Item? =
+                    withContext(Dispatchers.IO) {
+                        var currentParent: Container? = null
+                        var innerConfigs = currentConfigs
+                        var foundItem: Item? = null
 
-                for ((index, part) in pathParts.withIndex()) {
-                    val match = currentConfigs.find { it.name == part } ?: break
-                    val currentId =
-                        ItemId(
-                            id.source,
-                            pathParts.take(index + 1).joinToString("/"),
-                            userHandle.identifier,
-                        )
+                        for ((index, part) in pathParts.withIndex()) {
+                            val match = innerConfigs.find { it.name == part } ?: break
+                            val currentId =
+                                ItemId(
+                                    id.source,
+                                    pathParts.take(index + 1).joinToString("/"),
+                                    userHandle.identifier,
+                                )
 
-                    val item =
-                        if (index == 0) {
-                            val rootConfig = match as? RootConfig
-                            val totalBytes = rootConfig?.totalBytes ?: 1024L * 1024L * 1024L
-                            val availableBytes = rootConfig?.availableBytes ?: 512L * 1024L * 1024L
-                            lateinit var root: Root
-                            root =
-                                Root(
-                                    id = currentId,
-                                    displayName = match.name,
-                                    totalBytes = totalBytes,
-                                    availableBytes = availableBytes,
-                                    capabilities =
-                                        ItemCapabilities.with(
-                                            queryable =
-                                                object : Queryable {
-                                                    override suspend fun children(
-                                                        observeScope: CoroutineScope,
-                                                        sortState: SortState,
-                                                        pagingConfig: PagingConfig,
-                                                    ): PagedQueryResult {
-                                                        return createFakeQueryable(
-                                                                userHandle,
-                                                                match,
-                                                                id.source,
-                                                                root,
-                                                            )
-                                                            .children(
-                                                                observeScope,
-                                                                sortState,
-                                                                pagingConfig,
-                                                            )
-                                                    }
-                                                }
-                                        ),
+                            val item =
+                                createFakeItem(
+                                    match,
+                                    currentId,
+                                    userHandle,
+                                    id.source,
+                                    currentParent,
+                                    forceRoot = index == 0,
                                 )
-                            root
-                        } else if (match is FakeFileConfig) {
-                            File(
-                                id = currentId,
-                                displayName = match.name,
-                                lastModifiedMs = match.lastModifiedMs,
-                                mimeType = match.mimeType,
-                                size = match.bytes,
-                                capabilities =
-                                    ItemCapabilities.with(
-                                        parentQueryable = { currentParent },
-                                        sourceAttributable = fakeSourceIcon,
-                                    ),
-                            )
-                        } else {
-                            lateinit var directory: Directory
-                            directory =
-                                Directory(
-                                    id = currentId,
-                                    displayName = match.name,
-                                    lastModifiedMs = match.lastModifiedMs,
-                                    capabilities =
-                                        ItemCapabilities.with(
-                                            parentQueryable = { currentParent },
-                                            queryable =
-                                                object : Queryable {
-                                                    override suspend fun children(
-                                                        observeScope: CoroutineScope,
-                                                        sortState: SortState,
-                                                        pagingConfig: PagingConfig,
-                                                    ): PagedQueryResult {
-                                                        return createFakeQueryable(
-                                                                userHandle,
-                                                                match,
-                                                                id.source,
-                                                                directory,
-                                                            )
-                                                            .children(
-                                                                observeScope,
-                                                                sortState,
-                                                                pagingConfig,
-                                                            )
-                                                    }
-                                                },
-                                            sourceAttributable = fakeSourceIcon,
-                                        ),
-                                )
-                            directory
+
+                            if (index == pathParts.size - 1) {
+                                foundItem = item
+                                break
+                            }
+
+                            currentParent = item as? Container
+                            innerConfigs =
+                                when (match) {
+                                    is StaticDirectoryConfig -> match.children
+                                    is RootConfig -> match.children
+                                    else -> emptyList()
+                                }
                         }
-
-                    if (index == pathParts.size - 1) {
-                        targetItem = item
-                        break
+                        foundItem
                     }
-
-                    currentParent = item as? Container
-                    currentConfigs =
-                        when (match) {
-                            is StaticDirectoryConfig -> match.children
-                            is RootConfig -> match.children
-                            else -> emptyList()
-                        }
-                }
 
                 if (targetItem != null) {
                     emit(LoadingResponse.Success(targetItem))
@@ -282,39 +222,46 @@ class FakeLocalService(
     ): List<Root> {
         return configs.map { config ->
             val rootId = ItemId(sourceName, config.name, userHandle.identifier)
-            val rootConfig = config as? RootConfig
-            val totalBytes = rootConfig?.totalBytes ?: 1024L * 1024L * 1024L
-            val availableBytes = rootConfig?.availableBytes ?: 512L * 1024L * 1024L
+            createFakeItem(config, rootId, userHandle, sourceName, null, forceRoot = true) as Root
+        }
+    }
 
-            lateinit var root: Root
-            root =
-                Root(
-                    id = rootId,
-                    displayName = config.name,
-                    totalBytes = totalBytes,
-                    availableBytes = availableBytes,
-                    capabilities =
-                        ItemCapabilities.with(
-                            queryable =
-                                object : Queryable {
-                                    override suspend fun children(
-                                        observeScope: CoroutineScope,
-                                        sortState: SortState,
-                                        pagingConfig: PagingConfig,
-                                    ): PagedQueryResult {
-                                        return createFakeQueryable(
-                                                userHandle,
-                                                config,
-                                                sourceName,
-                                                root,
-                                            )
-                                            .children(observeScope, sortState, pagingConfig)
-                                    }
-                                },
-                            sourceAttributable = fakeSourceIcon,
-                        ),
+    private fun searchConfigs(
+        configs: List<FakeNodeConfig>,
+        sourceName: DataSourceName,
+        userHandle: UserHandle,
+        searchTerm: String,
+        parentPath: String = "",
+        parentContainer: Container? = searchParent,
+    ): Sequence<Item> = sequence {
+        for (config in configs) {
+            val isMatch = config.name.contains(searchTerm, ignoreCase = true)
+            val currentPath =
+                if (parentPath.isEmpty()) config.name else "$parentPath/${config.name}"
+            val currentId = ItemId(sourceName, currentPath, userHandle.identifier)
+
+            val item = createFakeItem(config, currentId, userHandle, sourceName, parentContainer)
+
+            if (isMatch && config !is RootConfig) yield(item)
+
+            val children =
+                when (config) {
+                    is StaticDirectoryConfig -> config.children
+                    is RootConfig -> config.children
+                    else -> emptyList()
+                }
+            if (children.isNotEmpty()) {
+                yieldAll(
+                    searchConfigs(
+                        children,
+                        sourceName,
+                        userHandle,
+                        searchTerm,
+                        currentPath,
+                        item as Container,
+                    )
                 )
-            root
+            }
         }
     }
 
@@ -394,4 +341,82 @@ class FakeLocalService(
                 )
             }
         }
+
+    private fun createRootQueryable(
+        userHandle: UserHandle,
+        config: FakeNodeConfig,
+        sourceName: DataSourceName,
+        provider: () -> Container,
+    ): Queryable =
+        object : Queryable {
+            override suspend fun children(
+                observeScope: CoroutineScope,
+                sortState: SortState,
+                pagingConfig: PagingConfig,
+            ): PagedQueryResult {
+                return createFakeQueryable(userHandle, config, sourceName, provider())
+                    .children(observeScope, sortState, pagingConfig)
+            }
+        }
+
+    private fun createFakeItem(
+        config: FakeNodeConfig,
+        itemId: ItemId,
+        userHandle: UserHandle,
+        sourceName: DataSourceName,
+        parentContainer: Container?,
+        forceRoot: Boolean = false,
+    ): Item {
+        if (forceRoot || config is RootConfig) {
+            var rootRef: Root? = null
+            val rootConfig = config as? RootConfig
+            return Root(
+                    id = itemId,
+                    displayName = config.name,
+                    totalBytes = rootConfig?.totalBytes ?: 1024L * 1024L * 1024L,
+                    availableBytes = rootConfig?.availableBytes ?: 512L * 1024L * 1024L,
+                    capabilities =
+                        ItemCapabilities.with(
+                            queryable =
+                                createRootQueryable(userHandle, config, sourceName) { rootRef!! },
+                            sourceAttributable = fakeSourceIcon,
+                        ),
+                )
+                .also { rootRef = it }
+        }
+        return when (config) {
+            is FakeFileConfig -> {
+                File(
+                    id = itemId,
+                    displayName = config.name,
+                    lastModifiedMs = config.lastModifiedMs,
+                    mimeType = config.mimeType,
+                    size = config.bytes,
+                    capabilities =
+                        ItemCapabilities.with(
+                            parentQueryable = { parentContainer },
+                            sourceAttributable = fakeSourceIcon,
+                        ),
+                )
+            }
+            else -> {
+                var directoryRef: Directory? = null
+                Directory(
+                        id = itemId,
+                        displayName = config.name,
+                        lastModifiedMs = config.lastModifiedMs,
+                        capabilities =
+                            ItemCapabilities.with(
+                                parentQueryable = { parentContainer },
+                                queryable =
+                                    createRootQueryable(userHandle, config, sourceName) {
+                                        directoryRef!!
+                                    },
+                                sourceAttributable = fakeSourceIcon,
+                            ),
+                    )
+                    .also { directoryRef = it }
+            }
+        }
+    }
 }
