@@ -21,10 +21,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.paging.map
-import com.android.filesapp.shared.Directory
-import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortState
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Queryable
@@ -88,42 +85,28 @@ constructor(@param:ServiceCoroutineScope private val serviceScope: CoroutineScop
                 pagingData =
                     Pager(config = pagingConfig, pagingSourceFactory = factory).flow.map {
                         pagingData ->
-                        pagingData.map {
-                            dataSource.hydrate(
-                                it,
-                                ItemCapabilities.with(
-                                    queryable =
-                                        InMemoryQueryable(
-                                            it.itemId.toString(),
-                                            { dataSource.children(it.itemId) },
-                                            dataSource,
-                                        )
-                                ),
-                            )
-                        }
+                        pagingData.map { hydrateItem(it, dataSource) }
                     }
             )
         }
     }
 
-    // TODO(b/535759198): Implement packed representation for roots to make all PackedItem->Item
-    //  conversion paths uniform, then this function can be dropped.
-    fun <T : Item> wrapItem(item: T, dataSource: DataSource): T {
-        val capabilities =
-            item.capabilities.copy(
+    /**
+     * Convert a [PackedItem] to [Item] via [DataSource], overlaying any shared capabilities like
+     * [Queryable] that should go through this class.
+     */
+    fun hydrateItem(item: PackedItem, dataSource: DataSource): Item {
+        return dataSource.hydrate(
+            item,
+            ItemCapabilities.with(
                 queryable =
                     InMemoryQueryable(
-                        item.id.toString(),
-                        { dataSource.children(item.id) },
+                        item.itemId.toString(),
+                        { dataSource.children(item.itemId) },
                         dataSource,
                     )
-            )
-        return when (item) {
-            is Root -> item.copy(capabilities = capabilities)
-            is Directory -> item.copy(capabilities = capabilities)
-            is File -> item.copy(capabilities = capabilities)
-        }
-            as T
+            ),
+        )
     }
 
     private class ListPagingSource<T : Any>(private val list: List<T>) : PagingSource<Int, T>() {

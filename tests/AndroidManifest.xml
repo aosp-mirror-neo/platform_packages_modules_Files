@@ -23,8 +23,13 @@
         android:exported="true">
     </activity>
 
-    <!-- Remove the launcher intent filter merged from FilesAppCore to prevent duplicate launcher icons -->
-    <activity android:name="com.android.filesapp.clients.MainActivity">
+    <!--
+      Remove the launcher intent filter merged from FilesAppCore to prevent
+      duplicate launcher icons. Static analysis tooling erroneously triggers
+      a warning on this if it's isn't exported, given the intent-filter is
+      removed, this is a no-op but leaving here to appease the analyzers
+    -->
+    <activity android:name="com.android.filesapp.clients.MainActivity" android:exported="true">
       <intent-filter tools:node="remove">
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />

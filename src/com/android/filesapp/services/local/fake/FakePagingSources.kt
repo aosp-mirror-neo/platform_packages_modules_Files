@@ -207,3 +207,28 @@ class ErrorPagingSource(private val error: Throwable) : PagingSource<Int, Item>(
 
     override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
 }
+
+/** Generates items from a static list of [Item] objects. */
+class ItemListPagingSource(private val items: List<Item>) : PagingSource<Int, Item>() {
+
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Item> {
+        val pageNumber = params.key ?: 0
+        val loadSize = params.loadSize
+        val startOffset = pageNumber * loadSize
+
+        if (startOffset >= items.size) {
+            return LoadResult.Page(emptyList(), prevKey = null, nextKey = null)
+        }
+
+        val endOffset = minOf(startOffset + loadSize, items.size)
+        val pagedItems = items.subList(startOffset, endOffset)
+
+        return LoadResult.Page(
+            data = pagedItems,
+            prevKey = if (pageNumber > 0) pageNumber - 1 else null,
+            nextKey = if (endOffset < items.size) pageNumber + 1 else null,
+        )
+    }
+
+    override fun getRefreshKey(state: PagingState<Int, Item>): Int? = null
+}

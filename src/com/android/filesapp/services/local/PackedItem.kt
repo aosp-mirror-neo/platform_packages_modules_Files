@@ -18,13 +18,36 @@ package com.android.filesapp.services.local
 
 import com.android.filesapp.shared.ItemId
 
+sealed interface PackedItemType {
+    val value: Int
+
+    object Root : PackedItemType {
+        override val value: Int
+            get() = 0
+    }
+
+    object Directory : PackedItemType {
+        override val value: Int
+            get() = 1
+    }
+
+    object File : PackedItemType {
+        override val value: Int
+            get() = 2
+    }
+}
+
 /**
  * Value type representation of an item (file or directory) from any backend, suitable for storage.
  */
 data class PackedItem(
+    val type: PackedItemType,
     val itemId: ItemId,
     val displayName: String,
     val size: Long?,
     val lastModifiedMs: Long?,
     val mimeType: String?,
+    // Root only
+    val totalBytes: Long?,
+    val availableBytes: Long?,
 )

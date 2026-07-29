@@ -20,7 +20,6 @@ import android.os.UserHandle
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
-import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.localservice.FlowResult
 import kotlinx.coroutines.flow.Flow
@@ -36,7 +35,7 @@ interface DataSource {
     val sourceName: DataSourceName
 
     /** Emits the current set of roots for this source, responding to system changes. */
-    fun observeRoots(): Flow<List<Root>>
+    fun observeRoots(): Flow<List<PackedItem>>
 
     /**
      * Resolves an [ItemId] into a stream of updates.
@@ -44,7 +43,7 @@ interface DataSource {
      * @param itemId The identifier containing the source and internal path/id.
      * @return A [FlowResult] emitting the item and its updates.
      */
-    fun resolveItem(itemId: ItemId): FlowResult<Item>
+    fun resolveItem(itemId: ItemId): FlowResult<PackedItem>
 
     /**
      * Observe the result of a query to list children of a directory.

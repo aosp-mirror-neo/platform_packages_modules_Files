@@ -23,6 +23,7 @@ import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.PackedItem
+import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
@@ -91,16 +92,16 @@ class DocumentsAuthority(
                 ?: throw IllegalStateException("Icon has no constant state")
         }
 
-    override fun observeRoots(): Flow<List<Root>> {
+    override fun observeRoots(): Flow<List<PackedItem>> {
         return observeRootsInternal().map { response ->
             when (response) {
-                is LoadingResponse.Success -> response.data.map { it.toItem() }
+                is LoadingResponse.Success -> response.data.map { it.toPackedItem() }.toList()
                 else -> emptyList()
             }
         }
     }
 
-    override fun resolveItem(itemId: ItemId): FlowResult<Item> = flow {
+    override fun resolveItem(itemId: ItemId): FlowResult<PackedItem> = flow {
         emit(LoadingResponse.Loading(null))
         val id =
             itemId.toInternalId().getOrElse {
@@ -116,7 +117,7 @@ class DocumentsAuthority(
                             is LoadingResponse.Success -> {
                                 response.data
                                     .find { it.rootId == id }
-                                    ?.let { LoadingResponse.Success(it.toItem()) }
+                                    ?.let { LoadingResponse.Success(it.toPackedItem()) }
                                     ?: LoadingResponse.Error(
                                         FileNotFoundException("root not found: $id")
                                     )
@@ -135,7 +136,7 @@ class DocumentsAuthority(
                                 is LoadingResponse.Success -> {
                                     val docs = it.data
                                     docs.firstOrNull()?.let { doc ->
-                                        LoadingResponse.Success(doc.toItem())
+                                        LoadingResponse.Success(doc.toPackedItem())
                                     }
                                         ?: LoadingResponse.Error(
                                             FileNotFoundException("not found: $itemId")
@@ -168,11 +169,15 @@ class DocumentsAuthority(
                     response.map { docs ->
                         docs.map { doc ->
                             PackedItem(
+                                if (doc.mimeType is MimeType.Dir) PackedItemType.Directory
+                                else PackedItemType.File,
                                 doc.id.toItemId(),
                                 doc.displayName,
                                 doc.size,
                                 doc.lastModifiedMs,
                                 doc.mimeType.value,
+                                totalBytes = null,
+                                availableBytes = null,
                             )
                         }
                     }
@@ -206,52 +211,61 @@ class DocumentsAuthority(
     }
 
     override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
-        return when (val id = item.itemId.toInternalId().getOrThrow()) {
-            is EntryId.Root -> {
-                throw IllegalStateException("hydrate should not be called on roots")
+        val id = item.itemId.toInternalId().getOrThrow()
+        val resolvable = UriResolvable { id.toUri() }
+        return when (item.type) {
+            is PackedItemType.Root -> {
+                Root(
+                    id = item.itemId,
+                    displayName = item.displayName,
+                    lastModifiedMs = null,
+                    capabilities =
+                        ItemCapabilities.with(sourceAttributable = sourceIconHandler)
+                            .overrideWith(overridden),
+                    totalBytes = item.totalBytes,
+                    availableBytes = item.availableBytes,
+                )
             }
-            is EntryId.Document -> {
-                val resolvable = UriResolvable { id.toUri() }
-                if (item.mimeType == MimeType.Dir.value) {
-                    Directory(
-                        id = id.toItemId(),
-                        displayName = item.displayName,
-                        lastModifiedMs = item.lastModifiedMs,
-                        capabilities =
-                            ItemCapabilities.with(
-                                    sourceAttributable = sourceIconHandler,
-                                    uriResolvable = resolvable,
+            is PackedItemType.Directory -> {
+                Directory(
+                    id = id.toItemId(),
+                    displayName = item.displayName,
+                    lastModifiedMs = item.lastModifiedMs,
+                    capabilities =
+                        ItemCapabilities.with(
+                                sourceAttributable = sourceIconHandler,
+                                uriResolvable = resolvable,
+                            )
+                            .overrideWith(overridden),
+                )
+            }
+            is PackedItemType.File -> {
+                val openable = Openable {
+                    withContext(backgroundDispatcher) {
+                        runCatching {
+                            val uri = id.toUri()
+                            userContext.contentResolver.openFileDescriptor(uri, "r")
+                                ?: throw FileNotFoundException(
+                                    "openFileDescriptor returned null for $uri"
                                 )
-                                .overrideWith(overridden),
-                    )
-                } else {
-                    val openable = Openable {
-                        withContext(backgroundDispatcher) {
-                            runCatching {
-                                val uri = id.toUri()
-                                userContext.contentResolver.openFileDescriptor(uri, "r")
-                                    ?: throw FileNotFoundException(
-                                        "openFileDescriptor returned null for $uri"
-                                    )
-                            }
                         }
                     }
-                    File(
-                        id = id.toItemId(),
-                        displayName = item.displayName,
-                        lastModifiedMs = item.lastModifiedMs,
-                        capabilities =
-                            ItemCapabilities.with(
-                                    openable = openable,
-                                    sourceAttributable = sourceIconHandler,
-                                    uriResolvable = resolvable,
-                                )
-                                .overrideWith(overridden),
-                        mimeType = MimeType.File(item.mimeType),
-                        // TODO(b/505174337): File.size should be nullable.
-                        size = item.size ?: 0,
-                    )
                 }
+                File(
+                    id = id.toItemId(),
+                    displayName = item.displayName,
+                    lastModifiedMs = item.lastModifiedMs,
+                    capabilities =
+                        ItemCapabilities.with(
+                                openable = openable,
+                                sourceAttributable = sourceIconHandler,
+                                uriResolvable = resolvable,
+                            )
+                            .overrideWith(overridden),
+                    mimeType = MimeType.File(item.mimeType),
+                    // TODO(b/505174337): File.size should be nullable.
+                    size = item.size ?: 0,
+                )
             }
         }
     }
@@ -293,61 +307,30 @@ class DocumentsAuthority(
         runCatching { iconConstantStateDeferred.await() }
     }
 
-    private fun DocumentsRoot.toItem(): Root {
-        return Root(
-            id = rootId.toItemId(),
+    private fun DocumentsRoot.toPackedItem(): PackedItem {
+        return PackedItem(
+            type = PackedItemType.Root,
+            itemId = rootId.toItemId(),
             displayName = displayName,
+            size = null,
             lastModifiedMs = null,
-            // TODO(b/505174337): Shared handlers.
-            capabilities = ItemCapabilities.with(sourceAttributable = sourceIconHandler),
+            mimeType = null,
             totalBytes = capacityBytes,
             availableBytes = availableBytes,
         )
     }
 
-    private fun Document.toItem(): Item {
-        val resolvable = UriResolvable { id.toUri() }
-
-        return if (mimeType is MimeType.Dir) {
-            Directory(
-                id = id.toItemId(),
-                displayName = displayName,
-                lastModifiedMs = lastModifiedMs,
-                // TODO(b/505174337): Shared handlers.
-                capabilities =
-                    ItemCapabilities.with(
-                        sourceAttributable = sourceIconHandler,
-                        uriResolvable = resolvable,
-                    ),
-            )
-        } else {
-            val openable = Openable {
-                withContext(backgroundDispatcher) {
-                    runCatching {
-                        val uri = id.toUri()
-                        userContext.contentResolver.openFileDescriptor(uri, "r")
-                            ?: throw FileNotFoundException(
-                                "openFileDescriptor returned null for $uri"
-                            )
-                    }
-                }
-            }
-            File(
-                id = id.toItemId(),
-                displayName = displayName,
-                lastModifiedMs = lastModifiedMs,
-                capabilities =
-                    ItemCapabilities.with(
-                        openable = openable,
-                        sourceAttributable = sourceIconHandler,
-                        uriResolvable = resolvable,
-                    ),
-                // TODO(b/513042936): Strong type for MIME type.
-                mimeType = mimeType as? MimeType.File ?: MimeType.File.Unknown,
-                // TODO(b/505174337): File.size should be nullable.
-                size = size ?: 0,
-            )
-        }
+    private fun Document.toPackedItem(): PackedItem {
+        return PackedItem(
+            type = if (mimeType is MimeType.Dir) PackedItemType.Directory else PackedItemType.File,
+            itemId = id.toItemId(),
+            displayName = displayName,
+            size = null,
+            lastModifiedMs = lastModifiedMs,
+            mimeType = mimeType.value,
+            totalBytes = null,
+            availableBytes = null,
+        )
     }
 
     /**
