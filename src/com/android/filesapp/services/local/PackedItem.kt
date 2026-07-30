@@ -50,4 +50,5 @@ data class PackedItem(
     // Root only
     val totalBytes: Long?,
     val availableBytes: Long?,
+    val itemCapabilities: Long = 0L,
 )
