@@ -16,12 +16,16 @@
 
 package com.android.filesapp.clients.plugins.pickersaver.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.pickersaver.PickerSaverViewModel
+import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.SessionType
+import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -30,6 +34,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 class PickerSaverActionsTest {
@@ -46,8 +51,7 @@ class PickerSaverActionsTest {
     fun desktopCancelActionSlot_callsSecondaryActionClick() {
         composeTestRule.setContent { DesktopCancelActionSlot(viewModel) }
 
-        // R.string.dialog_cancel_button is "Cancel"
-        composeTestRule.onNodeWithText("Cancel").performClick()
+        composeTestRule.onNodeWithStringResId(R.string.dialog_cancel_button).performClick()
         verify(viewModel).onSecondaryActionClick()
     }
 
@@ -55,11 +59,15 @@ class PickerSaverActionsTest {
     fun primaryActionButton_whenEnabled_callsPrimaryActionClick() {
         isPrimaryActionEnabledFlow.value = true
         composeTestRule.setContent {
-            PrimaryActionButton(textResId = R.string.open_button, viewModel = viewModel)
+            CompositionLocalProvider(
+                LocalRuntimeConfiguration provides
+                    RuntimeConfiguration(type = SessionType.GetContent)
+            ) {
+                PrimaryActionButton(viewModel = viewModel)
+            }
         }
 
-        // R.string.open_button is "Open"
-        composeTestRule.onNodeWithText("Open").performClick()
+        composeTestRule.onNodeWithStringResId(R.string.open_button).performClick()
         verify(viewModel).onPrimaryActionClick()
     }
 
@@ -67,10 +75,34 @@ class PickerSaverActionsTest {
     fun primaryActionButton_whenDisabled_doesNotCallPrimaryActionClick() {
         isPrimaryActionEnabledFlow.value = false
         composeTestRule.setContent {
-            PrimaryActionButton(textResId = R.string.open_button, viewModel = viewModel)
+            CompositionLocalProvider(
+                LocalRuntimeConfiguration provides
+                    RuntimeConfiguration(type = SessionType.GetContent)
+            ) {
+                PrimaryActionButton(viewModel = viewModel)
+            }
         }
 
-        composeTestRule.onNodeWithText("Open").performClick()
+        composeTestRule.onNodeWithStringResId(R.string.open_button).performClick()
         verify(viewModel, never()).onPrimaryActionClick()
+    }
+
+    @Test
+    fun createDocumentFileTextBox_displaysSupportingText_whenErrorIsNotNull() {
+        val fileNameErrorFlow = MutableStateFlow<Int?>(R.string.file_name_error_empty)
+        val fileNameFlow = MutableStateFlow("")
+        whenever(viewModel.fileNameError).thenReturn(fileNameErrorFlow)
+        whenever(viewModel.fileName).thenReturn(fileNameFlow)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalRuntimeConfiguration provides
+                    RuntimeConfiguration(type = SessionType.CreateDocument)
+            ) {
+                CreateDocumentFileTextBox(viewModel = viewModel)
+            }
+        }
+
+        composeTestRule.onNodeWithStringResId(R.string.file_name_error_empty).assertExists()
     }
 }
