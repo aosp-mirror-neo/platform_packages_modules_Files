@@ -49,6 +49,9 @@ sealed class SingleSlot : Slot {
     /** Item that appears as a secondary action in the picker footer. */
     data object PickerFooterSecondaryAction : SingleSlot()
 
+    /** Item that appears as the main content in the picker footer (e.g. filename text box). */
+    data object PickerFooterMainContent : SingleSlot()
+
     /** Item that appears as the navigation icon in the top bar. */
     data object TopBarNavigationIconSlot : SingleSlot()
 }
