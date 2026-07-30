@@ -36,6 +36,7 @@ data class ItemCapabilities(
     val openable: Openable?,
     val sourceAttributable: SourceAttributable?,
     val uriResolvable: UriResolvable?,
+    val childCreatable: ChildCreatable?,
 ) {
     companion object {
         /**
@@ -49,6 +50,7 @@ data class ItemCapabilities(
             openable: Openable? = null,
             sourceAttributable: SourceAttributable? = null,
             uriResolvable: UriResolvable? = null,
+            childCreatable: ChildCreatable? = null,
         ) =
             ItemCapabilities(
                 deletable,
@@ -57,6 +59,7 @@ data class ItemCapabilities(
                 openable,
                 sourceAttributable,
                 uriResolvable,
+                childCreatable,
             )
 
         /** Empty capability set. */
@@ -72,6 +75,7 @@ data class ItemCapabilities(
             openable?.let { Capability.OPENABLE },
             sourceAttributable?.let { Capability.SOURCE_ATTRIBUTABLE },
             uriResolvable?.let { Capability.URI_RESOLVABLE },
+            childCreatable?.let { Capability.CHILD_CREATABLE },
         )
 
     /** Replace this object's capabilities with non-null capabilities from [other]. */
@@ -83,6 +87,7 @@ data class ItemCapabilities(
             openable = other.openable ?: openable,
             sourceAttributable = other.sourceAttributable ?: sourceAttributable,
             uriResolvable = other.uriResolvable ?: uriResolvable,
+            childCreatable = other.childCreatable ?: childCreatable,
         )
     }
 }

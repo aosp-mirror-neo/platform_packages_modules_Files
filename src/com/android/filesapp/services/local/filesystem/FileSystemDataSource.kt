@@ -38,6 +38,7 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.capability.ChildCreatable
 import com.android.filesapp.shared.capability.Deletable
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Openable
@@ -65,9 +66,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 /**
  * FileSystemDataSource provides access to the local filesystem using standard java.io.File APIs.
@@ -103,6 +106,7 @@ class FileSystemDataSource(
         /** The unique source identifier for the local filesystem backend. */
         val SOURCE_NAME = DataSourceName("com.android.filesapp.filesystemdatasource")
         private const val TAG = "FileSystemDataSource"
+        private const val RESOLVE_ITEM_TIMEOUT_MS = 5000L
     }
 
     // Maps a directory path to the list of active Paging factories given to the UI
@@ -280,6 +284,7 @@ class FileSystemDataSource(
                     override val id = item.itemId
                 }
             else null
+        val childCreatable = if (path.isWritable()) buildChildCreatable(path, overridden) else null
         return when (item.type) {
             is PackedItemType.Root -> {
                 Root(
@@ -287,10 +292,13 @@ class FileSystemDataSource(
                     displayName = item.displayName,
                     lastModifiedMs = null,
                     capabilities =
-                        ItemCapabilities.with(sourceAttributable = sourceIconHandler)
+                        ItemCapabilities.with(
+                                sourceAttributable = sourceIconHandler,
+                                childCreatable = childCreatable,
+                            )
                             .overrideWith(overridden),
                     totalBytes = item.totalBytes,
-                    availableBytes = item.totalBytes,
+                    availableBytes = item.availableBytes,
                 )
             }
             is PackedItemType.Directory -> {
@@ -303,6 +311,7 @@ class FileSystemDataSource(
                                 deletable = deletable,
                                 parentQueryable = FileSystemParentQueryable(path),
                                 sourceAttributable = sourceIconHandler,
+                                childCreatable = childCreatable,
                             )
                             .overrideWith(overridden),
                 )
@@ -333,6 +342,37 @@ class FileSystemDataSource(
                     mimeType = MimeType.File(item.mimeType),
                     size = item.size ?: 0,
                 )
+            }
+        }
+    }
+
+    private fun buildChildCreatable(path: Path, overridden: ItemCapabilities): ChildCreatable {
+        return ChildCreatable { childDisplayName, childMimeType ->
+            withContext(backgroundDispatcher) {
+                runCatching {
+                    val newFilePath = path.resolve(childDisplayName)
+                    if (childMimeType is MimeType.Dir) {
+                        Files.createDirectory(newFilePath)
+                    } else {
+                        Files.createFile(newFilePath)
+                    }
+                    val response =
+                        withTimeout(RESOLVE_ITEM_TIMEOUT_MS) {
+                                resolveItem(
+                                        ItemId(
+                                            sourceName,
+                                            newFilePath.absolutePathString(),
+                                            userHandle.identifier,
+                                        )
+                                    )
+                                    .first { it !is LoadingResponse.Loading }
+                            }
+                            .map { hydrate(it, overridden) }
+                    if (response is LoadingResponse.Error) {
+                        throw response.error
+                    }
+                    (response as LoadingResponse.Success).data
+                }
             }
         }
     }

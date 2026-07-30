@@ -26,6 +26,7 @@ import android.database.ContentObserver
 import android.database.MatrixCursor
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.UserHandle
 import android.provider.DocumentsContract
@@ -75,7 +76,7 @@ class DocumentsAuthorityTest {
         val AUTHORITY_ID = AuthorityId(PACKAGE, AUTHORITY)
     }
 
-    data class FakeRoot(val id: String, val title: String)
+    data class FakeRoot(val id: String, val title: String, val flags: Int = 0)
 
     data class FakeDocument(
         val id: String,
@@ -83,6 +84,7 @@ class DocumentsAuthorityTest {
         val size: Long = 100L,
         val lastModified: Long = 123456789L,
         val mimeType: String = "text/plain",
+        val flags: Int = 0,
         val children: List<FakeDocument> = emptyList(),
     )
 
@@ -206,7 +208,9 @@ class DocumentsAuthorityTest {
                 ),
             )
         for (root in roots) {
-            cursor.addRow(arrayOf<Any>(root.id, "doc_${root.id}", root.title, 123L, 1000L, 0, 0))
+            cursor.addRow(
+                arrayOf<Any>(root.id, "doc_${root.id}", root.title, 123L, 1000L, root.flags, 0)
+            )
         }
         return cursor
     }
@@ -227,7 +231,14 @@ class DocumentsAuthorityTest {
             )
         for (doc in docs) {
             cursor.addRow(
-                arrayOf(doc.id, doc.displayName, doc.size, doc.lastModified, doc.mimeType, 0)
+                arrayOf<Any?>(
+                    doc.id,
+                    doc.displayName,
+                    doc.size,
+                    doc.lastModified,
+                    doc.mimeType,
+                    doc.flags,
+                )
             )
         }
         return cursor
@@ -710,6 +721,181 @@ class DocumentsAuthorityTest {
 
         assertThat(uriResolvable).isNotNull()
         assertThat(uriResolvable!!.resolve(false)).isEqualTo(expectedUri)
+    }
+
+    @Test
+    fun testChildCreatableCapability_document_supportsCreate() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val docId = "doc2"
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val itemId = createTestItemId(AUTHORITY, uri)
+
+            fakeDocuments[uri] =
+                listOf(
+                    FakeDocument(
+                        docId,
+                        "Document 2",
+                        mimeType = DocumentsContract.Document.MIME_TYPE_DIR,
+                        flags = DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE,
+                    )
+                )
+
+            val item = resolveAndHydrate(dataSource, itemId)
+
+            val childCreatable = item.capabilities.childCreatable
+            assertThat(childCreatable).isNotNull()
+
+            val newDocId = "doc_new"
+            val newUri = DocumentsContract.buildDocumentUri(AUTHORITY, newDocId)
+            val bundle = Bundle().apply { putParcelable("uri", newUri) }
+            whenever(
+                    mockContentResolver.call(
+                        any<Uri>(),
+                        argThat { this == "android:createDocument" || this == "createDocument" },
+                        anyOrNull(),
+                        anyOrNull(),
+                    )
+                )
+                .thenReturn(bundle)
+            whenever(
+                    mockContentResolver.call(
+                        any<String>(),
+                        argThat { this == "android:createDocument" || this == "createDocument" },
+                        anyOrNull(),
+                        anyOrNull(),
+                    )
+                )
+                .thenReturn(bundle)
+            whenever(
+                    mockContentProviderClient.call(
+                        argThat { this == "android:createDocument" || this == "createDocument" },
+                        anyOrNull(),
+                        anyOrNull(),
+                    )
+                )
+                .thenReturn(bundle)
+            val newItemId = ItemId(DataSourceName("a"), newUri.toString(), 0)
+
+            fakeDocuments[newUri] =
+                listOf(FakeDocument(newDocId, "New Folder", mimeType = MimeType.Dir.value))
+
+            val childResultItem = childCreatable!!.create("New Folder", MimeType.Dir)
+
+            assertThat(childResultItem.isSuccess).isTrue()
+            assertThat(childResultItem.getOrThrow().id.internalId).isEqualTo(newUri.toString())
+        }
+
+    @Test
+    fun testChildCreatableCapability_document_noCreate() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val docId = "doc2"
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val itemId = createTestItemId(AUTHORITY, uri)
+
+            fakeDocuments[uri] =
+                listOf(
+                    FakeDocument(
+                        docId,
+                        "Document 2",
+                        mimeType = DocumentsContract.Document.MIME_TYPE_DIR,
+                        flags = 0,
+                    )
+                )
+
+            val item = resolveAndHydrate(dataSource, itemId)
+            assertThat(item.capabilities.childCreatable).isNull()
+        }
+
+    @Test
+    fun testChildCreatableCapability_root_supportsCreate() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val rootId = "root1"
+            val rootUri = DocumentsContract.buildRootUri(AUTHORITY, rootId)
+
+            val docId = "doc1"
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val rootItemId = createTestItemId(AUTHORITY, rootUri)
+
+            fakeRoots[AUTHORITY_ID] =
+                listOf(
+                    FakeRoot(
+                        id = rootId,
+                        title = "Root 1",
+                        flags = DocumentsContract.Root.FLAG_SUPPORTS_CREATE,
+                    )
+                )
+
+            val item = resolveAndHydrate(dataSource, rootItemId)
+
+            val childCreatable = item.capabilities.childCreatable
+            assertThat(childCreatable).isNotNull()
+
+            val newDocId = "doc_new"
+            val newUri = DocumentsContract.buildDocumentUri(AUTHORITY, newDocId)
+            val bundle = Bundle().apply { putParcelable("uri", newUri) }
+            whenever(
+                    mockContentResolver.call(
+                        any<Uri>(),
+                        argThat { this == "android:createDocument" || this == "createDocument" },
+                        anyOrNull(),
+                        anyOrNull(),
+                    )
+                )
+                .thenReturn(bundle)
+            whenever(
+                    mockContentResolver.call(
+                        any<String>(),
+                        argThat { this == "android:createDocument" || this == "createDocument" },
+                        anyOrNull(),
+                        anyOrNull(),
+                    )
+                )
+                .thenReturn(bundle)
+            whenever(
+                    mockContentProviderClient.call(
+                        argThat { this == "android:createDocument" || this == "createDocument" },
+                        anyOrNull(),
+                        anyOrNull(),
+                    )
+                )
+                .thenReturn(bundle)
+            val newItemId = ItemId(DataSourceName("a"), newUri.toString(), 0)
+
+            fakeDocuments[newUri] =
+                listOf(FakeDocument(newDocId, "New Folder", mimeType = MimeType.Dir.value))
+
+            val childResultItem = childCreatable!!.create("New Folder", MimeType.Dir)
+
+            assertThat(childResultItem.isSuccess).isTrue()
+            assertThat(childResultItem.getOrThrow().id.internalId).isEqualTo(newUri.toString())
+        }
+
+    @Test
+    fun testChildCreatableCapability_root_noCreate() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val rootId = "root1"
+            val rootUri = DocumentsContract.buildRootUri(AUTHORITY, rootId)
+            val rootItemId = createTestItemId(AUTHORITY, rootUri)
+            val docId = "doc1"
+
+            fakeRoots[AUTHORITY_ID] = listOf(FakeRoot(id = rootId, title = "Root 1", flags = 0))
+
+            val item = resolveAndHydrate(dataSource, rootItemId)
+            assertThat(item.capabilities.childCreatable).isNull()
+        }
+
+    private suspend fun resolveAndHydrate(dataSource: DocumentsAuthority, itemId: ItemId): Item {
+        val packedItem =
+            dataSource
+                .resolveItem(itemId)
+                .filterIsInstance<LoadingResponse.Success<PackedItem>>()
+                .first()
+                .data
+        return dataSource.hydrate(packedItem, ItemCapabilities.NONE)
     }
 }
 

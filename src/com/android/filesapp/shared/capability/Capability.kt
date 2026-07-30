@@ -54,5 +54,8 @@ class Capability<T> private constructor(val mask: Long, val extract: (ItemCapabi
 
         /** Requirement that an item can be resolved to a URI. */
         val URI_RESOLVABLE = Capability(1L shl 5) { it.uriResolvable }
+
+        /** Requirement that an item can create children within it. */
+        val CHILD_CREATABLE = Capability(1L shl 6) { it.childCreatable }
     }
 }
