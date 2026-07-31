@@ -162,4 +162,24 @@ class PreviewScreenTest {
         composeTestRule.onNodeWithContentDescriptionResId(R.string.back).performClick()
         verify(navigator).navigateUp()
     }
+
+    @Test
+    fun previewScreen_multipleItems_displaysPaginationControls() {
+        val mockPfd1 = mock<ParcelFileDescriptor>()
+        val mockOpenable1 =
+            mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd1) }
+        val mockItem1 = createMockItem("file1.png", mockOpenable1)
+
+        val mockPfd2 = mock<ParcelFileDescriptor>()
+        val mockOpenable2 =
+            mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd2) }
+        val mockItem2 = createMockItem("file2.png", mockOpenable2)
+
+        selectionStateFlow.value = SelectionState(items = setOf(mockItem1, mockItem2))
+        val viewModel = createViewModel()
+        composeTestRule.setContent { PreviewScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithContentDescriptionResId(R.string.previous_page).assertExists()
+        composeTestRule.onNodeWithContentDescriptionResId(R.string.next_page).assertExists()
+    }
 }
