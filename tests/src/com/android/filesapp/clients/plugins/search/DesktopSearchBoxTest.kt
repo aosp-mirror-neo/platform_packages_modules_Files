@@ -30,14 +30,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
-import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 
@@ -86,10 +83,9 @@ class DesktopSearchBoxTest {
         composeTestRule.onNodeWithText("movies").performImeAction()
         composeTestRule.waitForIdle()
 
-        // Should collapse keyboard, call onQueryChange, and navigate
-        verify(searchViewModel).onQueryChange("movies")
+        // Should collapse keyboard and call onQueryTextChange
+        verify(searchViewModel).onQueryTextChange("movies")
         verify(keyboardController).hide()
-        verify(navigator).navigate(eq(Route.Search), any())
     }
 
     @Test

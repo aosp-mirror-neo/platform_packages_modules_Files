@@ -78,7 +78,7 @@ class ActiveSearchBoxTest {
         val mockSearchViewModel = mock<SearchViewModel>()
         setContent(mockNavigator = mockNavigator, mockSearchViewModel = mockSearchViewModel)
 
-        // The setup calls onQueryChange("") so to avoid TooManyInvocations let's clear the
+        // The setup calls onQueryTextChange("") so to avoid TooManyInvocations let's clear the
         // invocations before performing our assertions.
         clearInvocations(mockSearchViewModel)
 
@@ -106,6 +106,6 @@ class ActiveSearchBoxTest {
             .onNodeWithContentDescriptionResId(R.string.clear_search_query)
             .assertDoesNotExist()
 
-        verify(mockSearchViewModel).onQueryChange("")
+        verify(mockSearchViewModel).onQueryTextChange("")
     }
 }
