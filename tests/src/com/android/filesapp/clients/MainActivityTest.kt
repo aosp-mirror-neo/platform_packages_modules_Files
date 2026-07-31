@@ -17,6 +17,7 @@
 package com.android.filesapp.clients
 
 import android.app.Activity
+import android.app.Instrumentation
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -29,6 +30,8 @@ import androidx.core.net.toUri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.android.filesapp.clients.core.configuration.getPhotopickerGetContentComponentNameForType
 import com.android.filesapp.clients.shared.configuration.SessionResult
 import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.tests.FilesAppTestModule
@@ -42,6 +45,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -116,6 +120,116 @@ class MainActivityTest {
             packageManager.getProperty(PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI, componentName)
         assertThat(property.isBoolean).isTrue()
         assertThat(property.boolean).isTrue()
+    }
+
+    @Test
+    fun mainActivity_getContent_imageType_trampolinesToPhotopickerWithForwardFlags() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val photopickerComponent =
+            getPhotopickerGetContentComponentNameForType(context.packageManager, "image/*")
+        // Skip test execution gracefully if Photopicker is unavailable on this device
+        // configuration.
+        Assume.assumeNotNull(photopickerComponent)
+
+        withActivityMonitor(photopickerComponent) { getStartedIntent ->
+            val intent =
+                Intent(Intent.ACTION_GET_CONTENT).apply {
+                    type = "image/*"
+                    component = ComponentName(context, MainActivity::class.java)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            // Using startActivitySync instead of ActivityScenario is critical here because
+            // MainActivity mutates its own launch Intent with photopickerComponent, breaking
+            // ActivityScenario's activityMatchesIntent filter.
+            val activity = instrumentation.startActivitySync(intent)
+            try {
+                val startedIntent = requireNotNull(getStartedIntent())
+                assertThat(startedIntent.component).isEqualTo(photopickerComponent)
+                // Assert that FLAG_ACTIVITY_FORWARD_RESULT is added to relay the result back to the
+                // original caller.
+                assertThat(startedIntent.flags and Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                    .isEqualTo(Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                // Assert that FLAG_ACTIVITY_PREVIOUS_IS_TOP is added to preserve caller identity.
+                assertThat(startedIntent.flags and Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP)
+                    .isEqualTo(Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP)
+                assertThat(activity.isFinishing).isTrue()
+            } finally {
+                activity?.finish()
+            }
+        }
+    }
+
+    @Test
+    fun mainActivity_getContent_preservesExistingFlagsWhenTrampolining() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val photopickerComponent =
+            getPhotopickerGetContentComponentNameForType(context.packageManager, "image/*")
+        // Skip test execution gracefully if Photopicker is unavailable on this device
+        // configuration.
+        Assume.assumeNotNull(photopickerComponent)
+
+        withActivityMonitor(photopickerComponent) { getStartedIntent ->
+            val initialFlags =
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+            val intent =
+                Intent(Intent.ACTION_GET_CONTENT).apply {
+                    type = "image/*"
+                    component = ComponentName(context, MainActivity::class.java)
+                    flags = initialFlags
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            // Using startActivitySync instead of ActivityScenario is critical here because
+            // MainActivity mutates its own launch Intent with photopickerComponent, breaking
+            // ActivityScenario's activityMatchesIntent filter.
+            val activity = instrumentation.startActivitySync(intent)
+            try {
+                val startedIntent = requireNotNull(getStartedIntent())
+                // Assert that all pre-existing flags from the caller were retained in the forwarded
+                // Intent.
+                assertThat(startedIntent.flags and initialFlags).isEqualTo(initialFlags)
+                // Assert that FLAG_ACTIVITY_FORWARD_RESULT was added alongside pre-existing flags.
+                assertThat(startedIntent.flags and Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                    .isEqualTo(Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                // Assert that FLAG_ACTIVITY_PREVIOUS_IS_TOP was added alongside pre-existing flags.
+                assertThat(startedIntent.flags and Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP)
+                    .isEqualTo(Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP)
+                assertThat(activity.isFinishing).isTrue()
+            } finally {
+                activity?.finish()
+            }
+        }
+    }
+
+    /**
+     * Installs an [Instrumentation.ActivityMonitor] to intercept and capture outgoing activity
+     * starts targeting [targetComponent], suppressing actual activity launch by returning a
+     * cancelled result.
+     */
+    private inline fun withActivityMonitor(
+        targetComponent: ComponentName? = null,
+        block: (getStartedIntent: () -> Intent?) -> Unit,
+    ) {
+        var startedIntent: Intent? = null
+        val monitor =
+            object : Instrumentation.ActivityMonitor() {
+                override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+                    if (targetComponent == null || intent.component == targetComponent) {
+                        startedIntent = intent
+                        return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+                    }
+                    return null
+                }
+            }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.addMonitor(monitor)
+        try {
+            block { startedIntent }
+        } finally {
+            instrumentation.removeMonitor(monitor)
+        }
     }
 
     private suspend fun testSession(action: String, block: suspend SessionTestContext.() -> Unit) {
