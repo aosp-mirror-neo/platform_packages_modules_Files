@@ -275,6 +275,7 @@ android_app {
     updatable: true,
     apex_available: [
         "com.android.files",
+        "//apex_available:platform",
     ],
 }
 
