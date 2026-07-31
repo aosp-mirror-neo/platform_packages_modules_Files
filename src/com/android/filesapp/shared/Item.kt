@@ -35,6 +35,7 @@ import kotlinx.serialization.Serializable
  * ItemId implements Parcelable so it can be used as a key in Lazy layouts, which requires keys to
  * be saveable on the Bundle and thus parcelable.
  */
+@Serializable
 @Parcelize
 data class ItemId(
     /** The source backend (e.g. "media_provider" or "com.google.android.apps.docs.storage"). */

@@ -171,7 +171,7 @@ constructor(
 
     fun onActivate(item: Item) {
         if (item is Directory) {
-            navigator.navigate(Route.Directory(item.id.source, item.id.internalId, item.id.userId))
+            navigator.navigate(Route.Directory(item.id))
         }
     }
 

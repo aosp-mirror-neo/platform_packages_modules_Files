@@ -67,7 +67,7 @@ class DirectoryTopBarComponentsTest {
     @BindValue lateinit var viewModel: DirectoryViewModel
 
     private val primaryRouteFlow =
-        MutableStateFlow<Route?>(Route.Directory(DataSourceName("mock_fs"), "Home", 0))
+        MutableStateFlow<Route?>(Route.Directory(ItemId(DataSourceName("mock_fs"), "Home", 0)))
 
     @Before
     fun setup() {
@@ -101,7 +101,8 @@ class DirectoryTopBarComponentsTest {
         }
 
         // Update the route
-        primaryRouteFlow.value = Route.Directory(DataSourceName("mock_fs"), "Home/Documents", 0)
+        primaryRouteFlow.value =
+            Route.Directory(ItemId(DataSourceName("mock_fs"), "Home/Documents", 0))
 
         // Verify title updates
         composeTestRule.waitUntil(timeoutMillis = WAIT_UNTIL_TIMEOUT_MS) {

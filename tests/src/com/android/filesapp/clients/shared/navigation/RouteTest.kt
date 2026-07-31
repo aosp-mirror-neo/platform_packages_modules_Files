@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.shared.DataSourceName
+import com.android.filesapp.shared.ItemId
 import com.android.filesapp.tests.HiltTestActivity
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -65,7 +66,7 @@ class RouteTest {
         assertThat(Route.from(navController.currentBackStackEntry, allRoutes)).isEqualTo(Route.Home)
 
         // navigate to Directory
-        val dirRoute = Route.Directory(DataSourceName("auth"), "root", 0)
+        val dirRoute = Route.Directory(ItemId(DataSourceName("auth"), "root", 0))
         composeTestRule.runOnUiThread { navController.navigate(dirRoute) }
         composeTestRule.waitForIdle()
         assertThat(Route.from(navController.currentBackStackEntry, allRoutes)).isEqualTo(dirRoute)
@@ -127,16 +128,16 @@ class RouteTest {
 
     @Test
     fun testMatchesSelectedRoute_directory_matchesAuthorityAndRootId() {
-        val route1 = Route.Directory(DataSourceName("auth"), "root1", 0)
-        val route2 = Route.Directory(DataSourceName("auth"), "root1", 1)
+        val route1 = Route.Directory(ItemId(DataSourceName("auth"), "root1", 0))
+        val route2 = Route.Directory(ItemId(DataSourceName("auth"), "root1", 1))
 
         assertThat(route1.matchesSelectedRoute(route2)).isTrue()
     }
 
     @Test
     fun testMatchesSelectedRoute_directory_differentRootId_doesNotMatch() {
-        val route1 = Route.Directory(DataSourceName("auth"), "root1", 0)
-        val route2 = Route.Directory(DataSourceName("auth"), "root2", 0)
+        val route1 = Route.Directory(ItemId(DataSourceName("auth"), "root1", 0))
+        val route2 = Route.Directory(ItemId(DataSourceName("auth"), "root2", 0))
 
         assertThat(route1.matchesSelectedRoute(route2)).isFalse()
     }

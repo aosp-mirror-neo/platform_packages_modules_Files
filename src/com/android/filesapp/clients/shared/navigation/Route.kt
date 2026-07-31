@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.shared.navigation
 
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.VisibleForTesting
@@ -31,26 +32,46 @@ import kotlinx.serialization.Serializable
 
 private const val TAG = "Route"
 
-private val dataSourceNameNavType =
-    object : NavType<DataSourceName>(isNullableAllowed = false) {
-        override fun get(bundle: Bundle, key: String): DataSourceName? {
-            return bundle.getString(key)?.let { DataSourceName(it) }
+/**
+ * Custom [NavType] for [ItemId] to serialize and deserialize [ItemId] arguments.
+ *
+ * For route URI serialization ([serializeAsValue] and [parseValue]), it formats the ID as a
+ * colon-separated string: `"<encodedSource>:<encodedInternalId>:<userId>"`. Because source names
+ * (such as [DocumentsAuthority] authority names) and internal document IDs could potentially
+ * contain literal colons (`:`) or slashes (`/`), both `source` and `internalId` are encoded using
+ * [Uri.encode] when serializing and decoded using [Uri.decode] when parsing. This ensures colons in
+ * authority names or IDs never collide with the colon delimiter or break URI path matching.
+ */
+private val itemIdNavType =
+    object : NavType<ItemId>(isNullableAllowed = false) {
+        override fun get(bundle: Bundle, key: String): ItemId? {
+            return bundle.getParcelable(key, ItemId::class.java)
         }
 
-        override fun parseValue(value: String): DataSourceName {
-            return DataSourceName(value)
+        override fun parseValue(value: String): ItemId {
+            val firstColon = value.indexOf(':')
+            val lastColon = value.lastIndexOf(':')
+            require(firstColon != -1 && lastColon != -1 && firstColon != lastColon) {
+                "Invalid ItemId format: $value"
+            }
+            val sourceStr = Uri.decode(value.substring(0, firstColon))
+            val internalId = Uri.decode(value.substring(firstColon + 1, lastColon))
+            val userId = value.substring(lastColon + 1).toInt()
+            return ItemId(DataSourceName(sourceStr), internalId, userId)
         }
 
-        override fun put(bundle: Bundle, key: String, value: DataSourceName) {
-            bundle.putString(key, value.value)
+        override fun put(bundle: Bundle, key: String, value: ItemId) {
+            bundle.putParcelable(key, value)
         }
 
-        override fun serializeAsValue(value: DataSourceName): String {
-            return value.value
+        override fun serializeAsValue(value: ItemId): String {
+            val encodedSource = Uri.encode(value.source.value)
+            val encodedInternalId = Uri.encode(value.internalId)
+            return "$encodedSource:$encodedInternalId:${value.userId}"
         }
     }
 
-val routeTypeMap = mapOf(typeOf<DataSourceName>() to dataSourceNameNavType)
+val routeTypeMap = mapOf(typeOf<ItemId>() to itemIdNavType)
 
 /**
  * Annotation used to define a route's parent in the navigation hierarchy.
@@ -97,16 +118,12 @@ sealed interface Route {
     @Serializable data object Search : Route
 
     @Serializable
-    data class Directory(val source: DataSourceName, val internalId: String, val userId: Int) :
-        Route {
-        /** Reconstructs an [ItemId] from the flattened route fields. */
-        val itemId: ItemId
-            get() = ItemId(source, internalId, userId)
-
+    data class Directory(val itemId: ItemId) : Route {
         override fun matchesSelectedRoute(selectedRoute: Route?): Boolean {
             if (selectedRoute !is Directory) return false
             // Match on source and internalId (ignore userId for selection matching)
-            return source == selectedRoute.source && internalId == selectedRoute.internalId
+            return itemId.source == selectedRoute.itemId.source &&
+                itemId.internalId == selectedRoute.itemId.internalId
         }
     }
 

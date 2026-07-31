@@ -32,8 +32,6 @@ fun DirectoryBreadcrumb(viewModel: DirectoryViewModel = obtainViewModel()) {
     val navigator = LocalNavigator.current
     Breadcrumb(
         items = uiState.breadcrumbItems,
-        onItemClick = { item ->
-            navigator.navigate(Route.Directory(item.id.source, item.id.internalId, item.id.userId))
-        },
+        onItemClick = { item -> navigator.navigate(Route.Directory(item.id)) },
     )
 }

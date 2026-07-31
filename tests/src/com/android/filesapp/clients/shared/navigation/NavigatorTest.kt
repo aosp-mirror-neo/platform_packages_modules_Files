@@ -30,6 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.navigation.Route.DialogRoute
 import com.android.filesapp.shared.DataSourceName
+import com.android.filesapp.shared.ItemId
 import com.google.common.truth.Truth.assertThat
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineScope
@@ -73,7 +74,7 @@ class NavigatorTest {
         assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
 
         // Navigate using Navigator
-        val dirRoute = Route.Directory(DataSourceName("auth"), "root", 0)
+        val dirRoute = Route.Directory(ItemId(DataSourceName("auth"), "root", 0))
         composeTestRule.runOnUiThread { navigator.navigate(dirRoute) }
         composeTestRule.waitForIdle()
 
@@ -370,7 +371,8 @@ class NavigatorTest {
                     Navigator.BindNested(nestedController, navigator, setOf(Route.Directory::class))
                     NavHost(
                         navController = nestedController,
-                        startDestination = Route.Directory(DataSourceName("start"), "start", 0),
+                        startDestination =
+                            Route.Directory(ItemId(DataSourceName("start"), "start", 0)),
                         typeMap = routeTypeMap,
                     ) {
                         composable<Route.Directory>(typeMap = routeTypeMap) {
@@ -386,7 +388,7 @@ class NavigatorTest {
         // Navigate to Directory with specific arguments. Directory is the final destination and is
         // managed by nestedController's graph which is not bound as [Route.Home] is the start
         // destination to the root [NavHost].
-        val targetRoute = Route.Directory(DataSourceName("auth"), "root", 42)
+        val targetRoute = Route.Directory(ItemId(DataSourceName("auth"), "root", 42))
         composeTestRule.runOnUiThread { navigator.navigate(targetRoute) }
         composeTestRule.waitForIdle()
 
