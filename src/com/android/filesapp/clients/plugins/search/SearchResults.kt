@@ -24,6 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
+import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.rememberResponsiveFileListLayout
+import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
@@ -46,6 +49,14 @@ fun SearchResults(viewModel: SearchViewModel = obtainViewModel()) {
             )
         }
 
-        // TODO(b/530869956): Show results
+        val layout =
+            rememberResponsiveFileListLayout(
+                onActivate = { /* TODO(b/530869956): Respond to activation. */ }
+            )
+        AdaptableFileList(
+            state = ItemsState(viewModel.searchResults),
+            layout = layout,
+            modifier = Modifier.weight(1f),
+        )
     }
 }

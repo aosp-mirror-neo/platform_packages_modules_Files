@@ -32,6 +32,8 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.capability.Capability
+import com.android.filesapp.shared.capability.ChildCreatable
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Openable
 import com.android.filesapp.shared.capability.SourceAttributable
@@ -52,6 +54,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 /**
  * Provides access to user's content exposed by apps via the DocumentsProvider API.
@@ -84,6 +87,7 @@ class DocumentsAuthority(
 
         private val OBSERVER_TIMEOUT = 5.seconds
         private const val MAX_ROOTS_PER_AUTHORITY = 10
+        private const val RESOLVE_ITEM_TIMEOUT_MS = 5000L
     }
 
     private val iconConstantStateDeferred: Deferred<Drawable.ConstantState> =
@@ -213,6 +217,12 @@ class DocumentsAuthority(
     override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
         val id = item.itemId.toInternalId().getOrThrow()
         val resolvable = UriResolvable { id.toUri() }
+        val childCreatable =
+            if ((item.itemCapabilities and Capability.CHILD_CREATABLE.mask) != 0L) {
+                buildChildCreatable(id.toUri(), overridden)
+            } else {
+                null
+            }
         return when (item.type) {
             is PackedItemType.Root -> {
                 Root(
@@ -220,7 +230,10 @@ class DocumentsAuthority(
                     displayName = item.displayName,
                     lastModifiedMs = null,
                     capabilities =
-                        ItemCapabilities.with(sourceAttributable = sourceIconHandler)
+                        ItemCapabilities.with(
+                                sourceAttributable = sourceIconHandler,
+                                childCreatable = childCreatable,
+                            )
                             .overrideWith(overridden),
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
@@ -235,6 +248,7 @@ class DocumentsAuthority(
                         ItemCapabilities.with(
                                 sourceAttributable = sourceIconHandler,
                                 uriResolvable = resolvable,
+                                childCreatable = childCreatable,
                             )
                             .overrideWith(overridden),
                 )
@@ -302,6 +316,51 @@ class DocumentsAuthority(
         }
     }
 
+    /**
+     * Helper method to construct a [ChildCreatable] capability for an item.
+     *
+     * @param parentUri The [Uri] of the parent item that supports creation.
+     */
+    private fun buildChildCreatable(parentUri: Uri, overridden: ItemCapabilities): ChildCreatable {
+        return ChildCreatable { displayName, mimeType ->
+            withContext(backgroundDispatcher) {
+                runCatching {
+                    // DocumentsContract.createDocument returns a nullable Uri? instead of throwing
+                    // if the underlying provider fails to create the document.
+                    val newUri =
+                        requireNotNull(
+                            DocumentsContract.createDocument(
+                                userContext.contentResolver,
+                                parentUri,
+                                mimeType.value ?: "application/octet-stream",
+                                displayName,
+                            )
+                        ) {
+                            "Provider failed to create document, returned null"
+                        }
+
+                    // We use withTimeout to prevent hanging if the provider fails to hydrate. If 5s
+                    // elapses without a terminal state, withTimeout throws a
+                    // TimeoutCancellationException, which runCatching translates into a
+                    // Result.failure. Because resolveItem(itemId) emits a LoadingResponse.Loading
+                    // immediately, we must filter it out and wait for a terminal state (Success or
+                    // Error).
+                    val response =
+                        withTimeout(RESOLVE_ITEM_TIMEOUT_MS) {
+                                val newItemId =
+                                    ItemId(sourceName, newUri.toString(), userHandle.identifier)
+                                resolveItem(newItemId).first { it !is LoadingResponse.Loading }
+                            }
+                            .map { hydrate(it, overridden) }
+                    if (response is LoadingResponse.Error) {
+                        throw response.error
+                    }
+                    (response as LoadingResponse.Success).data
+                }
+            }
+        }
+    }
+
     /** A shared source icon handler for all items in this authority. */
     private val sourceIconHandler = SourceAttributable {
         runCatching { iconConstantStateDeferred.await() }
@@ -317,6 +376,7 @@ class DocumentsAuthority(
             mimeType = null,
             totalBytes = capacityBytes,
             availableBytes = availableBytes,
+            itemCapabilities = if (flags.supportsCreate) Capability.CHILD_CREATABLE.mask else 0L,
         )
     }
 
@@ -330,6 +390,7 @@ class DocumentsAuthority(
             mimeType = mimeType.value,
             totalBytes = null,
             availableBytes = null,
+            itemCapabilities = if (flags.dirSupportsCreate) Capability.CHILD_CREATABLE.mask else 0L,
         )
     }
 

@@ -26,6 +26,8 @@ import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.MimeType
+import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Truth.assertThat
@@ -152,5 +154,53 @@ class FileSystemDataSourceTest {
             val result = openable.open()
             assertThat(result.isFailure).isTrue()
             assertThat(result.exceptionOrNull()).isInstanceOf(FileNotFoundException::class.java)
+        }
+
+    suspend fun createTestDirectory(
+        dirName: String,
+        writable: Boolean = true,
+    ): Pair<java.io.File, Item> {
+        val tempDir = tempFolder.newFolder(dirName)
+        if (!writable) {
+            tempDir.setWritable(false)
+        }
+        val itemId =
+            ItemId(FileSystemDataSource.SOURCE_NAME, tempDir.absolutePath, userHandle.identifier)
+        val packedItem =
+            dataSource
+                .resolveItem(itemId)
+                .filterIsInstance<LoadingResponse.Success<PackedItem>>()
+                .first()
+                .data
+        val packedItemWithFlags =
+            packedItem.copy(
+                itemCapabilities = packedItem.itemCapabilities or Capability.CHILD_CREATABLE.mask
+            )
+        return Pair(tempDir, dataSource.hydrate(packedItemWithFlags, ItemCapabilities.NONE))
+    }
+
+    @Test
+    fun testResolveDirectory_childCreatableCapability_writable() =
+        runTest(testDispatcher) {
+            val (_, item) = createTestDirectory("test_dir_write", writable = true)
+
+            val childCreatable = requireNotNull(item.capabilities.childCreatable)
+            val fileResult =
+                childCreatable.create("test_child_file.txt", MimeType.File.Type("text", "plain"))
+            assertThat(fileResult.isSuccess).isTrue()
+
+            val dirResult = childCreatable.create("test_child_dir", MimeType.Dir)
+            assertThat(dirResult.isSuccess).isTrue()
+        }
+
+    @Test
+    fun testResolveDirectory_childCreatableCapability_nonWritable() =
+        runTest(testDispatcher) {
+            val (tempDir, item) = createTestDirectory("test_dir_read", writable = false)
+
+            assertThat(item.capabilities.childCreatable).isNull()
+
+            // Restore so that temporary folder can be deleted by JUnit
+            tempDir.setWritable(true)
         }
 }

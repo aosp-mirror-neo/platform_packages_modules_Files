@@ -18,6 +18,10 @@ package {
 
 java_defaults {
     name: "filesapp_defaults",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.files",
+    ],
     static_libs: [
         "androidx.activity_activity-compose",
         "androidx.appcompat_appcompat",
@@ -266,8 +270,13 @@ android_app {
     defaults: ["filesapp_defaults"],
     static_libs: ["FilesAppCore"],
     privileged: true,
-    certificate: "platform",
+    certificate: ":com.android.filesapp.certificate",
     manifest: "AndroidManifest.xml",
+    updatable: true,
+    apex_available: [
+        "com.android.files",
+        "//apex_available:platform",
+    ],
 }
 
 // A debug build of FilesApp designed for testing and development.
@@ -285,7 +294,7 @@ android_app {
         "FilesAppServiceLocalFake",
     ],
     privileged: true,
-    certificate: "platform",
+    certificate: ":com.android.filesapp.certificate",
     manifest: "AndroidManifestDebug.xml",
     overrides: ["FilesApp"],
 }

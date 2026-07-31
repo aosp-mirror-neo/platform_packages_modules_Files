@@ -34,10 +34,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -47,8 +49,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
-import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.ui.obtainViewModel
+import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +64,12 @@ fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
     var isTextFieldFocused by remember { mutableStateOf(false) }
 
     val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
+
+    // Sync input changes to ViewModel
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }
+            .collectLatest { query -> viewModel.onQueryTextChange(query) }
+    }
 
     val searchBoxWidth by
         animateDpAsState(
@@ -81,10 +89,9 @@ fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
                 textFieldState = textFieldState,
                 searchBarState = searchBarState,
                 onSearch = { query ->
-                    viewModel.onQueryChange(query)
+                    viewModel.onSearch(query)
                     keyboardController?.hide()
                     focusManager.clearFocus()
-                    navigator.navigate(Route.Search)
                 },
                 modifier =
                     Modifier.onFocusChanged { focusState ->

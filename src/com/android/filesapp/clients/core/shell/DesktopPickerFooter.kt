@@ -66,6 +66,9 @@ fun DesktopPickerFooter(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall4, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Row(modifier = Modifier.weight(1f)) {
+                slotRenderer.contentForSlot(SingleSlot.PickerFooterMainContent, 1)
+            }
             slotRenderer.contentForSlot(SingleSlot.PickerFooterSecondaryAction, 1)
             slotRenderer.contentForSlot(SingleSlot.PickerFooterPrimaryAction, 1)
         }

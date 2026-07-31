@@ -32,27 +32,30 @@ package com.android.filesapp.shared.capability
  * A key used to request a specific capability from a selection. Use these keys to ensure that an
  * action only runs if every selected item supports it.
  */
-class Capability<T> private constructor(val extract: (ItemCapabilities) -> T?) {
+class Capability<T> private constructor(val mask: Long, val extract: (ItemCapabilities) -> T?) {
     companion object {
         /** Represents the absence of any capability. */
-        val NONE = Capability { null }
+        val NONE = Capability(0L) { null }
 
         /** Requirement that all items in a selection must be deletable. */
-        val DELETABLE = Capability { it.deletable }
+        val DELETABLE = Capability(1L shl 0) { it.deletable }
 
         /** Requirement that an item must be queryable (i.e. have children). */
-        val QUERYABLE = Capability { it.queryable }
+        val QUERYABLE = Capability(1L shl 1) { it.queryable }
 
         /** Requirement that an item must be queryable for its parent. */
-        val PARENT_QUERYABLE = Capability { it.parentQueryable }
+        val PARENT_QUERYABLE = Capability(1L shl 2) { it.parentQueryable }
 
         /** Requirement that an item must be openable. */
-        val OPENABLE = Capability { it.openable }
+        val OPENABLE = Capability(1L shl 3) { it.openable }
 
         /** Requirement that an item must have a source icon. */
-        val SOURCE_ATTRIBUTABLE = Capability { it.sourceAttributable }
+        val SOURCE_ATTRIBUTABLE = Capability(1L shl 4) { it.sourceAttributable }
 
         /** Requirement that an item can be resolved to a URI. */
-        val URI_RESOLVABLE = Capability { it.uriResolvable }
+        val URI_RESOLVABLE = Capability(1L shl 5) { it.uriResolvable }
+
+        /** Requirement that an item can create children within it. */
+        val CHILD_CREATABLE = Capability(1L shl 6) { it.childCreatable }
     }
 }
