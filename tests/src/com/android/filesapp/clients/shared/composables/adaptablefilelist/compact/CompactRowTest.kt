@@ -21,6 +21,8 @@ import android.text.format.Formatter
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -110,6 +112,7 @@ class CompactRowTest {
         selection: Selection<Item> = mock(),
         isFirst: Boolean = false,
         isLast: Boolean = false,
+        isWindowFocused: Boolean = true,
         onIntent: (ItemIntent) -> Unit = mock(),
         block: () -> Unit = {},
     ) {
@@ -128,9 +131,16 @@ class CompactRowTest {
                 )
             )
         composeTestRule.setContent {
+            val defaultWindowInfo = LocalWindowInfo.current
+            val customWindowInfo =
+                object : WindowInfo {
+                    override val isWindowFocused: Boolean = isWindowFocused
+                    override val containerSize = defaultWindowInfo.containerSize
+                }
             CompositionLocalProvider(
                 LocalClock provides fixedClock,
                 LocalSelection provides selection,
+                LocalWindowInfo provides customWindowInfo,
             ) {
                 with(scope) { CompactRow() }
             }
@@ -399,6 +409,34 @@ class CompactRowTest {
         withCompactRow(onIntent = { intents.add(it) }) {
             composeTestRule.onNodeWithText("test_file.txt").performMouseInput { doubleClick() }
             assertThat(intents).contains(ItemIntent.Activate)
+        }
+    }
+
+    @Test
+    fun selectionState_highlighted_whenWindowFocused_rendersRow() {
+        withCompactRow(selectionState = ItemSelectionState.Highlighted, isWindowFocused = true) {
+            composeTestRule.onNodeWithText("test_file.txt").assertExists()
+        }
+    }
+
+    @Test
+    fun selectionState_highlighted_whenWindowNotFocused_rendersRow() {
+        withCompactRow(selectionState = ItemSelectionState.Highlighted, isWindowFocused = false) {
+            composeTestRule.onNodeWithText("test_file.txt").assertExists()
+        }
+    }
+
+    @Test
+    fun selectionState_checkSelect_whenWindowFocused_rendersRow() {
+        withCompactRow(selectionState = ItemSelectionState.CheckSelect, isWindowFocused = true) {
+            composeTestRule.onNodeWithText("test_file.txt").assertExists()
+        }
+    }
+
+    @Test
+    fun selectionState_checkSelect_whenWindowNotFocused_rendersRow() {
+        withCompactRow(selectionState = ItemSelectionState.CheckSelect, isWindowFocused = false) {
+            composeTestRule.onNodeWithText("test_file.txt").assertExists()
         }
     }
 }
