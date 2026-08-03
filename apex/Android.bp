@@ -34,11 +34,21 @@ android_app_certificate {
     certificate: "com.android.filesapp",
 }
 
+// Defines the partitions and user profiles to install FilesApp.
+prebuilt_etc {
+    name: "preinstalled-packages-com.android.filesapp.xml",
+    src: "preinstalled-packages-com.android.filesapp.xml",
+    sub_dir: "sysconfig",
+}
+
 apex_defaults {
     name: "com.android.files-defaults",
     key: "com.android.files.key",
     certificate: ":com.android.files.certificate",
-    prebuilts: ["current_sdkinfo"],
+    prebuilts: [
+        "current_sdkinfo",
+        "preinstalled-packages-com.android.filesapp.xml",
+    ],
     file_contexts: ":com.android.files-file_contexts",
     defaults: ["d-launched-apex-module"],
     // Indicates that pre-installed version of this apex can be compressed.
