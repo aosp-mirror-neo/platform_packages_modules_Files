@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
@@ -87,7 +88,7 @@ class DocumentsAuthority(
 
         private val OBSERVER_TIMEOUT = 5.seconds
         private const val MAX_ROOTS_PER_AUTHORITY = 10
-        private const val RESOLVE_ITEM_TIMEOUT_MS = 5000L
+        private val RESOLVE_ITEM_TIMEOUT = 5.seconds
     }
 
     private val iconConstantStateDeferred: Deferred<Drawable.ConstantState> =
@@ -219,7 +220,7 @@ class DocumentsAuthority(
         val resolvable = UriResolvable { id.toUri() }
         val childCreatable =
             if ((item.itemCapabilities and Capability.CHILD_CREATABLE.mask) != 0L) {
-                buildChildCreatable(id.toUri(), overridden)
+                DocumentsChildCreatable(id.toUri(), overridden)
             } else {
                 null
             }
@@ -321,13 +322,16 @@ class DocumentsAuthority(
      *
      * @param parentUri The [Uri] of the parent item that supports creation.
      */
-    private fun buildChildCreatable(parentUri: Uri, overridden: ItemCapabilities): ChildCreatable {
-        return ChildCreatable { displayName, mimeType ->
-            withContext(backgroundDispatcher) {
-                runCatching {
-                    // DocumentsContract.createDocument returns a nullable Uri? instead of throwing
-                    // if the underlying provider fails to create the document.
-                    val newUri =
+    private inner class DocumentsChildCreatable(
+        private val parentUri: Uri,
+        private val overridden: ItemCapabilities,
+    ) : ChildCreatable {
+        override suspend fun create(displayName: String, mimeType: MimeType): Result<Item> {
+            return runCatching {
+                val newUri =
+                    withContext(backgroundDispatcher) {
+                        // DocumentsContract.createDocument returns a nullable Uri? instead of
+                        // throwing if the underlying provider fails to create the document.
                         requireNotNull(
                             DocumentsContract.createDocument(
                                 userContext.contentResolver,
@@ -338,24 +342,24 @@ class DocumentsAuthority(
                         ) {
                             "Provider failed to create document, returned null"
                         }
-
-                    // We use withTimeout to prevent hanging if the provider fails to hydrate. If 5s
-                    // elapses without a terminal state, withTimeout throws a
-                    // TimeoutCancellationException, which runCatching translates into a
-                    // Result.failure. Because resolveItem(itemId) emits a LoadingResponse.Loading
-                    // immediately, we must filter it out and wait for a terminal state (Success or
-                    // Error).
-                    val response =
-                        withTimeout(RESOLVE_ITEM_TIMEOUT_MS) {
-                                val newItemId =
-                                    ItemId(sourceName, newUri.toString(), userHandle.identifier)
-                                resolveItem(newItemId).first { it !is LoadingResponse.Loading }
-                            }
-                            .map { hydrate(it, overridden) }
-                    if (response is LoadingResponse.Error) {
-                        throw response.error
                     }
-                    (response as LoadingResponse.Success).data
+
+                val newItemId = ItemId(sourceName, newUri.toString(), userHandle.identifier)
+
+                // We use withTimeout to prevent hanging if the provider fails to resolve. If 5s
+                // elapses without a terminal state, withTimeout throws a
+                // TimeoutCancellationException, which runCatching translates into a Result.failure.
+                withTimeout(RESOLVE_ITEM_TIMEOUT) {
+                    resolveItem(newItemId)
+                        .mapNotNull {
+                            when (it) {
+                                // Skip Loading: wait for a terminal state (Success or Error).
+                                is LoadingResponse.Loading -> null
+                                is LoadingResponse.Success -> hydrate(it.data, overridden)
+                                is LoadingResponse.Error -> throw it.error
+                            }
+                        }
+                        .first()
                 }
             }
         }
