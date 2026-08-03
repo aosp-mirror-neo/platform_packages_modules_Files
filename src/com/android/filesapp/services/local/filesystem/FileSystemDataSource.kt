@@ -309,7 +309,7 @@ class FileSystemDataSource(
                     capabilities =
                         ItemCapabilities.with(
                                 deletable = deletable,
-                                parentQueryable = FileSystemParentQueryable(path),
+                                parentQueryable = FileSystemParentQueryable(path, overridden),
                                 sourceAttributable = sourceIconHandler,
                                 childCreatable = childCreatable,
                             )
@@ -335,7 +335,7 @@ class FileSystemDataSource(
                         ItemCapabilities.with(
                                 deletable = deletable,
                                 openable = openable,
-                                parentQueryable = FileSystemParentQueryable(path),
+                                parentQueryable = FileSystemParentQueryable(path, overridden),
                                 sourceAttributable = sourceIconHandler,
                             )
                             .overrideWith(overridden),
@@ -441,19 +441,14 @@ class FileSystemDataSource(
         return Result.success(path)
     }
 
-    private inner class FileSystemParentQueryable(private val path: Path) : ParentQueryable {
+    private inner class FileSystemParentQueryable(
+        private val path: Path,
+        private val overridden: ItemCapabilities,
+    ) : ParentQueryable {
         override suspend fun parent(): Container? {
             val parentPath = path.parent ?: return null
-            getRoot(parentPath)?.let {
-                // TODO(b/535759198): pass Queryables here
-                return hydrate(it, ItemCapabilities.NONE) as? Directory
-            }
-            val packedItem =
-                getItem(parentPath).getOrElse {
-                    return null
-                }
-            // TODO(b/535759198): pass Queryables here
-            return hydrate(packedItem, ItemCapabilities.NONE) as? Directory
+            val packedItem = getRoot(parentPath) ?: getItem(parentPath).getOrNull()
+            return packedItem?.let { hydrate(it, overridden) as? Container }
         }
     }
 }
