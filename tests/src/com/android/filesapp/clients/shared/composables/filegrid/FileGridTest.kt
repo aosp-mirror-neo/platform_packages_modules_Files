@@ -120,7 +120,8 @@ class FileGridTest {
             composeTestRule.onNodeWithText(testFile2.displayName).performTouchInput { click() }
 
             verifyNoInteractions(onActivate)
-            assertThat(selection.selectedItems).containsExactly(testFile2)
+            // Single select is preserved.
+            assertThat(selection.selectedItems).containsExactly(testFile, testFile2)
         }
     }
 
@@ -147,7 +148,7 @@ class FileGridTest {
     }
 
     @Test
-    fun gridItemLongPress_togglesSelection_clearsPreviousSelectionOnTransitions() {
+    fun gridItemLongPress_togglesSelection_preservesPreviousSelectionOnTransitions() {
         val onActivate: (Item) -> Unit = mock()
 
         withFileGrid(onActivate) { selection ->
@@ -163,11 +164,11 @@ class FileGridTest {
             assertThat(selection.selectedItems).containsExactly(testFile)
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
 
-            // Long press testFile when single-select is active on same item (remains selected and
-            // transitions to multi-select mode).
+            // Long press testFile when single-select is active on same item (toggles selection off
+            // and transitions to multi-select mode).
             composeTestRule.onNodeWithText(testFile.displayName).performTouchInput { longClick() }
 
-            assertThat(selection.selectedItems).containsExactly(testFile)
+            assertThat(selection.selectedItems).isEmpty()
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
 
             // Reset to Single select active to set up transition scenario for different item.
@@ -175,21 +176,20 @@ class FileGridTest {
             assertThat(selection.selectedItems).containsExactly(testFile)
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
 
-            // Long press testFile2 when single-select is active (clears previous selection and
+            // Long press testFile2 when single-select is active (preserves previous selection and
             // transitions to multi-select mode).
             composeTestRule.onNodeWithText(testFile2.displayName).performTouchInput { longClick() }
 
-            assertThat(selection.selectedItems).containsExactly(testFile2)
+            assertThat(selection.selectedItems).containsExactly(testFile, testFile2)
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
 
-            // Long press testFile when multi-select is active (toggles selection on, preserving
-            // previous selection).
+            // Long press testFile when multi-select is active (toggles selection off).
             composeTestRule.onNodeWithText(testFile.displayName).performTouchInput { longClick() }
-            assertThat(selection.selectedItems).containsExactly(testFile2, testFile)
+            assertThat(selection.selectedItems).containsExactly(testFile2)
 
             // Long press testFile2 when multi-select is active (toggles selection off).
             composeTestRule.onNodeWithText(testFile2.displayName).performTouchInput { longClick() }
-            assertThat(selection.selectedItems).containsExactly(testFile)
+            assertThat(selection.selectedItems).isEmpty()
         }
     }
 

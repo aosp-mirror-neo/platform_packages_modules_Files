@@ -128,14 +128,12 @@ class AdaptableFileListTest {
             selection.toggle(testFile, mode = SelectionMode.Single)
             assertThat(selection.selectedItems).containsExactly(testFile)
 
-            // TODO(b/536661523): update to preserve selection in a future CL that defines when
-            // selection should be cleared when transitioning to multi-mode
-            // Tap testFile2 when single-select is active (toggles selection on, discarding previous
+            // Tap testFile2 when single-select is active (toggles selection on, preserving previous
             // selection)
             composeTestRule.onNodeWithText("test_file_2.txt").performTouchInput { click() }
 
             verifyNoInteractions(onActivate)
-            assertThat(selection.selectedItems).containsExactly(testFile2)
+            assertThat(selection.selectedItems).containsExactly(testFile, testFile2)
         }
     }
 
@@ -163,7 +161,7 @@ class AdaptableFileListTest {
     }
 
     @Test
-    fun rowLongPress_togglesSelection_clearsPreviousSelectionOnTransitions() {
+    fun rowLongPress_togglesSelection_preservesPreviousSelectionOnTransitions() {
         val onActivate: (Item) -> Unit = mock()
         val layout = CompactLayout(onActivate = onActivate)
 
@@ -180,11 +178,11 @@ class AdaptableFileListTest {
             assertThat(selection.selectedItems).containsExactly(testFile)
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
 
-            // Long press testFile when single-select is active on same item (remains selected and
-            // transitions to multi-select mode)
+            // Long press testFile when single-select is active on same item (toggles selection off
+            // and transitions to multi-select mode)
             composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
 
-            assertThat(selection.selectedItems).containsExactly(testFile)
+            assertThat(selection.selectedItems).isEmpty()
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
 
             // Reset to Single select active to set up transition scenario for different item
@@ -192,37 +190,34 @@ class AdaptableFileListTest {
             assertThat(selection.selectedItems).containsExactly(testFile)
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
 
-            // Long press testFile2 when single-select is active (clears previous selection and
+            // Long press testFile2 when single-select is active (preserves previous selection and
             // transitions to multi-select mode)
             composeTestRule.onNodeWithText("test_file_2.txt").performTouchInput { longClick() }
 
-            assertThat(selection.selectedItems).containsExactly(testFile2)
+            assertThat(selection.selectedItems).containsExactly(testFile, testFile2)
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
 
-            // Long press testFile when multi-select is active (toggles selection on, preserving
-            // previous selection)
+            // Long press testFile when multi-select is active (toggles selection off)
             composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
-            assertThat(selection.selectedItems).containsExactly(testFile2, testFile)
+            assertThat(selection.selectedItems).containsExactly(testFile2)
 
             // Long press testFile2 when multi-select is active (toggles selection off)
             composeTestRule.onNodeWithText("test_file_2.txt").performTouchInput { longClick() }
-            assertThat(selection.selectedItems).containsExactly(testFile)
+            assertThat(selection.selectedItems).isEmpty()
         }
     }
 
     @Test
-    fun rowCtrlClick_togglesSelection_clearsPreviousSelectionOnTransitions() {
+    fun rowCtrlClick_togglesSelection_preservesPreviousSelectionOnTransitions() {
         val layout = CompactLayout()
 
         withAdaptableFileList(layout = layout) { selection ->
             // Ctrl+Click testFile when nothing is selected (starts multi-select mode)
-            composeTestRule
-                .onNode(isFocusable().and(hasAnyDescendant(hasText("test_file.txt"))))
-                .performMultiModalInput {
-                    key { keyDown(Key.CtrlLeft) }
-                    mouse { click() }
-                    key { keyUp(Key.CtrlLeft) }
-                }
+            composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+                key { keyUp(Key.CtrlLeft) }
+            }
 
             assertThat(selection.state.value.items).containsExactly(testFile)
             assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
@@ -232,27 +227,37 @@ class AdaptableFileListTest {
             assertThat(selection.state.value.items).containsExactly(testFile)
             assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
 
-            // Ctrl+Click testFile2 (clears previous selection and transitions to multi-select mode)
-            composeTestRule
-                .onNode(isFocusable().and(hasAnyDescendant(hasText("test_file_2.txt"))))
-                .performMultiModalInput {
-                    key { keyDown(Key.CtrlLeft) }
-                    mouse { click() }
-                    key { keyUp(Key.CtrlLeft) }
-                }
+            // Ctrl+Click testFile2 (preserves previous selection and transitions to multi-select
+            // mode)
+            composeTestRule.onNodeWithText("test_file_2.txt").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+                key { keyUp(Key.CtrlLeft) }
+            }
 
-            assertThat(selection.state.value.items).containsExactly(testFile2)
+            assertThat(selection.state.value.items).containsExactly(testFile, testFile2)
             assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
 
-            // Tap testFile when multi-select is active (toggles selection on, preserving
-            // previous selection)
-            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
-            assertThat(selection.state.value.items).containsExactly(testFile2, testFile)
+            // Ctrl+Click testFile after a delay to ensure double click not activated (toggles
+            // selection off)
+            composeTestRule.mainClock.advanceTimeBy(600)
+            composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+                key { keyUp(Key.CtrlLeft) }
+            }
+            assertThat(selection.state.value.items).containsExactly(testFile2)
 
-            // Tap testFile2 when multi-select is active (toggles selection off)
-            composeTestRule.onNodeWithText("test_file_2.txt").performTouchInput { click() }
+            // Ctrl+Click testFile2 after a delay to ensure double click not activated (toggles
+            // selection off)
+            composeTestRule.mainClock.advanceTimeBy(600)
+            composeTestRule.onNodeWithText("test_file_2.txt").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+                key { keyUp(Key.CtrlLeft) }
+            }
 
-            assertThat(selection.state.value.items).containsExactly(testFile)
+            assertThat(selection.state.value.items).isEmpty()
             assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
