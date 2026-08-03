@@ -17,12 +17,12 @@
 package com.android.filesapp.clients.shared.composables
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,15 +39,14 @@ private val MEASUREMENT_SELECTION_BAR_SHADOW_ELEVATION = 1.dp
  *
  * This is a "dumb" component that purely renders the UI based on the provided parameters.
  *
- * @param primaryText The text to display on the left side of the bar.
- * @param leadingAction Slot for the leading action (e.g. a cancel/close button).
+ * @param mainContent Slot for the main content on the left side (e.g. descriptive text or form
+ *   elements).
  * @param primaryAction Slot for the primary action button.
  * @param secondaryAction Slot for the secondary action button.
  */
 @Composable
 fun FloatingActionBar(
-    primaryText: String,
-    leadingAction: @Composable () -> Unit = {},
+    mainContent: @Composable () -> Unit,
     primaryAction: @Composable () -> Unit = {},
     secondaryAction: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -65,15 +64,8 @@ fun FloatingActionBar(
             modifier =
                 Modifier.padding(horizontal = spacing.extraSmall4, vertical = spacing.extraSmall2),
         ) {
-            // Left side: Leading action and primary text
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                leadingAction()
-                Text(
-                    text = primaryText,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            // Left side: Main content
+            Box(modifier = Modifier.weight(1f, fill = false)) { mainContent() }
 
             // Right side: Actions
             Row(

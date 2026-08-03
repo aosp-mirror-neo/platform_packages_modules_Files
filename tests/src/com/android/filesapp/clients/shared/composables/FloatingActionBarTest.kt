@@ -16,21 +16,13 @@
 
 package com.android.filesapp.clients.shared.composables
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
 class FloatingActionBarTest {
@@ -38,38 +30,18 @@ class FloatingActionBarTest {
     @get:Rule val composeTestRule = createComposeRule()
 
     @Test
-    fun primaryText_isDisplayed() {
+    fun mainContent_isDisplayed() {
         val testText = "1 item selected"
-        composeTestRule.setContent { FloatingActionBar(primaryText = testText) }
+        composeTestRule.setContent { FloatingActionBar(mainContent = { Text(testText) }) }
 
         composeTestRule.onNodeWithText(testText).assertExists()
-    }
-
-    @Test
-    fun leadingAction_isDisplayedAndTriggersCallback() {
-        val onLeadingClick = mock<() -> Unit>()
-        val leadingDescription = "Close"
-        composeTestRule.setContent {
-            FloatingActionBar(
-                primaryText = "Test",
-                leadingAction = {
-                    IconButton(onClick = onLeadingClick) {
-                        Icon(Icons.Filled.Close, contentDescription = leadingDescription)
-                    }
-                },
-            )
-        }
-
-        composeTestRule.onNodeWithContentDescription(leadingDescription).performClick()
-
-        verify(onLeadingClick).invoke()
     }
 
     @Test
     fun primaryAndSecondaryActions_areDisplayed() {
         composeTestRule.setContent {
             FloatingActionBar(
-                primaryText = "Test",
+                mainContent = { Text("Test") },
                 primaryAction = { Text("Primary Action") },
                 secondaryAction = { Text("Secondary Action") },
             )
