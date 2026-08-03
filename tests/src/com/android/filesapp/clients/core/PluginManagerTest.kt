@@ -47,6 +47,7 @@ import com.android.filesapp.clients.shared.plugin.SlotRegistration
 import com.android.filesapp.clients.shared.ui.AdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.shared.DataSourceName
+import com.android.filesapp.shared.ItemId
 import com.android.filesapp.tests.FilesAppTestModule
 import com.android.filesapp.tests.HiltTestActivity
 import com.google.common.truth.Truth.assertThat
@@ -266,7 +267,7 @@ class PluginManagerTest {
         composeTestRule.onNodeWithText("Universal Content").assertDoesNotExist()
 
         composeTestRule.runOnUiThread {
-            primaryRoute = Route.Directory(DataSourceName("auth"), "root", 0)
+            primaryRoute = Route.Directory(ItemId(DataSourceName("auth"), "root", 0))
         }
 
         // Now we're on the "directory" route, the home content is not registered to show, therefore

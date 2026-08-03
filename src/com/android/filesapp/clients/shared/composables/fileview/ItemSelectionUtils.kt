@@ -42,10 +42,6 @@ fun rememberItemIntentHandler(
         { item, intent ->
             when (intent) {
                 ItemIntent.Toggle -> {
-                    if (selection.state.value.selectionMode == SelectionMode.Single) {
-                        // Clear single selection when transitioning to multi-select mode.
-                        selection.clear()
-                    }
                     selection.toggle(item, SelectionMode.Multi)
                 }
                 ItemIntent.Activate -> {

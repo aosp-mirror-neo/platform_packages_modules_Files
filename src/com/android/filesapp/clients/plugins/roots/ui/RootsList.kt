@@ -57,7 +57,7 @@ fun RootsList(viewModel: RootsViewModel = obtainViewModel()) {
         Column {
             for (item in roots) {
                 key(item.id) {
-                    val route = Route.Directory(item.id.source, item.id.internalId, item.id.userId)
+                    val route = Route.Directory(item.id)
                     val isSelected = route.matchesSelectedRoute(primaryRoute)
 
                     // For certain types of Drawables they come with a single foreground colour that

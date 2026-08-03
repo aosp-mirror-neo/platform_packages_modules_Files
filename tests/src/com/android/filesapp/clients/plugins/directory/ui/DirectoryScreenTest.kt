@@ -43,6 +43,7 @@ import com.android.filesapp.services.local.fake.InMemoryFileSystem
 import com.android.filesapp.services.local.fake.StaticDirectoryConfig
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.ViewMode
 import com.android.filesapp.tests.HiltTestActivity
@@ -110,7 +111,9 @@ class DirectoryScreenTest {
         whenever(selection.state).thenReturn(mockSelectionState)
         whenever(navigator.primaryRoute)
             .doReturn(
-                MutableStateFlow<Route?>(Route.Directory(DataSourceName("in_memory_fs"), "Home", 0))
+                MutableStateFlow<Route?>(
+                    Route.Directory(ItemId(DataSourceName("in_memory_fs"), "Home", 0))
+                )
             )
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(fakeLocalService))
         whenever(selection.isSelected(any())).thenReturn(false)

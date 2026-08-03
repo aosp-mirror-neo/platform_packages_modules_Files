@@ -77,6 +77,6 @@ constructor(
         )
 
     fun navigateToRoot(item: Item) {
-        navigator.navigate(Route.Directory(item.id.source, item.id.internalId, item.id.userId))
+        navigator.navigate(Route.Directory(item.id))
     }
 }

@@ -22,6 +22,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
@@ -53,6 +55,7 @@ class FloatingSelectionBarTest {
         selection: Selection<Item> = this.selection,
         slotRenderer: SlotRenderer = this.slotRenderer,
         navigator: Navigator = this.navigator,
+        runtimeConfiguration: RuntimeConfiguration = RuntimeConfiguration(),
         block: () -> Unit,
     ) {
         composeTestRule.setContent {
@@ -60,6 +63,7 @@ class FloatingSelectionBarTest {
                 LocalSelection provides selection,
                 LocalSlotRenderer provides slotRenderer,
                 LocalNavigator provides navigator,
+                LocalRuntimeConfiguration provides runtimeConfiguration,
             ) {
                 Box { FloatingSelectionBar() }
             }
