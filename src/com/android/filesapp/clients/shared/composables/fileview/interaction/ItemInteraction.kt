@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.shared.composables.fileview.interaction
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -77,33 +78,55 @@ fun Modifier.itemInteraction(
                     },
                     onLongPress = { onIntent(ItemIntent.Toggle) },
                 ),
-            mouse =
-                MouseInputHandler(
-                    // Mouse clicks explicitly request focus to support standard desktop
-                    // selection behavior and enable subsequent keyboard interaction.
-                    onSingleClick = { singleClick ->
-                        focusRequester.requestFocus()
-                        if (KeyModifier.SHIFT in singleClick.keyModifiers) {
-                            if (KeyModifier.CTRL in singleClick.keyModifiers) {
-                                // Ctrl+Shift+Click performs range selection.
-                                onIntent(ItemIntent.RangeSelect)
-                            } else {
-                                // Shift+Click performs range selection, clearing the previous
-                                // selection first.
-                                onIntent(ItemIntent.ClearAndRangeSelect)
-                            }
-                        } else if (KeyModifier.CTRL in singleClick.keyModifiers) {
-                            // Ctrl+Click toggles item selection.
-                            onIntent(ItemIntent.Toggle)
-                        } else {
-                            // Normal click single selects the item.
-                            onIntent(ItemIntent.SingleSelect)
-                        }
-                    },
-                    onDoubleClick = {
-                        focusRequester.requestFocus()
-                        onIntent(ItemIntent.Activate)
-                    },
-                ),
+            mouse = itemMouseInputHandler(focusRequester, onIntent, isThumbnail = false),
         )
+}
+
+/**
+ * Creates a shared [MouseInputHandler] for items and thumbnails, delegating click intent resolution
+ * to [resolveClickIntent].
+ */
+fun itemMouseInputHandler(
+    focusRequester: FocusRequester,
+    onIntent: (ItemIntent) -> Unit,
+    isThumbnail: Boolean = false,
+): MouseInputHandler =
+    MouseInputHandler(
+        onSingleClick = { singleClick ->
+            focusRequester.requestFocus()
+            onIntent(resolveClickIntent(singleClick.keyModifiers, isThumbnail))
+        },
+        onDoubleClick = {
+            focusRequester.requestFocus()
+            onIntent(ItemIntent.Activate)
+        },
+    )
+
+/** Shared modifier for thumbnail pointer gestures, supporting touches and mouse clicks. */
+fun Modifier.thumbnailInteraction(
+    focusRequester: FocusRequester,
+    onIntent: (ItemIntent) -> Unit,
+): Modifier =
+    this.pointerGestures(
+        touch = TouchInputHandler(onTap = { onIntent(ItemIntent.Toggle) }),
+        mouse = itemMouseInputHandler(focusRequester, onIntent, isThumbnail = true),
+    )
+
+/**
+ * Resolves the appropriate [ItemIntent] for a mouse single-click based on key modifiers and whether
+ * the target is an item thumbnail.
+ */
+@VisibleForTesting
+fun resolveClickIntent(keyModifiers: Set<KeyModifier>, isThumbnail: Boolean = false): ItemIntent {
+    return when {
+        // Ctrl+Shift+Click performs additive range selection.
+        KeyModifier.SHIFT in keyModifiers && KeyModifier.CTRL in keyModifiers ->
+            ItemIntent.RangeSelect
+        // Shift+Click performs range selection, clearing the previous selection first.
+        KeyModifier.SHIFT in keyModifiers -> ItemIntent.ClearAndRangeSelect
+        // Ctrl+Click on an item, or any click on a thumbnail, toggles item selection.
+        KeyModifier.CTRL in keyModifiers || isThumbnail -> ItemIntent.Toggle
+        // Normal click single selects the item.
+        else -> ItemIntent.SingleSelect
+    }
 }
