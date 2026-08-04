@@ -20,9 +20,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.plugins.preview.PreviewViewModel
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 import kotlinx.coroutines.launch
@@ -43,7 +45,7 @@ fun DesktopPreviewScreen(
     onOpenInNewClick: () -> Unit = {},
     onInfoClick: () -> Unit = {},
 ) {
-    val items = viewModel.previewItems
+    val items by viewModel.previewItems.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(pageCount = { items.size })
     val scope = rememberCoroutineScope()
 

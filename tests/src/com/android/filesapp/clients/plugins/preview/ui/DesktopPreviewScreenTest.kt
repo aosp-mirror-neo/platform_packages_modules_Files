@@ -26,6 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.preview.PreviewViewModel
 import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionState
 import com.android.filesapp.shared.DataSourceName
@@ -56,10 +57,12 @@ class DesktopPreviewScreenTest {
     private val selection = mock<Selection<Item>>()
     private val navigator = mock<Navigator>()
     private val selectionStateFlow = MutableStateFlow(SelectionState<Item>())
+    private val activeRouteFlow = MutableStateFlow<Route?>(Route.OverlayRoute.Preview)
 
     @Before
     fun setup() {
         whenever(selection.state).thenReturn(selectionStateFlow)
+        whenever(navigator.activeRoute).thenReturn(activeRouteFlow)
     }
 
     private fun createViewModel() = PreviewViewModel(selection = selection, navigator = navigator)

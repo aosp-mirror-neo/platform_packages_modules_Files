@@ -388,6 +388,26 @@ class Navigator @Inject constructor(@param:ActivityMain private val scope: Corou
 private data class RouteTransition(val wasActive: Boolean, val isActive: Boolean)
 
 /**
+ * Execute the given [action] when entering any of the specified [routeClasses], observing the
+ * [activeRoute] (which includes dialogs and overlays).
+ */
+fun Navigator.onEnterActiveRoute(
+    vararg routeClasses: KClass<out Route>,
+    scope: CoroutineScope,
+    action: suspend () -> Unit,
+): Job {
+    return activeRoute
+        .map { route -> route != null && routeClasses.any { it.isInstance(route) } }
+        .distinctUntilChanged()
+        .scan(RouteTransition(wasActive = false, isActive = false)) { prev, current ->
+            RouteTransition(wasActive = prev.isActive, isActive = current)
+        }
+        .filter { !it.wasActive && it.isActive }
+        .onEach { action() }
+        .launchIn(scope)
+}
+
+/**
  * Execute the given [action] when leaving any of the specified primary [routeClasses].
  *
  * Observe [Navigator.primaryRoute]; does not trigger for temporary dialogs or overlays.
