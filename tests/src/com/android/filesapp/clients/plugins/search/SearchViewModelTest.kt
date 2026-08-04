@@ -51,6 +51,7 @@ import org.mockito.kotlin.argThat
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -162,5 +163,16 @@ class SearchViewModelTest {
             testDispatcher.scheduler.runCurrent()
 
             verify(navigator).navigateUp()
+        }
+
+    @Test
+    fun init_whenOnSearchRoute_doesNotTriggerNavigateUp() =
+        runTest(testDispatcher) {
+            activeRoute.value = Route.Search
+
+            val viewModel = SearchViewModel(localServiceConnector, userMonitor, navigator)
+            testDispatcher.scheduler.runCurrent()
+
+            verify(navigator, never()).navigateUp()
         }
 }
