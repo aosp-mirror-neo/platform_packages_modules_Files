@@ -50,7 +50,15 @@ fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier =
     val selection = LocalSelection.current
     val pagingItems = state.items.collectAsLazyPagingItems()
 
-    val handleIntent = rememberItemIntentHandler(selection, onActivate)
+    val handleIntent =
+        rememberItemIntentHandler(
+            selection = selection,
+            onActivate = onActivate,
+            getItemsInRange = { _, _ ->
+                // TODO(b/505228340): Implement range select in grid mode
+                emptySet()
+            },
+        )
 
     Column(modifier = modifier.fillMaxSize()) {
         when {

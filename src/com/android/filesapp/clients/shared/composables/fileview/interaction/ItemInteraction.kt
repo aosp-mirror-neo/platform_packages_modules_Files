@@ -83,10 +83,20 @@ fun Modifier.itemInteraction(
                     // selection behavior and enable subsequent keyboard interaction.
                     onSingleClick = { singleClick ->
                         focusRequester.requestFocus()
-                        // Ctrl+Click toggles item selection while normal click single selects.
-                        if (KeyModifier.CTRL in singleClick.keyModifiers) {
+                        if (KeyModifier.SHIFT in singleClick.keyModifiers) {
+                            if (KeyModifier.CTRL in singleClick.keyModifiers) {
+                                // Ctrl+Shift+Click performs range selection.
+                                onIntent(ItemIntent.RangeSelect)
+                            } else {
+                                // Shift+Click performs range selection, clearing the previous
+                                // selection first.
+                                onIntent(ItemIntent.ClearAndRangeSelect)
+                            }
+                        } else if (KeyModifier.CTRL in singleClick.keyModifiers) {
+                            // Ctrl+Click toggles item selection.
                             onIntent(ItemIntent.Toggle)
                         } else {
+                            // Normal click single selects the item.
                             onIntent(ItemIntent.SingleSelect)
                         }
                     },

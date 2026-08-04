@@ -48,6 +48,7 @@ import com.android.filesapp.clients.shared.composables.fileview.formatSize
 import com.android.filesapp.clients.shared.composables.fileview.formatType
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
+import com.android.filesapp.clients.shared.input.KeyModifier
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
@@ -117,9 +118,21 @@ fun ListItemScope.CompactRow() {
                     touch = TouchInputHandler(onTap = { onIntent(ItemIntent.Toggle) }),
                     mouse =
                         MouseInputHandler(
-                            onSingleClick = {
+                            onSingleClick = { singleClick ->
                                 focusRequester.requestFocus()
-                                onIntent(ItemIntent.Toggle)
+                                if (KeyModifier.SHIFT in singleClick.keyModifiers) {
+                                    if (KeyModifier.CTRL in singleClick.keyModifiers) {
+                                        // Ctrl+Shift+Click on thumbnail performs range selection.
+                                        onIntent(ItemIntent.RangeSelect)
+                                    } else {
+                                        // Shift+Click on thumbnail performs range selection,
+                                        // clearing the previous selection first.
+                                        onIntent(ItemIntent.ClearAndRangeSelect)
+                                    }
+                                } else {
+                                    // All other clicks toggle item selection.
+                                    onIntent(ItemIntent.Toggle)
+                                }
                             },
                             onDoubleClick = {
                                 focusRequester.requestFocus()
