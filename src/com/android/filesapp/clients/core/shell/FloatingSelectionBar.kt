@@ -70,6 +70,8 @@ fun BoxScope.FloatingSelectionBar(modifier: Modifier = Modifier) {
     val sessionType = LocalRuntimeConfiguration.current.type
 
     val isCreateDocument = sessionType == SessionType.CreateDocument
+    val isOpenDocumentTree = sessionType == SessionType.OpenDocumentTree
+    val isPersistentBar = isCreateDocument || isOpenDocumentTree
 
     val bottomCutoutPadding = WindowInsets.displayCutout.asPaddingValues().calculateBottomPadding()
     val totalBottomPadding =
@@ -94,7 +96,7 @@ fun BoxScope.FloatingSelectionBar(modifier: Modifier = Modifier) {
                 .padding(bottom = totalBottomPadding)
                 .padding(horizontal = MaterialTheme.spacing.small1)
                 .fillMaxWidth(),
-        visible = selectionState.items.isNotEmpty() || isCreateDocument,
+        visible = selectionState.items.isNotEmpty() || isPersistentBar,
         enter =
             slideInVertically(
                 animationSpec = tween(durationMillis = 300),
@@ -108,7 +110,7 @@ fun BoxScope.FloatingSelectionBar(modifier: Modifier = Modifier) {
     ) {
         FloatingActionBar(
             mainContent = {
-                if (isCreateDocument) {
+                if (isPersistentBar) {
                     slotRenderer.contentForSlot(SingleSlot.MainSelectionBarContent, maxItems = 1)
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {

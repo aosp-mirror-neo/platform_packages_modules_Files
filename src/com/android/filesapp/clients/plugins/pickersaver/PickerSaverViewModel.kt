@@ -152,10 +152,17 @@ constructor(
                         started = SharingStarted.WhileSubscribed(5000),
                         initialValue = false,
                     )
-            SessionType.OpenDocumentTree -> {
-                // TODO(b/530863658): Implement OpenDocumentTree enablement check
-                MutableStateFlow(false)
-            }
+            SessionType.OpenDocumentTree ->
+                directoryItem
+                    .map { dir ->
+                        val item = (dir as? LoadingResponse.Success)?.data
+                        item?.capabilities?.uriResolvable != null
+                    }
+                    .stateIn(
+                        scope = viewModelScope,
+                        started = SharingStarted.WhileSubscribed(5000),
+                        initialValue = false,
+                    )
             SessionType.CreateDocument -> {
                 combine(directoryItem, _createDocumentState, fileNameError) { dir, state, err ->
                         val item = (dir as? LoadingResponse.Success)?.data
@@ -188,7 +195,10 @@ constructor(
                     sessionResult.finishWithUriResolvers(resolvables, redacted = false)
                 }
                 SessionType.OpenDocumentTree -> {
-                    // TODO(b/530863658): Implement OpenDocumentTree action
+                    val item = (directoryItem.value as? LoadingResponse.Success)?.data
+                    item?.capabilities?.uriResolvable?.let { resolvable ->
+                        sessionResult.finishWithUriResolvers(listOf(resolvable), redacted = false)
+                    }
                 }
                 SessionType.CreateDocument -> {
                     // TODO(b/530862787): Implement CreateDocument action

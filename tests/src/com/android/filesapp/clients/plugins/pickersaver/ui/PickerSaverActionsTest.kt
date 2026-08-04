@@ -105,4 +105,18 @@ class PickerSaverActionsTest {
 
         composeTestRule.onNodeWithStringResId(R.string.file_name_error_empty).assertExists()
     }
+
+    @Test
+    fun primaryActionButton_openDocumentTree_displaysSelectFolderButton() {
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalRuntimeConfiguration provides
+                    RuntimeConfiguration(type = SessionType.OpenDocumentTree)
+            ) {
+                PrimaryActionButton(viewModel = viewModel)
+            }
+        }
+
+        composeTestRule.onNodeWithStringResId(R.string.select_folder_button).assertExists()
+    }
 }
