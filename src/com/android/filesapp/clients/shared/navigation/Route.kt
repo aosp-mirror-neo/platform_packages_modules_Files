@@ -67,7 +67,7 @@ private val itemIdNavType =
         override fun serializeAsValue(value: ItemId): String {
             val encodedSource = Uri.encode(value.source.value)
             val encodedInternalId = Uri.encode(value.internalId)
-            return "$encodedSource:$encodedInternalId:${value.userId}"
+            return Uri.encode("$encodedSource:$encodedInternalId:${value.userId}")
         }
     }
 

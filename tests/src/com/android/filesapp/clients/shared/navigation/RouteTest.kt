@@ -65,8 +65,8 @@ class RouteTest {
         composeTestRule.waitForIdle()
         assertThat(Route.from(navController.currentBackStackEntry, allRoutes)).isEqualTo(Route.Home)
 
-        // navigate to Directory
-        val dirRoute = Route.Directory(ItemId(DataSourceName("auth"), "root", 0))
+        // navigate to Directory (colons added to IDs to test custom NavType<ItemId>)
+        val dirRoute = Route.Directory(ItemId(DataSourceName("auth:1"), "root:1", 0))
         composeTestRule.runOnUiThread { navController.navigate(dirRoute) }
         composeTestRule.waitForIdle()
         assertThat(Route.from(navController.currentBackStackEntry, allRoutes)).isEqualTo(dirRoute)
