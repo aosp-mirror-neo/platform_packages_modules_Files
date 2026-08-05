@@ -43,6 +43,7 @@ import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
+import com.android.filesapp.shared.localservice.asResultFlow
 import com.android.filesapp.shared.toExifData
 import java.io.FileNotFoundException
 import kotlin.time.Duration.Companion.seconds
@@ -57,7 +58,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
@@ -361,16 +361,8 @@ class DocumentsAuthority(
                 // elapses without a terminal state, withTimeout throws a
                 // TimeoutCancellationException, which runCatching translates into a Result.failure.
                 withTimeout(RESOLVE_ITEM_TIMEOUT) {
-                    resolveItem(newItemId)
-                        .mapNotNull {
-                            when (it) {
-                                // Skip Loading: wait for a terminal state (Success or Error).
-                                is LoadingResponse.Loading -> null
-                                is LoadingResponse.Success -> hydrate(it.data, overridden)
-                                is LoadingResponse.Error -> throw it.error
-                            }
-                        }
-                        .first()
+                    val packedItem = resolveItem(newItemId).asResultFlow().first().getOrThrow()
+                    hydrate(packedItem, overridden)
                 }
             }
         }
