@@ -929,13 +929,7 @@ class DocumentsAuthorityTest {
         }
 
     private suspend fun resolveAndHydrate(dataSource: DocumentsAuthority, itemId: ItemId): Item {
-        val packedItem =
-            dataSource
-                .resolveItem(itemId)
-                .filterIsInstance<LoadingResponse.Success<PackedItem>>()
-                .first()
-                .data
-        return dataSource.hydrate(packedItem, ItemCapabilities.NONE)
+        return dataSource.resolveAndHydrate(itemId, ItemCapabilities.NONE).getOrThrow()
     }
 
     @Test
