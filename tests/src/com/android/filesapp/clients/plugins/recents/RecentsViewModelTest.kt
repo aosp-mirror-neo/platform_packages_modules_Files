@@ -20,7 +20,8 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.testing.asPagingSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -28,7 +29,6 @@ import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.ParentQueryable
-import com.android.filesapp.shared.localservice.LocalService
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.shared.localservice.Query
 import com.google.common.truth.Truth.assertThat
@@ -54,7 +54,7 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class RecentsViewModelTest {
 
-    private val mockConnector = mock<LocalServiceConnector>()
+    private val mockConnector = mock<LocalServiceForActiveUserConnector>()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -78,8 +78,8 @@ class RecentsViewModelTest {
                 size = 1024L,
                 capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
             )
-        val mockService = mock<LocalService>()
-        whenever(mockService.query(any(), eq(Query.Recents), any()))
+        val mockService = mock<LocalServiceForActiveUser>()
+        whenever(mockService.query(eq(Query.Recents), any()))
             .thenReturn(
                 PagedQueryResult(
                     Pager(
