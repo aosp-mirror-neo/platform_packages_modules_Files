@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -88,7 +89,9 @@ constructor(
 
     init {
         viewModelScope.launch {
-            searchTermFlow.collect { query ->
+            // Drop the initial empty SearchQuery emission so navigating to Route.Search does not
+            // immediately trigger navigateUp().
+            searchTermFlow.drop(1).collect { query ->
                 if (query.term.isNotEmpty()) {
                     if (navigator.activeRoute.value !is Route.Search) {
                         navigator.navigate(Route.Search)

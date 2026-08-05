@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
@@ -68,10 +69,16 @@ fun ListItemScope.ColumnRow() {
 
     val sizeBytes = currentItem.displaySizeBytes
 
+    val isWindowFocused = LocalWindowInfo.current.isWindowFocused
     val backgroundColor =
         when (selectionState.value) {
             ItemSelectionState.Highlighted,
-            ItemSelectionState.CheckSelect -> MaterialTheme.colorScheme.secondaryContainer
+            ItemSelectionState.CheckSelect ->
+                if (isWindowFocused) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f)
+                }
             ItemSelectionState.None -> Color.Transparent
         }
 
