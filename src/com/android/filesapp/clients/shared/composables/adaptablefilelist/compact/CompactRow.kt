@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
@@ -144,9 +145,19 @@ fun ListItemScope.CompactRow() {
         )
         Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = item.displayName, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = item.displayName,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+            )
             if (subtitleText != null) {
-                Text(text = subtitleText, style = MaterialTheme.typography.labelSmall)
+                Text(
+                    text = subtitleText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelSmall,
+                )
             }
         }
     }
