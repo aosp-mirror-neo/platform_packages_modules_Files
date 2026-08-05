@@ -16,12 +16,11 @@
 
 package com.android.filesapp.clients.plugins.roots
 
-import android.os.UserHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.shared.Item
@@ -40,26 +39,25 @@ import kotlinx.coroutines.flow.stateIn
 /**
  * ViewModel for the roots list in the sidebar.
  *
- * It connects to the [LocalServiceConnector] and observes the available storage roots on the
- * device.
+ * It connects to the [LocalServiceForActiveUserConnector] and observes the available storage roots
+ * on the device.
  */
 @HiltViewModel
 class RootsViewModel
 @Inject
 constructor(
-    private val localServiceConnector: LocalServiceConnector,
+    private val localServiceForActiveUserConnector: LocalServiceForActiveUserConnector,
     private val navigator: Navigator,
 ) : ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val roots: StateFlow<LoadingResponse<List<Root>>> =
-        localServiceConnector.service
+        localServiceForActiveUserConnector.service
             .flatMapLatest { service ->
                 if (service == null) {
                     flowOf(LoadingResponse.Loading())
                 } else {
-                    val userHandle = UserHandle.of(UserHandle.myUserId())
-                    service.observeRoots(userHandle)
+                    service.observeRoots()
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), LoadingResponse.Loading())

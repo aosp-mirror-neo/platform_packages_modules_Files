@@ -16,14 +16,13 @@
 
 package com.android.filesapp.clients.plugins.directory
 
-import android.os.UserHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.shared.Column
@@ -63,15 +62,15 @@ data class DirectoryUiState(
 /**
  * DirectoryViewModel coordinates the loading of files and directories for a specific path.
  *
- * It uses the [LocalServiceConnector] to resolve the current directory and fetch its children using
- * the Paging 3 library.
+ * It uses the [LocalServiceForActiveUserConnector] to resolve the current directory and fetch its
+ * children using the Paging 3 library.
  */
 @HiltViewModel
 class DirectoryViewModel
 @Inject
 constructor(
     private val navigator: Navigator,
-    private val localServiceConnector: LocalServiceConnector,
+    private val localServiceForActiveUserConnector: LocalServiceForActiveUserConnector,
 ) : ViewModel() {
 
     private val route: Flow<Route.Directory?> =
@@ -83,14 +82,13 @@ constructor(
     /** The resolved directory item for the current route. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val directoryItem: StateFlow<LoadingResponse<Item>> =
-        localServiceConnector.service
+        localServiceForActiveUserConnector.service
             .flatMapLatest { service ->
                 route.flatMapLatest { activeRoute ->
                     if (service == null || activeRoute == null) {
                         flowOf(LoadingResponse.Loading())
                     } else {
-                        val userHandle = UserHandle.of(UserHandle.myUserId())
-                        service.resolve(userHandle, ResolveTarget.ItemId(activeRoute.itemId))
+                        service.resolve(ResolveTarget.ItemId(activeRoute.itemId))
                     }
                 }
             }
