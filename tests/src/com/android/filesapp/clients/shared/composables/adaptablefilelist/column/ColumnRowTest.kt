@@ -20,6 +20,8 @@ import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -108,6 +110,7 @@ class ColumnRowTest {
         selectionMode: SelectionMode = SelectionMode.Multi,
         selectedItems: Set<Item> = emptySet(),
         selection: Selection<Item> = mock(),
+        isWindowFocused: Boolean = true,
         onIntent: (ItemIntent) -> Unit = mock(),
         block: ((ItemIntent) -> Unit) -> Unit = {},
     ) {
@@ -124,9 +127,16 @@ class ColumnRowTest {
                 )
             )
         composeTestRule.setContent {
+            val defaultWindowInfo = LocalWindowInfo.current
+            val customWindowInfo =
+                object : WindowInfo {
+                    override val isWindowFocused: Boolean = isWindowFocused
+                    override val containerSize = defaultWindowInfo.containerSize
+                }
             CompositionLocalProvider(
                 LocalClock provides fixedClock,
                 LocalSelection provides selection,
+                LocalWindowInfo provides customWindowInfo,
             ) {
                 with(scope) { ColumnRow() }
             }
@@ -346,6 +356,34 @@ class ColumnRowTest {
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMouseInput { doubleClick() }
 
             verify(onIntent).invoke(ItemIntent.Activate)
+        }
+    }
+
+    @Test
+    fun selectionState_highlighted_whenWindowFocused_rendersRow() {
+        withColumnRow(selectionState = ItemSelectionState.Highlighted, isWindowFocused = true) {
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).assertExists()
+        }
+    }
+
+    @Test
+    fun selectionState_highlighted_whenWindowNotFocused_rendersRow() {
+        withColumnRow(selectionState = ItemSelectionState.Highlighted, isWindowFocused = false) {
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).assertExists()
+        }
+    }
+
+    @Test
+    fun selectionState_checkSelect_whenWindowFocused_rendersRow() {
+        withColumnRow(selectionState = ItemSelectionState.CheckSelect, isWindowFocused = true) {
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).assertExists()
+        }
+    }
+
+    @Test
+    fun selectionState_checkSelect_whenWindowNotFocused_rendersRow() {
+        withColumnRow(selectionState = ItemSelectionState.CheckSelect, isWindowFocused = false) {
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).assertExists()
         }
     }
 
