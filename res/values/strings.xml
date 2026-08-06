@@ -24,6 +24,11 @@
         =1 {1 item selected}
         other {{count} items selected}
     }</string>
+  <string name="preview_selection_status_format">{total, plural,
+        =1 {{selected} out of {total} file selected}
+        other {{selected} out of {total} files selected}
+    }</string>
+  <string name="preview_no_file_selected">No file selected</string>
   <string name="selection_count"><xliff:g id="count" example="1,000">%1$,d</xliff:g></string>
 
   <string name="folder_type">Folder</string>
