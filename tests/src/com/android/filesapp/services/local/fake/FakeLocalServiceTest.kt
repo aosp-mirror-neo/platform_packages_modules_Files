@@ -73,7 +73,6 @@ class FakeLocalServiceTest {
 
         val result =
             queryable!!.children(
-                this,
                 SortState(Column.NAME, SortDirection.ASCENDING),
                 PagingConfig(pageSize = 20),
             )
@@ -93,7 +92,6 @@ class FakeLocalServiceTest {
 
         val result =
             queryable!!.children(
-                this,
                 SortState(Column.NAME, SortDirection.ASCENDING),
                 PagingConfig(pageSize = 20),
             )

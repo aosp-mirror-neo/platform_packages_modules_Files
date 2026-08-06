@@ -41,7 +41,6 @@ import com.android.filesapp.shared.localservice.OperationId
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.shared.localservice.Query
 import com.android.filesapp.shared.localservice.ResolveTarget
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
@@ -273,7 +272,6 @@ class FakeLocalService(
     ): Queryable =
         object : Queryable {
             override suspend fun children(
-                observeScope: CoroutineScope,
                 sortState: SortState,
                 pagingConfig: PagingConfig,
             ): PagedQueryResult {
@@ -350,12 +348,11 @@ class FakeLocalService(
     ): Queryable =
         object : Queryable {
             override suspend fun children(
-                observeScope: CoroutineScope,
                 sortState: SortState,
                 pagingConfig: PagingConfig,
             ): PagedQueryResult {
                 return createFakeQueryable(userHandle, config, sourceName, provider())
-                    .children(observeScope, sortState, pagingConfig)
+                    .children(sortState, pagingConfig)
             }
         }
 
