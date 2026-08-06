@@ -23,8 +23,11 @@ import android.graphics.Point
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
+import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
+import androidx.core.content.getSystemService
+import dagger.hilt.android.EntryPointAccessors
 
 /**
  * [LocalDocumentsProvider] (LDP) is an internal [DocumentsProvider] implementation that handles
@@ -39,16 +42,38 @@ import android.provider.DocumentsProvider
  * UI layer, so they are not implemented here.
  */
 class LocalDocumentsProvider : DocumentsProvider() {
-    private lateinit var volumeTracker: StorageVolumeTracker
+
     private lateinit var mediaHandler: MediaDocumentHandler
     private lateinit var fileSystemHandler: FileSystemDocumentHandler
+
+    // Defers thread-safe initialization to the first Binder call, while enabling shutdown() to
+    // check isInitialized() without launching coroutines during teardown.
+    private val trackerLazy = lazy {
+        val appContext = requireContext().applicationContext
+        val entryPoint =
+            EntryPointAccessors.fromApplication<LocalDocumentsProviderEntryPoint>(appContext)
+
+        StorageVolumeTracker(
+            requireNotNull(appContext.getSystemService<StorageManager>()),
+            appContext.observeStorageMountEvents(),
+            entryPoint.getCoroutineScope(),
+        )
+    }
+    private val storageVolumeTracker: StorageVolumeTracker
+        get() = trackerLazy.value
 
     override fun onCreate(): Boolean {
         val ctx = context ?: return false
         mediaHandler = MediaDocumentHandler(ctx)
         fileSystemHandler = FileSystemDocumentHandler()
-        volumeTracker = StorageVolumeTracker(ctx)
         return true
+    }
+
+    override fun shutdown() {
+        if (trackerLazy.isInitialized()) {
+            trackerLazy.value.stop()
+        }
+        super.shutdown()
     }
 
     override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {

@@ -16,11 +16,14 @@
 
 package com.android.filesapp.services.local
 
+import android.content.Context
+import androidx.room.Room
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ServiceComponent
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Qualifier
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +35,9 @@ import kotlinx.coroutines.SupervisorJob
  * injected.
  */
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class ServiceCoroutineScope
+
+/** A qualifier for injecting the in-memory Room database instance. */
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class InMemoryDb
 
 @Module
 @InstallIn(ServiceComponent::class)
@@ -54,5 +60,15 @@ object ServiceModule {
     @ServiceCoroutineScope
     fun provideServiceCoroutineScope(): CoroutineScope {
         return CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    }
+
+    // TODO(b/540207282): Add on-disk Room database provider for session-bound queries.
+
+    // In-Memory Database Provider
+    @Provides
+    @ServiceScoped
+    @InMemoryDb
+    fun provideInMemoryDatabase(@ApplicationContext context: Context): CacheDatabase {
+        return Room.inMemoryDatabaseBuilder(context, CacheDatabase::class.java).build()
     }
 }

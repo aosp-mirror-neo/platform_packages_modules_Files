@@ -16,9 +16,10 @@
 
 package com.android.filesapp.clients.plugins.preview.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -34,15 +35,12 @@ import com.android.filesapp.clients.shared.ui.obtainViewModel
 import kotlinx.coroutines.launch
 
 /**
- * A full-screen pager that displays previews of selected files.
+ * A full-screen preview screen for viewing and selecting files.
  *
- * It constrains the preview to the screen bounds, adapting responsively to different device
- * heights. Renders a [HorizontalPager] and delegates media rendering to [UniversalMediaRenderer].
- * Integrates [PreviewPaginationComponent] to display dot indicators and navigation arrows when
- * multiple files are being previewed.
+ * Provides interactive media swipe navigation, page dot indicators, and real-time selection status.
  *
- * @param viewModel The [PreviewViewModel] managing the state for this screen.
- * @param modifier The [Modifier] to apply to the screen's layout container.
+ * @param viewModel The [PreviewViewModel] managing preview items and selection state.
+ * @param modifier The [Modifier] applied to the root layout container.
  */
 @Composable
 fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Modifier = Modifier) {
@@ -58,13 +56,19 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
             PreviewTopAppBar(title = currentTitle, onNavigationClick = { viewModel.dismiss() })
         },
         bottomBar = {
-            PreviewPaginationComponent(
-                pageCount = pagerState.pageCount,
-                pageIndex = pagerState.currentPage,
-                onPageSelected = { page ->
-                    coroutineScope.launch { pagerState.animateScrollToPage(page) }
-                },
-            )
+            Column(modifier = Modifier.navigationBarsPadding()) {
+                PreviewPaginationComponent(
+                    pageCount = pagerState.pageCount,
+                    pageIndex = pagerState.currentPage,
+                    onPageSelected = { page ->
+                        coroutineScope.launch { pagerState.animateScrollToPage(page) }
+                    },
+                )
+                ReactiveSelectionStatusBar(
+                    selectedCount = localSelection.size,
+                    totalCount = items.size,
+                )
+            }
         },
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,

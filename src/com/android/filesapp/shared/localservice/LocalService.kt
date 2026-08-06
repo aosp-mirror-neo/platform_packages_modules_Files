@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.Flow
  * This service provides a strongly-typed interface for the frontend to interact with the backend.
  * Implementation details are hidden from the frontend clients.
  */
+// LINT.IfChange(LocalService)
 interface LocalService {
     /**
      * Returns a reactive stream of all discovered storage roots.
@@ -85,3 +86,4 @@ interface LocalService {
      */
     suspend fun enqueueDelete(deletables: List<Deletable>): Result<OperationId>
 }
+// LINT.ThenChange(packages/modules/Files/src/com/android/filesapp/clients/shared/LocalServiceForActiveUser.kt:LocalServiceForActiveUser)

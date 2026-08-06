@@ -16,9 +16,11 @@
 
 package com.android.filesapp.clients.plugins.pickersaver
 
-import com.android.filesapp.R
+import com.android.filesapp.clients.plugins.pickersaver.ui.CreateDocumentFileTextBox
 import com.android.filesapp.clients.plugins.pickersaver.ui.DesktopCancelActionSlot
 import com.android.filesapp.clients.plugins.pickersaver.ui.PrimaryActionButton
+import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.configuration.SessionType
 import com.android.filesapp.clients.shared.plugin.Order
 import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
@@ -31,7 +33,7 @@ import javax.inject.Inject
  *
  * It registers a 'Cancel' action in the picker footer to allow users to dismiss the session.
  */
-class PickerSaverPlugin @Inject constructor() : Plugin {
+class PickerSaverPlugin @Inject constructor(private val session: Session) : Plugin {
     override val id: String = "picker_saver_plugin"
 
     override val slotRegistrations =
@@ -50,11 +52,19 @@ class PickerSaverPlugin @Inject constructor() : Plugin {
                 type = SingleSlot.PickerFooterPrimaryAction,
                 content = {
                     PluginContent(
-                        id = "picker_saver_open_action",
+                        id = "picker_saver_primary_action",
                         priority = Order.FIRST,
-                        content = { PrimaryActionButton(textResId = R.string.open_button) },
+                        content = { PrimaryActionButton() },
                     )
                 },
+            ),
+            SlotRegistration(
+                type = SingleSlot.PickerFooterMainContent,
+                content = { createDocumentContent(id = "picker_saver_main_content") },
+            ),
+            SlotRegistration(
+                type = SingleSlot.MainSelectionBarContent,
+                content = { createDocumentContent(id = "picker_saver_mobile_main_content") },
             ),
             SlotRegistration(
                 type = SingleSlot.PrimarySelectionBarAction,
@@ -62,9 +72,21 @@ class PickerSaverPlugin @Inject constructor() : Plugin {
                     PluginContent(
                         id = "picker_saver_mobile_open_action",
                         priority = Order.FIRST,
-                        content = { PrimaryActionButton(textResId = R.string.open_button) },
+                        content = { PrimaryActionButton() },
                     )
                 },
             ),
         )
+
+    private fun createDocumentContent(id: String): PluginContent? {
+        return if (session.state.type == SessionType.CreateDocument) {
+            PluginContent(
+                id = id,
+                priority = Order.FIRST,
+                content = { CreateDocumentFileTextBox() },
+            )
+        } else {
+            null
+        }
+    }
 }
