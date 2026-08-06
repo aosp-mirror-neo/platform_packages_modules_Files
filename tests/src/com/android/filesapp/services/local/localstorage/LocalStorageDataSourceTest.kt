@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.local.filesystem
+package com.android.filesapp.services.local.localstorage
 
 import android.content.ContentResolver
 import android.content.Context
@@ -54,7 +54,7 @@ import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
-class FileSystemDataSourceTest {
+class LocalStorageDataSourceTest {
 
     @get:Rule val tempFolder = TemporaryFolder()
 
@@ -66,13 +66,13 @@ class FileSystemDataSourceTest {
     private val mockContentResolver = mock<ContentResolver>()
     private val mockObservationManager = mock<ObservationManager>()
 
-    private lateinit var dataSource: FileSystemDataSource
+    private lateinit var dataSource: LocalStorageDataSource
 
     @Before
     fun setUp() {
         whenever(mockContext.contentResolver).thenReturn(mockContentResolver)
         dataSource =
-            FileSystemDataSource(
+            LocalStorageDataSource(
                 mockContext,
                 userHandle,
                 mockObservationManager,
@@ -85,7 +85,7 @@ class FileSystemDataSourceTest {
         val tempFile = tempFolder.newFile(fileName)
         tempFile.writeText("Hello, FileSystem!")
         val itemId =
-            ItemId(FileSystemDataSource.SOURCE_NAME, tempFile.absolutePath, userHandle.identifier)
+            ItemId(LocalStorageDataSource.SOURCE_NAME, tempFile.absolutePath, userHandle.identifier)
         return Pair(
             tempFile,
             dataSource.hydrate(
@@ -171,7 +171,7 @@ class FileSystemDataSourceTest {
             tempDir.setWritable(false)
         }
         val itemId =
-            ItemId(FileSystemDataSource.SOURCE_NAME, tempDir.absolutePath, userHandle.identifier)
+            ItemId(LocalStorageDataSource.SOURCE_NAME, tempDir.absolutePath, userHandle.identifier)
         val packedItem =
             dataSource
                 .resolveItem(itemId)
