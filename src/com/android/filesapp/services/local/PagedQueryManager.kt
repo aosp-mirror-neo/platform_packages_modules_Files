@@ -32,11 +32,9 @@ import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** Common entry point for all [Queryable] handlers. */
 @ServiceScoped
@@ -64,30 +62,32 @@ constructor(@param:ServiceCoroutineScope private val serviceScope: CoroutineScop
         val dataSource: DataSource,
     ) : Queryable {
         override suspend fun children(
-            observeScope: CoroutineScope,
             sortState: SortState,
             pagingConfig: PagingConfig,
         ): PagedQueryResult {
-            val flow =
-                queries
-                    .getOrCreateStateFlow(key, LoadingResponse.Loading(null)) { query() }
-                    .map {
-                        when (it) {
-                            is LoadingResponse.Success -> it.data
-                            else -> emptyList()
+            val sharedFlow =
+                queries.getOrCreateStateFlow(key, LoadingResponse.Loading(null)) { query() }
+
+            val pagingDataFlow = channelFlow {
+                var latestList = emptyList<PackedItem>()
+                val factory = InvalidatingPagingSourceFactory { ListPagingSource(latestList) }
+
+                launch {
+                    sharedFlow.collect { response ->
+                        if (response is LoadingResponse.Success) {
+                            latestList = response.data
+                            factory.invalidate()
                         }
                     }
-                    .stateIn(observeScope)
-            val factory = InvalidatingPagingSourceFactory { ListPagingSource(flow.value) }
-            // Avoid invalidating on the current value from the state flow.
-            flow.drop(1).onEach { factory.invalidate() }.launchIn(observeScope)
-            return PagedQueryResult(
-                pagingData =
-                    Pager(config = pagingConfig, pagingSourceFactory = factory).flow.map {
-                        pagingData ->
-                        pagingData.map { hydrateItem(it, dataSource) }
-                    }
-            )
+                }
+
+                Pager(config = pagingConfig, pagingSourceFactory = factory)
+                    .flow
+                    .map { pagingData -> pagingData.map { hydrateItem(it, dataSource) } }
+                    .collect { send(it) }
+            }
+
+            return PagedQueryResult(pagingData = pagingDataFlow)
         }
     }
 

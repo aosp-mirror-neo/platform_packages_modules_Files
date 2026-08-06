@@ -22,7 +22,6 @@ import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.SortState
 import com.android.filesapp.shared.localservice.PagedQueryResult
-import kotlinx.coroutines.CoroutineScope
 
 /**
  * The logic for querying the children of an item. This is primarily used by [Container] items like
@@ -38,9 +37,5 @@ interface Queryable {
      * @param pagingConfig The configuration for the pager.
      * @return A [Flow] of [PagingData] of the children of this [Queryable].
      */
-    suspend fun children(
-        observeScope: CoroutineScope,
-        sortState: SortState,
-        pagingConfig: PagingConfig,
-    ): PagedQueryResult
+    suspend fun children(sortState: SortState, pagingConfig: PagingConfig): PagedQueryResult
 }
