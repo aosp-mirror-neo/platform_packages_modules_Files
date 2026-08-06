@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
@@ -36,7 +37,12 @@ fun DirectoryTitle(viewModel: DirectoryViewModel = obtainViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentDir = uiState.breadcrumbItems.lastOrNull()
     if (currentDir != null) {
-        Text(text = currentDir.displayName, style = MaterialTheme.typography.titleLarge)
+        Text(
+            text = currentDir.displayName,
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
