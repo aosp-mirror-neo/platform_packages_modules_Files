@@ -17,6 +17,9 @@
 package com.android.filesapp.clients.plugins.pickersaver
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.configuration.SessionType
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -25,9 +28,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PickerSaverPluginTest {
 
+    private val session = Session()
+
     @Test
     fun slotRegistrations_containsDesktopCancelAction() {
-        val plugin = PickerSaverPlugin()
+        val plugin = PickerSaverPlugin(session)
 
         val registration =
             plugin.slotRegistrations.find { it.type == SingleSlot.PickerFooterSecondaryAction }
@@ -37,7 +42,7 @@ class PickerSaverPluginTest {
 
     @Test
     fun slotRegistrations_containsDesktopPrimaryAction() {
-        val plugin = PickerSaverPlugin()
+        val plugin = PickerSaverPlugin(session)
 
         val registration =
             plugin.slotRegistrations.find { it.type == SingleSlot.PickerFooterPrimaryAction }
@@ -47,11 +52,35 @@ class PickerSaverPluginTest {
 
     @Test
     fun slotRegistrations_containsMobilePrimaryAction() {
-        val plugin = PickerSaverPlugin()
+        val plugin = PickerSaverPlugin(session)
 
         val registration =
             plugin.slotRegistrations.find { it.type == SingleSlot.PrimarySelectionBarAction }
 
         assertThat(registration).isNotNull()
+    }
+
+    @Test
+    fun slotRegistrations_whenCreateDocument_providesMainContent() {
+        session.initialize(RuntimeConfiguration(type = SessionType.CreateDocument))
+        val plugin = PickerSaverPlugin(session)
+
+        val registration =
+            plugin.slotRegistrations.find { it.type == SingleSlot.PickerFooterMainContent }
+
+        assertThat(registration).isNotNull()
+        assertThat(registration?.content?.invoke()).isNotNull()
+    }
+
+    @Test
+    fun slotRegistrations_whenNotCreateDocument_returnsNullMainContent() {
+        session.initialize(RuntimeConfiguration(type = SessionType.OpenDocument))
+        val plugin = PickerSaverPlugin(session)
+
+        val registration =
+            plugin.slotRegistrations.find { it.type == SingleSlot.PickerFooterMainContent }
+
+        assertThat(registration).isNotNull()
+        assertThat(registration?.content?.invoke()).isNull()
     }
 }

@@ -18,22 +18,45 @@ package com.android.filesapp.clients.plugins.pickersaver
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.filesapp.R
 import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.configuration.SessionResult
 import com.android.filesapp.clients.shared.configuration.SessionType
+import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.selection.Selection
+import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.CapabilityMatch
 import com.android.filesapp.shared.capability.UriResolvable
+import com.android.filesapp.shared.localservice.LoadingResponse
+import com.android.filesapp.shared.localservice.ResolveTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/**
+ * Holds the reactive state for a CreateDocument session.
+ *
+ * @property fileName The target file name for the new document.
+ * @property hasInteracted Whether the user has interacted with the file name input. This is used to
+ *   defer showing validation errors until after interaction occurs.
+ */
+data class CreateDocumentState(val fileName: String = "", val hasInteracted: Boolean = false)
 
 @HiltViewModel
 class PickerSaverViewModel
@@ -42,7 +65,79 @@ constructor(
     private val session: Session,
     private val selection: Selection<Item>,
     private val sessionResult: SessionResult,
+    private val navigator: Navigator,
+    private val localServiceConnector: LocalServiceConnector,
+    private val userMonitor: UserMonitor,
 ) : ViewModel() {
+
+    private val _createDocumentState by lazy {
+        MutableStateFlow(CreateDocumentState(fileName = session.state.title ?: ""))
+    }
+
+    /** Reactive state for a CreateDocument session. */
+    val createDocumentState: StateFlow<CreateDocumentState> by lazy { _createDocumentState }
+
+    /** Target file name for a CreateDocument session. */
+    val fileName: StateFlow<String> by lazy {
+        _createDocumentState
+            .map { it.fileName }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = session.state.title ?: "",
+            )
+    }
+
+    /** Updates [fileName] state only when in a CreateDocument session. */
+    fun setFileName(name: String) {
+        if (session.state.type == SessionType.CreateDocument) {
+            _createDocumentState.update { it.copy(fileName = name, hasInteracted = true) }
+        }
+    }
+
+    /** String resource ID for the active file name error, otherwise null. */
+    val fileNameError: StateFlow<Int?> by lazy {
+        _createDocumentState
+            .map { state ->
+                if (state.hasInteracted && state.fileName.isEmpty()) {
+                    R.string.file_name_error_empty
+                } else {
+                    null
+                }
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = null,
+            )
+    }
+
+    private val route: Flow<Route.Directory?> =
+        navigator.primaryRoute.map { it as? Route.Directory }.distinctUntilChanged()
+
+    /** Resolves the current directory item targeted by the active navigation route. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val directoryItem: StateFlow<LoadingResponse<Item>> by lazy {
+        combine(localServiceConnector.service, route, userMonitor.state) {
+                service,
+                activeRoute,
+                userState ->
+                if (service == null || activeRoute == null) {
+                    flowOf(LoadingResponse.Loading())
+                } else {
+                    service.resolve(
+                        userState.activeProfile.handle,
+                        ResolveTarget.ItemId(activeRoute.itemId),
+                    )
+                }
+            }
+            .flatMapLatest { it }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                LoadingResponse.Loading(),
+            )
+    }
 
     /** Indicates whether the primary picker action is enabled. */
     val isPrimaryActionEnabled: StateFlow<Boolean> =
@@ -62,8 +157,17 @@ constructor(
                 MutableStateFlow(false)
             }
             SessionType.CreateDocument -> {
-                // TODO(b/530862787): Implement CreateDocument enablement check
-                MutableStateFlow(false)
+                combine(directoryItem, _createDocumentState, fileNameError) { dir, state, err ->
+                        val item = (dir as? LoadingResponse.Success)?.data
+                        item?.capabilities?.childCreatable != null &&
+                            err == null &&
+                            state.fileName.isNotEmpty()
+                    }
+                    .stateIn(
+                        scope = viewModelScope,
+                        started = SharingStarted.WhileSubscribed(5000),
+                        initialValue = false,
+                    )
             }
             SessionType.Manager,
             SessionType.Viewer -> {
