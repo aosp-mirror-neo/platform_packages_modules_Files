@@ -36,6 +36,11 @@
         android:name=".clients.MainActivity"
         android:exported="true"
         android:theme="@style/Theme.FilesApp">
+      <!-- Property that allows for freeform window resizing to avoid showing
+           the splash screen whilst resizing the window. -->
+      <property
+          android:name="android.window.PROPERTY_WM_SHELL_ALLOW_FLUID_RESIZE"
+          android:value="true" />
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
