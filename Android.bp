@@ -296,5 +296,10 @@ android_app {
     privileged: true,
     certificate: ":com.android.filesapp.certificate",
     manifest: "AndroidManifestDebug.xml",
+    updatable: true,
+    apex_available: [
+        "com.android.files",
+        "//apex_available:platform",
+    ],
     overrides: ["FilesApp"],
 }
