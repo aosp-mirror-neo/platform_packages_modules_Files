@@ -21,27 +21,27 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
+import com.android.filesapp.clients.shared.LocalServiceForActiveUser
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
-import com.android.filesapp.services.local.fake.FakeLocalService
-import com.android.filesapp.services.local.fake.InMemoryDocumentsProvider
-import com.android.filesapp.services.local.fake.InMemoryFileSystem
-import com.android.filesapp.services.local.fake.StaticDirectoryConfig
 import com.android.filesapp.shared.DataSourceName
+import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.tests.HiltTestActivity
-import com.android.filesapp.tests.helpers.asUserContext
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -62,18 +62,18 @@ class DirectoryBreadcrumbTest {
 
     @Before
     fun setup() {
-        val fileSystem = InMemoryFileSystem(listOf(StaticDirectoryConfig("Home", emptyList())))
-        val docsProvider = InMemoryDocumentsProvider(emptyList())
-        val fakeLocalService = FakeLocalService(fileSystem, docsProvider, simulatedLatencyMs = 0L)
+        val mockLocalService = mock<LocalServiceForActiveUser>()
+        val homeDir =
+            Directory(
+                id = ItemId(DataSourceName("test"), "Home", 0),
+                displayName = "Home",
+                lastModifiedMs = null,
+            )
+        whenever(mockLocalService.resolve(any())).doReturn(flowOf(LoadingResponse.Success(homeDir)))
 
         whenever(navigator.primaryRoute)
-            .doReturn(
-                MutableStateFlow<Route?>(
-                    Route.Directory(ItemId(DataSourceName("in_memory_fs"), "Home", 0))
-                )
-            )
-        whenever(localServiceConnector.service)
-            .doReturn(MutableStateFlow(fakeLocalService.asUserContext()))
+            .doReturn(MutableStateFlow<Route?>(Route.Directory(homeDir.id)))
+        whenever(localServiceConnector.service).doReturn(MutableStateFlow(mockLocalService))
 
         viewModel = DirectoryViewModel(navigator, localServiceConnector)
         hiltRule.inject()

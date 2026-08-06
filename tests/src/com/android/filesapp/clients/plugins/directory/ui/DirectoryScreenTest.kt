@@ -23,9 +23,13 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.testing.asPagingSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
+import com.android.filesapp.clients.shared.LocalServiceForActiveUser
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
@@ -36,24 +40,26 @@ import com.android.filesapp.clients.shared.selection.SelectionState
 import com.android.filesapp.clients.shared.ui.AdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalClock
-import com.android.filesapp.services.local.fake.FakeFileConfig
-import com.android.filesapp.services.local.fake.FakeLocalService
-import com.android.filesapp.services.local.fake.InMemoryDocumentsProvider
-import com.android.filesapp.services.local.fake.InMemoryFileSystem
-import com.android.filesapp.services.local.fake.StaticDirectoryConfig
 import com.android.filesapp.shared.DataSourceName
+import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.ViewMode
+import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.shared.capability.Queryable
+import com.android.filesapp.shared.localservice.LoadingResponse
+import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.tests.HiltTestActivity
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
-import com.android.filesapp.tests.helpers.asUserContext
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import java.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -82,42 +88,59 @@ class DirectoryScreenTest {
 
     @Before
     fun setup() {
-        val fileSystem =
-            InMemoryFileSystem(
-                listOf(
-                    StaticDirectoryConfig(
-                        "Home",
-                        listOf(
-                            StaticDirectoryConfig("Documents", emptyList()),
-                            StaticDirectoryConfig("Pictures", emptyList()),
-                            StaticDirectoryConfig("Music", emptyList()),
-                            FakeFileConfig(
-                                "vacation.jpg",
-                                MimeType.File.Type("image", "jpeg"),
-                                1024 * 500,
-                            ),
-                            FakeFileConfig(
-                                "profile.png",
-                                MimeType.File.Type("image", "png"),
-                                1024 * 500,
-                            ),
-                        ),
+        val mockLocalService = mock<LocalServiceForActiveUser>()
+        val mockQueryable = mock<Queryable>()
+        val dataSource = DataSourceName("test")
+
+        val childItems =
+            listOf(
+                Directory(ItemId(dataSource, "Documents", 0), "Documents", null),
+                Directory(ItemId(dataSource, "Pictures", 0), "Pictures", null),
+                Directory(ItemId(dataSource, "Music", 0), "Music", null),
+                File(
+                    ItemId(dataSource, "vacation.jpg", 0),
+                    "vacation.jpg",
+                    null,
+                    mimeType = MimeType.File.Type("image", "jpeg"),
+                    size = 1024 * 500,
+                ),
+                File(
+                    ItemId(dataSource, "profile.png", 0),
+                    "profile.png",
+                    null,
+                    mimeType = MimeType.File.Type("image", "png"),
+                    size = 1024 * 500,
+                ),
+            )
+
+        val homeDir =
+            Directory(
+                id = ItemId(dataSource, "Home", 0),
+                displayName = "Home",
+                lastModifiedMs = null,
+                capabilities = ItemCapabilities.with(queryable = mockQueryable),
+            )
+
+        runBlocking {
+            whenever(mockQueryable.children(any(), any()))
+                .doReturn(
+                    PagedQueryResult(
+                        Pager(
+                                config = PagingConfig(pageSize = 20),
+                                pagingSourceFactory = childItems.asPagingSourceFactory(),
+                            )
+                            .flow
                     )
                 )
-            )
-        val docsProvider = InMemoryDocumentsProvider(emptyList())
-        val fakeLocalService = FakeLocalService(fileSystem, docsProvider, simulatedLatencyMs = 0L)
+        }
+
+        whenever(mockLocalService.resolve(any())).doReturn(flowOf(LoadingResponse.Success(homeDir)))
 
         val mockSelectionState = MutableStateFlow(SelectionState<Item>())
         whenever(selection.state).thenReturn(mockSelectionState)
         whenever(navigator.primaryRoute)
-            .doReturn(
-                MutableStateFlow<Route?>(
-                    Route.Directory(ItemId(DataSourceName("in_memory_fs"), "Home", 0))
-                )
-            )
-        whenever(localServiceConnector.service)
-            .doReturn(MutableStateFlow(fakeLocalService.asUserContext()))
+            .doReturn(MutableStateFlow<Route?>(Route.Directory(homeDir.id)))
+        whenever(localServiceConnector.service).doReturn(MutableStateFlow(mockLocalService))
         whenever(selection.isSelected(any())).thenReturn(false)
 
         viewModel = DirectoryViewModel(navigator, localServiceConnector)

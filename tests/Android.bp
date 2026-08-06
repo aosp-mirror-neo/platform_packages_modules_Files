@@ -28,7 +28,6 @@ android_test {
 
     static_libs: [
         "FilesAppCore",
-        "FilesAppServiceLocalFake",
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui-test-junit4",
         "androidx.compose.ui_ui-test-manifest",
