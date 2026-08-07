@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -52,7 +52,6 @@ import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
 import com.android.filesapp.clients.shared.selection.LocalSelection
-import com.android.filesapp.clients.shared.theme.radii
 import com.android.filesapp.shared.Root
 
 /**
@@ -93,33 +92,12 @@ fun ListItemScope.CompactRow() {
             ItemSelectionState.None -> MaterialTheme.colorScheme.surfaceBright
         }
 
-    // TODO(b/505228163): Lift these hardcoded sizes to the theme.
-    val cornerShape =
-        when {
-            isFirst && isLast -> RoundedCornerShape(MaterialTheme.radii.large2)
-            isFirst ->
-                RoundedCornerShape(
-                    topStart = MaterialTheme.radii.large2,
-                    topEnd = MaterialTheme.radii.large2,
-                    bottomStart = MaterialTheme.radii.extraSmall2,
-                    bottomEnd = MaterialTheme.radii.extraSmall2,
-                )
-            isLast ->
-                RoundedCornerShape(
-                    topStart = MaterialTheme.radii.extraSmall2,
-                    topEnd = MaterialTheme.radii.extraSmall2,
-                    bottomStart = MaterialTheme.radii.large2,
-                    bottomEnd = MaterialTheme.radii.large2,
-                )
-            else -> RoundedCornerShape(MaterialTheme.radii.extraSmall2)
-        }
-
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             Modifier.fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 1.dp)
-                .clip(cornerShape)
+                .clip(RectangleShape)
                 .background(backgroundColor)
                 .itemInteraction(
                     inputModeManager,
