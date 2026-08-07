@@ -23,6 +23,7 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -909,5 +910,88 @@ class PluginManagerTest {
             expectedContent = setOf("Mobile Only", "Compact Only"),
             possibleContent = setOf("Desktop Only", "Mobile Only", "Compact Only"),
         )
+    }
+
+    @Test
+    fun generateContentForSlot_doesNotRecomposeRemainingContent() {
+        val pluginHomeOnly =
+            object : Plugin {
+                override val id = "home_only"
+                override val multiSlotRegistrations =
+                    listOf(
+                        MultiSlotRegistration(
+                            type = MultiSlot.SidebarItems,
+                            supportedRoutes = setOf(Route.Home::class),
+                            produceContent = {
+                                flowOf(
+                                    listOf(
+                                        PluginContent(
+                                            id = "home_item",
+                                            priority = Order.FIRST,
+                                            content = { Text("Home Item") },
+                                        )
+                                    )
+                                )
+                            },
+                        )
+                    )
+            }
+
+        var compositionCountUniversal = 0
+        val pluginUniversal =
+            object : Plugin {
+                override val id = "universal"
+                override val multiSlotRegistrations =
+                    listOf(
+                        MultiSlotRegistration(
+                            type = MultiSlot.SidebarItems,
+                            supportedRoutes = setOf(Route.Home::class, Route.Recents::class),
+                            produceContent = {
+                                flowOf(
+                                    listOf(
+                                        PluginContent(
+                                            id = "universal_item",
+                                            priority = Order.SECOND,
+                                            content = {
+                                                compositionCountUniversal++
+                                                Text("Universal Item")
+                                            },
+                                        )
+                                    )
+                                )
+                            },
+                        )
+                    )
+            }
+
+        val pluginManager =
+            PluginManager(setOf(pluginHomeOnly.toSpec(), pluginUniversal.toSpec()), testSession)
+        var primaryRoute: Route? by mutableStateOf(Route.Home)
+
+        setPluginContentOnDesktopScreen {
+            val items =
+                pluginManager.generateContentForSlot(
+                    MultiSlot.SidebarItems,
+                    maxItems = Int.MAX_VALUE,
+                    primaryRoute = primaryRoute,
+                )
+            items.forEach { item -> key(item.id) { item.content() } }
+        }
+
+        composeTestRule.waitForIdle()
+        // Universal Item should be composed once initially.
+        assertThat(compositionCountUniversal).isEqualTo(1)
+        composeTestRule.onNodeWithText("Home Item").assertExists()
+        composeTestRule.onNodeWithText("Universal Item").assertExists()
+
+        // Navigate to Recents (Home Item should be removed, Universal Item should remain).
+        composeTestRule.runOnIdle { primaryRoute = Route.Recents }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Home Item").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Universal Item").assertExists()
+
+        // Universal Item should not have recomposed, preserving its state.
+        assertThat(compositionCountUniversal).isEqualTo(1)
     }
 }

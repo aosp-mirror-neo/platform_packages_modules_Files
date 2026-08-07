@@ -184,14 +184,13 @@ class Navigator @Inject constructor(@param:ActivityMain private val scope: Corou
         routes.forEach { routeToNavController[it] = navController }
 
         syncJobs[navController]?.cancel()
-        syncJobs[navController] =
-            coroutineScope.launch {
-                navController.currentBackStackEntryFlow.collect {
-                    // Ignore the emitted entry. Always evaluate strictly top-down to prevent
-                    // flow collection race conditions.
-                    resolveActiveRouteTopDown()
-                }
+        syncJobs[navController] = coroutineScope.launch {
+            navController.currentBackStackEntryFlow.collect {
+                // Ignore the emitted entry. Always evaluate strictly top-down to prevent
+                // flow collection race conditions.
+                resolveActiveRouteTopDown()
             }
+        }
     }
 
     internal fun unbind(navController: NavController) {
