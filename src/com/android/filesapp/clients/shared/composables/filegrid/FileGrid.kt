@@ -34,6 +34,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
+import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemSelectionState
 import com.android.filesapp.clients.shared.selection.LocalSelection
@@ -54,9 +55,8 @@ fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier =
         rememberItemIntentHandler(
             selection = selection,
             onActivate = onActivate,
-            getItemsInRange = { _, _ ->
-                // TODO(b/505228340): Implement range select in grid mode
-                emptySet()
+            getItemsInRange = { start, end ->
+                getLinearRange(pagingItems.itemSnapshotList.items, start, end)
             },
         )
 
