@@ -21,7 +21,7 @@ import android.os.UserHandle
 import com.android.filesapp.services.local.documents.AuthoritySet
 import com.android.filesapp.services.local.documents.DocumentsAuthority
 import com.android.filesapp.services.local.documents.PackageMonitor
-import com.android.filesapp.services.local.localstorage.LocalStorageDataSource
+import com.android.filesapp.services.local.filesystem.FileSystemDataSource
 import com.android.filesapp.shared.Background
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.VersionedMap
@@ -70,7 +70,7 @@ constructor(
                 // Switch to the correct user context before building data sources
                 context.runInUserContext(userHandle) { userContext ->
                     val fs =
-                        LocalStorageDataSource(
+                        FileSystemDataSource(
                             userContext,
                             userHandle,
                             observationManager,
