@@ -24,19 +24,16 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.core.PluginManager
-import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.plugin.MultiSlot
-import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
-import com.android.filesapp.clients.shared.plugin.PluginSpec
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.ui.AdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.tests.HiltTestActivity
+import com.android.filesapp.tests.helpers.toSpec
 import com.google.common.truth.Truth.assertThat
-import dagger.Lazy
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Before
@@ -54,9 +51,6 @@ class RootsPluginTest {
     val composeTestRule = createAndroidComposeRule(activityClass = HiltTestActivity::class.java)
 
     private val testSession = Session()
-
-    private fun Plugin.toSpec(isEnabled: (RuntimeConfiguration) -> Boolean = { true }): PluginSpec =
-        PluginSpec(id = this.id, isEnabled = isEnabled, lazyPlugin = Lazy { this })
 
     @Before
     fun setup() {

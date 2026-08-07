@@ -31,7 +31,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.navigation.Route.RouteCycleA
@@ -42,7 +41,6 @@ import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.clients.shared.plugin.Order
 import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
-import com.android.filesapp.clients.shared.plugin.PluginSpec
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
 import com.android.filesapp.clients.shared.ui.AdaptiveProperties
@@ -51,8 +49,8 @@ import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.tests.FilesAppTestModule
 import com.android.filesapp.tests.HiltTestActivity
+import com.android.filesapp.tests.helpers.toSpec
 import com.google.common.truth.Truth.assertThat
-import dagger.Lazy
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -76,9 +74,6 @@ class PluginManagerTest {
     val composeTestRule = createAndroidComposeRule(activityClass = HiltTestActivity::class.java)
 
     private val testSession = Session()
-
-    private fun Plugin.toSpec(isEnabled: (RuntimeConfiguration) -> Boolean = { true }): PluginSpec =
-        PluginSpec(id = this.id, isEnabled = isEnabled, lazyPlugin = Lazy { this })
 
     @Before
     fun setup() {
