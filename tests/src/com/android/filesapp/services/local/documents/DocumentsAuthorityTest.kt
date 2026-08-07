@@ -33,11 +33,13 @@ import android.provider.DocumentsContract
 import android.system.Os
 import android.system.OsConstants
 import androidx.core.net.toUri
+import androidx.exifinterface.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.ExifOrientation
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
@@ -50,6 +52,7 @@ import com.google.common.truth.IterableSubject
 import com.google.common.truth.Truth.assertThat
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
+import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -101,6 +104,8 @@ class DocumentsAuthorityTest {
     private lateinit var contentObservers: MutableMap<Uri, ContentObserver>
     // Fake document query results.
     private lateinit var fakeDocuments: MutableMap<Uri, List<FakeDocument>>
+    // Fake document metadata.
+    private lateinit var fakeDocumentMetadata: MutableMap<Uri, Bundle>
 
     @Before
     fun setUp() {
@@ -120,6 +125,13 @@ class DocumentsAuthorityTest {
                 .find { it.authorityName == uri.authority }
                 ?.let { mockContentProviderClient }
         }
+        whenever(mockContentResolver.acquireUnstableContentProviderClient(any<String>()))
+            .thenAnswer { invocation ->
+                val authority = invocation.getArgument<String>(0)
+                fakeRoots.keys
+                    .find { it.authorityName == authority }
+                    ?.let { mockContentProviderClient }
+            }
         // Needed by DocumentsContract.{isRootUri,isDocumentUri}
         whenever(mockPackageManager.queryIntentContentProviders(any<Intent>(), eq(0))).thenAnswer {
             invocation ->
@@ -178,6 +190,34 @@ class DocumentsAuthorityTest {
                 fakeDocuments[uri]?.let { testDocumentsCursor(uri, it) }
             }
         contentObservers = mutableMapOf()
+
+        // Fake getMetadata.
+        fakeDocumentMetadata = mutableMapOf()
+        whenever(
+                mockContentResolver.call(
+                    any<Uri>(),
+                    eq("android:getDocumentMetadata"),
+                    anyOrNull(),
+                    any(),
+                )
+            )
+            .thenAnswer { invocation ->
+                val uri = invocation.getArgument<Uri>(0)
+                fakeDocumentMetadata[uri]
+            }
+        whenever(
+                mockContentResolver.call(
+                    any<String>(),
+                    eq("android:getDocumentMetadata"),
+                    anyOrNull(),
+                    any(),
+                )
+            )
+            .thenAnswer { invocation ->
+                val extras = invocation.getArgument<Bundle>(3)
+                val uri = extras.getParcelable("uri", Uri::class.java)!!
+                fakeDocumentMetadata[uri]
+            }
     }
 
     private inner class TestCursor(val uri: Uri, columnNames: Array<String>) :
@@ -889,14 +929,88 @@ class DocumentsAuthorityTest {
         }
 
     private suspend fun resolveAndHydrate(dataSource: DocumentsAuthority, itemId: ItemId): Item {
-        val packedItem =
-            dataSource
-                .resolveItem(itemId)
-                .filterIsInstance<LoadingResponse.Success<PackedItem>>()
-                .first()
-                .data
-        return dataSource.hydrate(packedItem, ItemCapabilities.NONE)
+        return dataSource.resolveAndHydrate(itemId, ItemCapabilities.NONE).getOrThrow()
     }
+
+    @Test
+    fun testResolveImage_hasExifCapability() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val docId = "image1"
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val itemId = createTestItemId(AUTHORITY, uri)
+            fakeDocuments[uri] =
+                listOf(
+                    FakeDocument(
+                        docId,
+                        "Image 1",
+                        mimeType = "image/jpeg",
+                        flags = DocumentsContract.Document.FLAG_SUPPORTS_METADATA,
+                    )
+                )
+            fakeDocumentMetadata[uri] =
+                Bundle().apply {
+                    putBundle(
+                        DocumentsContract.METADATA_EXIF,
+                        Bundle().apply {
+                            putString(ExifInterface.TAG_MAKE, "TestMake")
+                            putString(ExifInterface.TAG_MODEL, "TestModel")
+                            putString(ExifInterface.TAG_GPS_LATITUDE, "10/1,20/1,30/1")
+                            putString(ExifInterface.TAG_GPS_LATITUDE_REF, "N")
+                            putString(ExifInterface.TAG_GPS_LONGITUDE, "40/1,50/1,60/1")
+                            putString(ExifInterface.TAG_GPS_LONGITUDE_REF, "E")
+                            putInt(ExifInterface.TAG_IMAGE_WIDTH, 100)
+                            putInt(ExifInterface.TAG_IMAGE_LENGTH, 200)
+                            putString(ExifInterface.TAG_DATETIME, "2026:07:13 17:08:10")
+                            putInt(
+                                ExifInterface.TAG_ORIENTATION,
+                                ExifInterface.ORIENTATION_ROTATE_90,
+                            )
+                        },
+                    )
+                }
+
+            val item = resolveAndHydrate(dataSource, itemId)
+
+            assertThat(item).isInstanceOf(File::class.java)
+            val fileItem = item as File
+            val exifRetrievable = fileItem.capabilities.exifMetadataRetrievable
+            assertThat(exifRetrievable).isNotNull()
+
+            val exifResult = exifRetrievable!!.getExif()
+            assertThat(exifResult.exceptionOrNull()).isNull()
+            val exifData = exifResult.getOrThrow()
+
+            with(exifData) {
+                assertThat(make).isEqualTo("TestMake")
+                assertThat(model).isEqualTo("TestModel")
+                assertThat(gpsCoordinates).isNotNull()
+                assertThat(gpsCoordinates!!.latitude).isWithin(0.0001).of(10.34166)
+                assertThat(gpsCoordinates!!.longitude).isWithin(0.0001).of(40.85)
+                assertThat(width).isEqualTo(100)
+                assertThat(height).isEqualTo(200)
+                assertThat(dateTime).isEqualTo(Instant.parse("2026-07-13T17:08:10Z"))
+                assertThat(orientation).isEqualTo(ExifOrientation.Rotate90)
+            }
+        }
+
+    @Test
+    fun testResolveImage_noExifCapability() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val docId = "image1"
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val itemId = createTestItemId(AUTHORITY, uri)
+            // No FLAG_SUPPORTS_METADATA
+            fakeDocuments[uri] =
+                listOf(FakeDocument(docId, "Image 1", mimeType = "image/jpeg", flags = 0))
+
+            val item = resolveAndHydrate(dataSource, itemId)
+
+            assertThat(item).isInstanceOf(File::class.java)
+            val fileItem = item as File
+            assertThat(fileItem.capabilities.exifMetadataRetrievable).isNull()
+        }
 }
 
 private fun IterableSubject.isRootsList(vararg expectedRoots: String) {

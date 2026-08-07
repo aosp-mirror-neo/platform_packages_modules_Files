@@ -21,12 +21,12 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.plugins.roots.RootsViewModel
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.LoadingResponse
-import com.android.filesapp.shared.localservice.LocalService
 import com.android.filesapp.tests.HiltTestActivity
 import com.android.filesapp.tests.helpers.createTestRoot
 import dagger.hilt.android.testing.BindValue
@@ -38,7 +38,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -52,8 +51,8 @@ class RootsListTest {
     val composeTestRule = createAndroidComposeRule(activityClass = HiltTestActivity::class.java)
 
     private val navigator = mock<Navigator>()
-    private val localServiceConnector = mock<LocalServiceConnector>()
-    private val localService = mock<LocalService>()
+    private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
+    private val localService = mock<LocalServiceForActiveUser>()
     private val rootsFlow = MutableStateFlow<LoadingResponse<List<Root>>>(LoadingResponse.Loading())
 
     @BindValue lateinit var viewModel: RootsViewModel
@@ -62,7 +61,7 @@ class RootsListTest {
     fun setup() {
         whenever(navigator.primaryRoute).doReturn(MutableStateFlow(null))
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(localService))
-        whenever(localService.observeRoots(any())).doReturn(rootsFlow)
+        whenever(localService.observeRoots()).doReturn(rootsFlow)
 
         viewModel = RootsViewModel(localServiceConnector, navigator)
         hiltRule.inject()

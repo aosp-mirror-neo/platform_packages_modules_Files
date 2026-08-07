@@ -306,4 +306,62 @@ class PickerSaverViewModelTest {
 
         assertThat(viewModel.isPrimaryActionEnabled.value).isFalse()
     }
+
+    private fun setupOpenDocumentTreeEnvironment(
+        itemCapabilities: ItemCapabilities = ItemCapabilities.NONE,
+        directoryResponse: LoadingResponse<Item>? = null,
+    ) {
+        val resolvedResponse =
+            directoryResponse
+                ?: LoadingResponse.Success(
+                    mock<Item> { on { capabilities } doReturn itemCapabilities }
+                )
+        val mockService = mock<LocalService>()
+        whenever(mockService.resolve(any(), any())).thenReturn(flowOf(resolvedResponse))
+        localServiceConnector = mock { on { service } doReturn MutableStateFlow(mockService) }
+        navigator = mock {
+            on { primaryRoute } doReturn
+                MutableStateFlow(Route.Directory(ItemId(DataSourceName("test"), "123", 0)))
+        }
+        viewModel = createViewModel(SessionType.OpenDocumentTree)
+    }
+
+    @Test
+    fun isPrimaryActionEnabled_openDocumentTree_withUriResolvable_isTrue() = runTest {
+        setupOpenDocumentTreeEnvironment(
+            itemCapabilities = ItemCapabilities.with(uriResolvable = mock())
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+
+        assertThat(viewModel.isPrimaryActionEnabled.value).isTrue()
+    }
+
+    @Test
+    fun isPrimaryActionEnabled_openDocumentTree_withoutUriResolvable_isFalse() = runTest {
+        setupOpenDocumentTreeEnvironment(itemCapabilities = ItemCapabilities.NONE)
+        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+
+        assertThat(viewModel.isPrimaryActionEnabled.value).isFalse()
+    }
+
+    @Test
+    fun isPrimaryActionEnabled_openDocumentTree_loading_isFalse() = runTest {
+        setupOpenDocumentTreeEnvironment(directoryResponse = LoadingResponse.Loading())
+        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+
+        assertThat(viewModel.isPrimaryActionEnabled.value).isFalse()
+    }
+
+    @Test
+    fun onPrimaryActionClick_openDocumentTree_callsFinishWithUriResolvers() = runTest {
+        val mockResolvable = mock<UriResolvable>()
+        setupOpenDocumentTreeEnvironment(
+            itemCapabilities = ItemCapabilities.with(uriResolvable = mockResolvable)
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+
+        viewModel.onPrimaryActionClick()
+
+        verify(sessionResult).finishWithUriResolvers(eq(listOf(mockResolvable)), eq(false))
+    }
 }

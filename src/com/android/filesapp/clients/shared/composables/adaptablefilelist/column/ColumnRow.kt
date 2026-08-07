@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,7 +50,6 @@ import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
 import com.android.filesapp.clients.shared.selection.LocalSelection
-import com.android.filesapp.clients.shared.theme.radii
 import com.android.filesapp.shared.Root
 
 /**
@@ -87,7 +86,7 @@ fun ListItemScope.ColumnRow() {
         modifier =
             Modifier.fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 1.dp)
-                .clip(RoundedCornerShape(MaterialTheme.radii.extraLarge1))
+                .clip(RectangleShape)
                 .background(backgroundColor)
                 .itemInteraction(
                     inputModeManager,

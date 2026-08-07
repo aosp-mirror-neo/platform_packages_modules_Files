@@ -47,8 +47,12 @@ fun DesktopCancelActionSlot(viewModel: PickerSaverViewModel = obtainViewModel())
 @Composable
 fun PrimaryActionButton(viewModel: PickerSaverViewModel = obtainViewModel()) {
     val isEnabled by viewModel.isPrimaryActionEnabled.collectAsStateWithLifecycle()
-    val isCreate = LocalRuntimeConfiguration.current.type == SessionType.CreateDocument
-    val textResId = if (isCreate) R.string.save_button else R.string.open_button
+    val textResId =
+        when (LocalRuntimeConfiguration.current.type) {
+            SessionType.CreateDocument -> R.string.save_button
+            SessionType.OpenDocumentTree -> R.string.select_folder_button
+            else -> R.string.open_button
+        }
     Button(onClick = viewModel::onPrimaryActionClick, enabled = isEnabled) {
         Text(stringResource(id = textResId))
     }
