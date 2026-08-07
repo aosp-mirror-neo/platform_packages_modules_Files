@@ -16,23 +16,27 @@
 
 package com.android.filesapp.services.local.filesystem
 
+import android.content.ContentResolver
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.os.UserHandle
+import androidx.exifinterface.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.services.local.PackedItem
+import com.android.filesapp.shared.ExifOrientation
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
-import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Truth.assertThat
 import java.io.FileInputStream
 import java.io.FileNotFoundException
+import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -59,12 +63,14 @@ class FileSystemDataSourceTest {
     private val testScope = TestScope(testDispatcher)
 
     private val mockContext = mock<Context>()
+    private val mockContentResolver = mock<ContentResolver>()
     private val mockObservationManager = mock<ObservationManager>()
 
     private lateinit var dataSource: FileSystemDataSource
 
     @Before
     fun setUp() {
+        whenever(mockContext.contentResolver).thenReturn(mockContentResolver)
         dataSource =
             FileSystemDataSource(
                 mockContext,
@@ -172,11 +178,7 @@ class FileSystemDataSourceTest {
                 .filterIsInstance<LoadingResponse.Success<PackedItem>>()
                 .first()
                 .data
-        val packedItemWithFlags =
-            packedItem.copy(
-                itemCapabilities = packedItem.itemCapabilities or Capability.CHILD_CREATABLE.mask
-            )
-        return Pair(tempDir, dataSource.hydrate(packedItemWithFlags, ItemCapabilities.NONE))
+        return Pair(tempDir, dataSource.hydrate(packedItem, ItemCapabilities.NONE))
     }
 
     @Test
@@ -202,5 +204,68 @@ class FileSystemDataSourceTest {
 
             // Restore so that temporary folder can be deleted by JUnit
             tempDir.setWritable(true)
+        }
+
+    @Test
+    fun testResolveImage_hasExifCapability() =
+        runTest(testDispatcher) {
+            val file = tempFolder.newFile("test_image.jpg")
+            val bitmap = Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888)
+            file.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out) }
+            ExifInterface(file).apply {
+                setAttribute(ExifInterface.TAG_MAKE, "TestMake")
+                setAttribute(ExifInterface.TAG_MODEL, "TestModel")
+                setAttribute(ExifInterface.TAG_DATETIME, "2026:07:13 17:08:10")
+                setAttribute(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_ROTATE_90.toString(),
+                )
+                setLatLong(10.34166, 40.85)
+                saveAttributes()
+            }
+
+            val itemId =
+                ItemId(FileSystemDataSource.SOURCE_NAME, file.absolutePath, userHandle.identifier)
+            val item =
+                dataSource.hydrate(
+                    dataSource
+                        .resolveItem(itemId)
+                        .filterIsInstance<LoadingResponse.Success<PackedItem>>()
+                        .first()
+                        .data,
+                    ItemCapabilities.NONE,
+                )
+
+            assertThat(item).isInstanceOf(File::class.java)
+            val fileItem = item as File
+
+            val exifRetrievable = fileItem.capabilities.exifMetadataRetrievable
+            assertThat(exifRetrievable).isNotNull()
+
+            val exifResult = exifRetrievable!!.getExif()
+            assertThat(exifResult.isSuccess).isTrue()
+            val exifData = exifResult.getOrThrow()
+
+            with(exifData) {
+                assertThat(make).isEqualTo("TestMake")
+                assertThat(model).isEqualTo("TestModel")
+                assertThat(gpsCoordinates).isNotNull()
+                assertThat(gpsCoordinates!!.latitude).isWithin(0.0001).of(10.34166)
+                assertThat(gpsCoordinates!!.longitude).isWithin(0.0001).of(40.85)
+                assertThat(width).isEqualTo(100)
+                assertThat(height).isEqualTo(200)
+                assertThat(dateTime).isEqualTo(Instant.parse("2026-07-13T17:08:10Z"))
+                assertThat(orientation).isEqualTo(ExifOrientation.Rotate90)
+            }
+        }
+
+    @Test
+    fun testResolveTextFile_doesNotHaveExifCapability() =
+        runTest(testDispatcher) {
+            val (_, item) = createTestFile("test_file.txt")
+
+            assertThat(item).isInstanceOf(File::class.java)
+            val fileItem = item as File
+            assertThat(fileItem.capabilities.exifMetadataRetrievable).isNull()
         }
 }

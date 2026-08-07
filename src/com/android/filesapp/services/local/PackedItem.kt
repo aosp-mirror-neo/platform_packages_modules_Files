@@ -18,6 +18,8 @@ package com.android.filesapp.services.local
 
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.capability.Capability
+import kotlin.collections.sumOf
 
 sealed interface PackedItemType {
     val value: Int
@@ -91,4 +93,8 @@ data class PackedItem(
                 itemCapabilities = itemCapabilities,
             )
     }
+}
+
+fun capabilityBitField(vararg capabilities: Pair<Capability<*>, Boolean>): Long {
+    return capabilities.sumOf { (cap, enabled) -> if (enabled) cap.mask else 0 }
 }

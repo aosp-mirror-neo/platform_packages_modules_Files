@@ -24,28 +24,36 @@ import android.os.storage.StorageManager
 import android.provider.Settings
 import android.util.Log
 import android.webkit.MimeTypeMap
+import androidx.exifinterface.media.ExifInterface
 import androidx.paging.InvalidatingPagingSourceFactory
 import com.android.filesapp.R
 import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
+import com.android.filesapp.services.local.capabilityBitField
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.ExifData
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.ChildCreatable
 import com.android.filesapp.shared.capability.Deletable
+import com.android.filesapp.shared.capability.ExifMetadataRetrievable
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Openable
 import com.android.filesapp.shared.capability.ParentQueryable
 import com.android.filesapp.shared.capability.SourceAttributable
+import com.android.filesapp.shared.isImage
+import com.android.filesapp.shared.isVideo
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
+import com.android.filesapp.shared.toExifData
 import java.io.FileNotFoundException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -190,6 +198,10 @@ class FileSystemDataSource(
                             mimeType = null,
                             totalBytes = dir.totalSpace,
                             availableBytes = dir.usableSpace,
+                            itemCapabilities =
+                                capabilityBitField(
+                                    Capability.CHILD_CREATABLE to (dir.exists() && dir.canWrite())
+                                ),
                         )
                     }
                 }
@@ -274,15 +286,20 @@ class FileSystemDataSource(
 
     override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
         val path = Paths.get(item.itemId.internalId)
-        val isWritable = path.exists() && path.isWritable()
-        val isDeletable = isWritable && path.parent?.isWritable() == true
         val deletable =
-            if (isDeletable)
+            if ((item.itemCapabilities and Capability.DELETABLE.mask) != 0L) {
                 object : Deletable {
                     override val id = item.itemId
                 }
-            else null
-        val childCreatable = if (isWritable) FileSystemChildCreatable(path, overridden) else null
+            } else null
+        val childCreatable =
+            if ((item.itemCapabilities and Capability.CHILD_CREATABLE.mask) != 0L) {
+                FileSystemChildCreatable(path, overridden)
+            } else null
+        val exifRetriever =
+            if ((item.itemCapabilities and Capability.EXIF_METADATA_RETRIEVABLE.mask) != 0L) {
+                FileSystemExifMetadataRetrievable(path)
+            } else null
         return when (item.type) {
             is PackedItemType.Root -> {
                 Root(
@@ -335,6 +352,7 @@ class FileSystemDataSource(
                                 openable = openable,
                                 parentQueryable = FileSystemParentQueryable(path, overridden),
                                 sourceAttributable = sourceIconHandler,
+                                exifMetadataRetrievable = exifRetriever,
                             )
                             .overrideWith(overridden),
                     mimeType = MimeType.File(item.mimeType),
@@ -350,31 +368,41 @@ class FileSystemDataSource(
             if (root != null) {
                 return@withContext Result.success(root)
             }
+            if (!path.exists()) {
+                return@withContext Result.failure(FileNotFoundException("not found: $path"))
+            }
             val attrs = Files.readAttributes(path, BasicFileAttributes::class.java)
             val extension = MimeTypeMap.getFileExtensionFromUrl(path.absolutePathString())
             val mimeType =
                 if (attrs.isDirectory) {
-                    MimeType.Dir.value
+                    MimeType.Dir
                 } else {
-                    MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase())
-                }
-            if (path.exists()) {
-                Result.success(
-                    PackedItem(
-                        if (attrs.isDirectory) PackedItemType.Directory else PackedItemType.File,
-                        itemId =
-                            ItemId(sourceName, path.absolutePathString(), userHandle.identifier),
-                        displayName = path.name,
-                        lastModifiedMs = attrs.lastModifiedTime().toMillis(),
-                        mimeType = mimeType,
-                        size = attrs.size(),
-                        totalBytes = null,
-                        availableBytes = null,
+                    MimeType.File(
+                        MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase())
                     )
+                }
+            val isWritable = path.isWritable()
+            val canDelete = isWritable && path.parent?.isWritable() == true
+            val canCreateChild = attrs.isDirectory && isWritable
+            val hasMetadata = !attrs.isDirectory && (mimeType.isImage() || mimeType.isVideo())
+            Result.success(
+                PackedItem(
+                    if (attrs.isDirectory) PackedItemType.Directory else PackedItemType.File,
+                    itemId = ItemId(sourceName, path.absolutePathString(), userHandle.identifier),
+                    displayName = path.name,
+                    lastModifiedMs = attrs.lastModifiedTime().toMillis(),
+                    mimeType = mimeType.value,
+                    size = attrs.size(),
+                    totalBytes = null,
+                    availableBytes = null,
+                    itemCapabilities =
+                        capabilityBitField(
+                            Capability.DELETABLE to canDelete,
+                            Capability.CHILD_CREATABLE to canCreateChild,
+                            Capability.EXIF_METADATA_RETRIEVABLE to hasMetadata,
+                        ),
                 )
-            } else {
-                Result.failure(FileNotFoundException("not found: $path"))
-            }
+            )
         }
 
     /** If a given [path] matches an existing root, returns the root. */
@@ -437,6 +465,15 @@ class FileSystemDataSource(
                 .mapCatching { createdPath ->
                     getItem(createdPath).map { hydrate(it, overridden) }.getOrThrow()
                 }
+        }
+    }
+
+    private inner class FileSystemExifMetadataRetrievable(private val path: Path) :
+        ExifMetadataRetrievable {
+        override suspend fun getExif(): Result<ExifData> {
+            return withContext(backgroundDispatcher) {
+                runCatching { ExifInterface(path.toFile()).toExifData() }
+            }
         }
     }
 }

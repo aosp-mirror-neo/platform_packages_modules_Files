@@ -57,5 +57,8 @@ class Capability<T> private constructor(val mask: Long, val extract: (ItemCapabi
 
         /** Requirement that an item can create children within it. */
         val CHILD_CREATABLE = Capability(1L shl 6) { it.childCreatable }
+
+        /** Requirement that an item must support EXIF metadata retrieval. */
+        val EXIF_METADATA_RETRIEVABLE = Capability(1L shl 7) { it.exifMetadataRetrievable }
     }
 }
