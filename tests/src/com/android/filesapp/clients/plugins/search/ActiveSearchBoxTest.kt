@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.plugins.search
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -31,12 +32,13 @@ import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
@@ -51,6 +53,7 @@ class ActiveSearchBoxTest {
         mockNavigator: Navigator = mock(),
         mockSearchViewModel: SearchViewModel = mock(),
     ) {
+        whenever(mockSearchViewModel.textFieldState).thenReturn(TextFieldState())
         composeTestRule.setContent {
             CompositionLocalProvider(LocalNavigator provides mockNavigator) {
                 ActiveSearchBox(viewModel = mockSearchViewModel)
@@ -77,10 +80,7 @@ class ActiveSearchBoxTest {
         val mockNavigator = mock<Navigator>()
         val mockSearchViewModel = mock<SearchViewModel>()
         setContent(mockNavigator = mockNavigator, mockSearchViewModel = mockSearchViewModel)
-
-        // The setup calls onQueryTextChange("") so to avoid TooManyInvocations let's clear the
-        // invocations before performing our assertions.
-        clearInvocations(mockSearchViewModel)
+        val textFieldState = mockSearchViewModel.textFieldState
 
         // Type something
         composeTestRule
@@ -89,7 +89,8 @@ class ActiveSearchBoxTest {
 
         composeTestRule.waitForIdle()
 
-        // Assert clear icon appears
+        // Assert clear icon appears and state is updated
+        assertEquals("test query", textFieldState.text.toString())
         composeTestRule
             .onNodeWithContentDescriptionResId(R.string.clear_search_query)
             .assertExists()
@@ -106,6 +107,7 @@ class ActiveSearchBoxTest {
             .onNodeWithContentDescriptionResId(R.string.clear_search_query)
             .assertDoesNotExist()
 
-        verify(mockSearchViewModel).onQueryTextChange("")
+        // State should be empty
+        assertEquals("", textFieldState.text.toString())
     }
 }

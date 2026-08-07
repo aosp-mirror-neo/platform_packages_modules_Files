@@ -16,6 +16,8 @@
 
 package com.android.filesapp.clients.plugins.search
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingConfig
@@ -36,8 +38,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -70,11 +72,16 @@ constructor(
     private val localServiceConnector: LocalServiceForActiveUserConnector,
     private val navigator: Navigator,
 ) : ViewModel() {
+    /** Hoisted state to retain search text across different layout/form-factor composables. */
+    val textFieldState = TextFieldState()
+
+    /** Holds the latest search query to coordinate debounced typing and instant searches. */
     private val _searchTerm = MutableStateFlow(SearchQuery(""))
 
     private val _showFilters = MutableStateFlow(false)
     val showFilters: StateFlow<Boolean> = _showFilters.asStateFlow()
 
+    /** Debounced query flow to drive search results. Bypasses delay on explicit search. */
     private val searchTermFlow: StateFlow<SearchQuery> =
         _searchTerm
             .transformLatest { query ->
@@ -86,16 +93,19 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.Eagerly, SearchQuery(""))
 
     init {
+        // Sync TextFieldState text changes to the internal _searchTerm Flow
         viewModelScope.launch {
-            // Drop the initial empty SearchQuery emission so navigating to Route.Search does not
-            // immediately trigger navigateUp().
-            searchTermFlow.drop(1).collect { query ->
+            snapshotFlow { textFieldState.text.toString() }
+                .collectLatest { text -> _searchTerm.value = SearchQuery(text, immediate = false) }
+        }
+
+        // Navigate to Search route when query becomes non-empty
+        viewModelScope.launch {
+            searchTermFlow.collect { query ->
                 if (query.term.isNotEmpty()) {
                     if (navigator.activeRoute.value !is Route.Search) {
                         navigator.navigate(Route.Search)
                     }
-                } else if (navigator.activeRoute.value is Route.Search) {
-                    navigator.navigateUp()
                 }
             }
         }
@@ -123,11 +133,9 @@ constructor(
             }
             .cachedIn(viewModelScope)
 
-    fun onQueryTextChange(query: String) {
-        _searchTerm.value = SearchQuery(query, immediate = false)
-    }
-
-    fun onSearch(query: String) {
+    /** Triggers an immediate search using the current text in [textFieldState]. */
+    fun onSearch() {
+        val query = textFieldState.text.toString()
         _searchTerm.value = SearchQuery(query, immediate = true)
     }
 
