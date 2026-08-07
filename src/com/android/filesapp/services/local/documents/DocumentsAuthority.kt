@@ -43,6 +43,7 @@ import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
+import com.android.filesapp.shared.localservice.asResultFlow
 import com.android.filesapp.shared.toExifData
 import java.io.FileNotFoundException
 import kotlin.time.Duration.Companion.seconds
@@ -57,7 +58,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
@@ -356,22 +356,7 @@ class DocumentsAuthority(
                     }
 
                 val newItemId = ItemId(sourceName, newUri.toString(), userHandle.identifier)
-
-                // We use withTimeout to prevent hanging if the provider fails to resolve. If 5s
-                // elapses without a terminal state, withTimeout throws a
-                // TimeoutCancellationException, which runCatching translates into a Result.failure.
-                withTimeout(RESOLVE_ITEM_TIMEOUT) {
-                    resolveItem(newItemId)
-                        .mapNotNull {
-                            when (it) {
-                                // Skip Loading: wait for a terminal state (Success or Error).
-                                is LoadingResponse.Loading -> null
-                                is LoadingResponse.Success -> hydrate(it.data, overridden)
-                                is LoadingResponse.Error -> throw it.error
-                            }
-                        }
-                        .first()
-                }
+                resolveAndHydrate(newItemId, overridden).getOrThrow()
             }
         }
     }
@@ -386,6 +371,23 @@ class DocumentsAuthority(
                         ?.toExifData() ?: throw FileNotFoundException("No EXIF metadata for $uri")
                 }
             }
+        }
+    }
+
+    /**
+     * [resolveItem] wrapper to call from capability handlers. All capability handlers for an item
+     * are constructed during [hydrate], which is injected with capability overrides that handle
+     * caching. Any capabilities that emit items from another item need to attach the same overrides
+     * to these items. Also used as a helper in some tests.
+     *
+     * @see [hydrate]
+     */
+    suspend fun resolveAndHydrate(itemId: ItemId, overridden: ItemCapabilities): Result<Item> {
+        // We use withTimeout to prevent hanging if the provider fails to resolve. If 5s
+        // elapses without a terminal state, withTimeout throws a TimeoutCancellationException,
+        // which runCatching translates into a Result.failure.
+        return withTimeout(RESOLVE_ITEM_TIMEOUT) {
+            resolveItem(itemId).asResultFlow().first().map { hydrate(it, overridden) }
         }
     }
 

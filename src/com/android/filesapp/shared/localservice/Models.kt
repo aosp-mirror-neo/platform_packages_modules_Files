@@ -18,8 +18,10 @@ package com.android.filesapp.shared.localservice
 
 import androidx.paging.PagingData
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.localservice.LoadingResponse.Loading
+import com.android.filesapp.shared.localservice.LoadingResponse.Success
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 
 /**
  * A typealias representing a stream of [LoadingResponse]s.
@@ -48,8 +50,14 @@ sealed interface LoadingResponse<T> {
     }
 }
 
-fun <T, R> FlowResult<T>.mapResponse(transform: (T) -> R): FlowResult<R> {
-    return this.map { it.map(transform) }
+fun <T> FlowResult<T>.asResultFlow(): Flow<Result<T>> {
+    return mapNotNull {
+        when (it) {
+            is Loading -> null
+            is Success -> Result.success(it.data)
+            is LoadingResponse.Error -> Result.failure(it.error)
+        }
+    }
 }
 
 /** A snapshot of a query result. */
