@@ -17,14 +17,14 @@
 package com.android.filesapp.clients.plugins.delete
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.CapabilityMatch
 import com.android.filesapp.shared.capability.Deletable
-import com.android.filesapp.shared.localservice.LocalService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,8 +47,8 @@ class DeleteViewModelTest {
 
     private val selection = mock<Selection<Item>>()
     private val navigator = mock<Navigator>()
-    private val localService = mock<LocalService>()
-    private val localServiceConnector = mock<LocalServiceConnector>()
+    private val localService = mock<LocalServiceForActiveUser>()
+    private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before

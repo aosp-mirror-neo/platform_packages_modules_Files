@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.plugins.recents
 
-import android.os.UserHandle
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,7 +23,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.localservice.Query
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,20 +43,14 @@ data class RecentsUiState(val itemsState: ItemsState)
 @HiltViewModel
 class RecentsViewModel
 @Inject
-constructor(private val localServiceConnector: LocalServiceConnector) : ViewModel() {
+constructor(private val localServiceConnector: LocalServiceForActiveUserConnector) : ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val pagingData: Flow<PagingData<Item>> =
         localServiceConnector.service
             .filterNotNull()
             .flatMapLatest { service ->
-                service
-                    .query(
-                        UserHandle.of(UserHandle.myUserId()),
-                        Query.Recents,
-                        PagingConfig(pageSize = 500),
-                    )
-                    .pagingData
+                service.query(Query.Recents, PagingConfig(pageSize = 500)).pagingData
             }
             .cachedIn(viewModelScope)
 

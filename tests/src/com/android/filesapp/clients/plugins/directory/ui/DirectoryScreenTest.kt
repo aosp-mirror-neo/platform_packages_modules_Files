@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
@@ -48,6 +48,7 @@ import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.ViewMode
 import com.android.filesapp.tests.HiltTestActivity
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
+import com.android.filesapp.tests.helpers.asUserContext
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -72,7 +73,7 @@ class DirectoryScreenTest {
     val composeTestRule = createAndroidComposeRule(activityClass = HiltTestActivity::class.java)
 
     private val navigator = mock<Navigator>()
-    private val localServiceConnector = mock<LocalServiceConnector>()
+    private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
     private val selection = mock<Selection<Item>>()
     private val systemClock = Clock.systemDefaultZone()
 
@@ -115,7 +116,8 @@ class DirectoryScreenTest {
                     Route.Directory(ItemId(DataSourceName("in_memory_fs"), "Home", 0))
                 )
             )
-        whenever(localServiceConnector.service).doReturn(MutableStateFlow(fakeLocalService))
+        whenever(localServiceConnector.service)
+            .doReturn(MutableStateFlow(fakeLocalService.asUserContext()))
         whenever(selection.isSelected(any())).thenReturn(false)
 
         viewModel = DirectoryViewModel(navigator, localServiceConnector)

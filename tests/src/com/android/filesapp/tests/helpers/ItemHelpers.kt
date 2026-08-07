@@ -18,6 +18,9 @@ package com.android.filesapp.tests.helpers
 
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.UserHandle
+import com.android.filesapp.clients.core.localservice.LocalServiceForActiveUserImpl
+import com.android.filesapp.clients.shared.LocalServiceForActiveUser
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
@@ -28,6 +31,7 @@ import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.ParentQueryable
 import com.android.filesapp.shared.capability.SourceAttributable
+import com.android.filesapp.shared.localservice.LocalService
 
 private val fakeSourceAttributable = SourceAttributable {
     Result.success(requireNotNull(ColorDrawable(Color.GRAY).constantState))
@@ -107,3 +111,8 @@ fun createTestRoot(
         totalBytes = totalBytes,
         availableBytes = availableBytes,
     )
+
+/** Helper to wrap a [LocalService] for testing. */
+fun LocalService.asUserContext(
+    userHandle: UserHandle = UserHandle.of(0)
+): LocalServiceForActiveUser = LocalServiceForActiveUserImpl(this, userHandle)

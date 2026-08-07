@@ -17,10 +17,10 @@
 package com.android.filesapp.clients.plugins.roots
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.LoadingResponse
-import com.android.filesapp.shared.localservice.LocalService
 import com.android.filesapp.tests.helpers.createTestRoot
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +35,6 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -45,15 +44,15 @@ import org.mockito.kotlin.whenever
 class RootsViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
-    private val localServiceConnector = mock<LocalServiceConnector>()
-    private val localService = mock<LocalService>()
+    private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
+    private val localService = mock<LocalServiceForActiveUser>()
     private val rootsFlow = MutableStateFlow<LoadingResponse<List<Root>>>(LoadingResponse.Loading())
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(localService))
-        whenever(localService.observeRoots(any())).doReturn(rootsFlow)
+        whenever(localService.observeRoots()).doReturn(rootsFlow)
     }
 
     @After

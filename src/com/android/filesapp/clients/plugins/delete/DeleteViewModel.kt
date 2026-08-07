@@ -18,7 +18,7 @@ package com.android.filesapp.clients.plugins.delete
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.shared.Item
@@ -42,15 +42,15 @@ class DeleteViewModel
 constructor(
     private val selection: Selection<Item>,
     private val navigator: Navigator,
-    private val localServiceConnector: LocalServiceConnector,
+    private val localServiceConnector: LocalServiceForActiveUserConnector,
 ) : ViewModel() {
 
     /**
      * Executes the deletion of all currently selected items.
      *
      * This method routes deletion of type-safe [Deletable] items through the
-     * [LocalServiceConnector]. Once deletion is initiated, it clears the selection and navigates
-     * back to the previous screen.
+     * [LocalServiceForActiveUserConnector]. Once deletion is initiated, it clears the selection and
+     * navigates back to the previous screen.
      */
     fun executeDelete() {
         viewModelScope.launch {

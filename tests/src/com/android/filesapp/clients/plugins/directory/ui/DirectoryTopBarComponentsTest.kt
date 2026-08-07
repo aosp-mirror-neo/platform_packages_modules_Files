@@ -24,7 +24,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
@@ -32,7 +33,6 @@ import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.localservice.LoadingResponse
-import com.android.filesapp.shared.localservice.LocalService
 import com.android.filesapp.shared.localservice.ResolveTarget
 import com.android.filesapp.tests.HiltTestActivity
 import dagger.hilt.android.testing.BindValue
@@ -45,7 +45,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -61,8 +60,8 @@ class DirectoryTopBarComponentsTest {
     val composeTestRule = createAndroidComposeRule(activityClass = HiltTestActivity::class.java)
 
     private val navigator = mock<Navigator>()
-    private val localServiceConnector = mock<LocalServiceConnector>()
-    private val mockLocalService = mock<LocalService>()
+    private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
+    private val mockLocalService = mock<LocalServiceForActiveUser>()
 
     @BindValue lateinit var viewModel: DirectoryViewModel
 
@@ -78,9 +77,9 @@ class DirectoryTopBarComponentsTest {
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(mockLocalService))
 
         // Mock resolutions for titles
-        whenever(mockLocalService.resolve(any(), eq(ResolveTarget.ItemId(rootId))))
+        whenever(mockLocalService.resolve(eq(ResolveTarget.ItemId(rootId))))
             .doReturn(flowOf(LoadingResponse.Success(Directory(rootId, "Home", null))))
-        whenever(mockLocalService.resolve(any(), eq(ResolveTarget.ItemId(docId))))
+        whenever(mockLocalService.resolve(eq(ResolveTarget.ItemId(docId))))
             .doReturn(flowOf(LoadingResponse.Success(Directory(docId, "Documents", null))))
 
         viewModel = DirectoryViewModel(navigator, localServiceConnector)

@@ -17,7 +17,7 @@
 package com.android.filesapp.clients.plugins.directory
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.shared.Column
@@ -46,7 +46,7 @@ class DirectoryViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private val navigator = mock<Navigator>()
-    private val localServiceConnector = mock<LocalServiceConnector>()
+    private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
     private val primaryRoute = MutableStateFlow<Route?>(null)
 
     @Before

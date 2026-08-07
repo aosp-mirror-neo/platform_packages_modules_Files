@@ -21,10 +21,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import com.android.filesapp.clients.shared.localservice.LocalServiceConnector
+import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
-import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.localservice.Query
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -68,8 +67,7 @@ private data class SearchQuery(val term: String, val immediate: Boolean = false)
 class SearchViewModel
 @Inject
 constructor(
-    private val localServiceConnector: LocalServiceConnector,
-    private val userMonitor: UserMonitor,
+    private val localServiceConnector: LocalServiceForActiveUserConnector,
     private val navigator: Navigator,
 ) : ViewModel() {
     private val _searchTerm = MutableStateFlow(SearchQuery(""))
@@ -104,8 +102,8 @@ constructor(
     }
 
     val searchResults: Flow<PagingData<Item>> =
-        combine(searchTermFlow, localServiceConnector.service, userMonitor.state, ::Triple)
-            .flatMapLatest { (query, service, userState) ->
+        combine(searchTermFlow, localServiceConnector.service, ::Pair)
+            .flatMapLatest { (query, service) ->
                 val term = query.term
                 if (term.isEmpty() || service == null) {
                     // TODO(b/530870729): We should handle the situation where query is null or
@@ -118,11 +116,7 @@ constructor(
                         emit(PagingData.empty())
 
                         val queryResult =
-                            service.query(
-                                userState.activeProfile.handle,
-                                Query.Search(term),
-                                PagingConfig(pageSize = 20),
-                            )
+                            service.query(Query.Search(term), PagingConfig(pageSize = 20))
                         emitAll(queryResult.pagingData)
                     }
                 }
