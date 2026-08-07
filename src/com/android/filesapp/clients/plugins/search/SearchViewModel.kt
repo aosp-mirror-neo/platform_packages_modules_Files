@@ -17,6 +17,7 @@
 package com.android.filesapp.clients.plugins.search
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,6 +27,8 @@ import androidx.paging.cachedIn
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.navigation.flowWhileOnRoute
+import com.android.filesapp.clients.shared.navigation.onLeavePrimaryRoute
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.localservice.Query
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -109,25 +112,34 @@ constructor(
                 }
             }
         }
+
+        // Clear search query (via TextFieldState) when navigating away from Search route
+        navigator.onLeavePrimaryRoute(Route.Search::class, scope = viewModelScope) {
+            textFieldState.clearText()
+        }
     }
 
     val searchResults: Flow<PagingData<Item>> =
-        combine(searchTermFlow, localServiceConnector.service, ::Pair)
-            .flatMapLatest { (query, service) ->
-                val term = query.term
-                if (term.isEmpty() || service == null) {
-                    // TODO(b/530870729): We should handle the situation where query is null or
-                    // service is not connected by appropriately showing some UI to indicate this.
-                    flowOf(PagingData.empty())
-                } else {
-                    flow {
-                        // Immediately clear the stale results and show a loading spinner while we
-                        // wait for the suspended query to execute.
-                        emit(PagingData.empty())
+        navigator
+            .flowWhileOnRoute(Route.Search) {
+                combine(searchTermFlow, localServiceConnector.service, ::Pair).flatMapLatest {
+                    (query, service) ->
+                    val term = query.term
+                    if (term.isEmpty() || service == null) {
+                        // TODO(b/530870729): We should handle the situation where query is null or
+                        // service is not connected by appropriately showing some UI to indicate
+                        // this.
+                        flowOf(PagingData.empty())
+                    } else {
+                        flow {
+                            // Clear stale results and show a loading spinner while waiting for the
+                            // query to execute.
+                            emit(PagingData.empty())
 
-                        val queryResult =
-                            service.query(Query.Search(term), PagingConfig(pageSize = 20))
-                        emitAll(queryResult.pagingData)
+                            val queryResult =
+                                service.query(Query.Search(term), PagingConfig(pageSize = 20))
+                            emitAll(queryResult.pagingData)
+                        }
                     }
                 }
             }

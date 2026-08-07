@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.navigation.Route.DialogRoute
@@ -35,11 +36,17 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class NavigatorTest {
 
@@ -460,5 +467,232 @@ class NavigatorTest {
         assertThat(navigator.primaryRoute.value).isEqualTo(Route.Home)
         // Verify Navigator activeRoute UPDATES to Route.OverlayRoute.TestOverlayRoute
         assertThat(navigator.activeRoute.value).isEqualTo(Route.OverlayRoute.TestOverlayRoute)
+    }
+
+    @Test
+    fun onLeavePrimaryRoute_triggersOnExit() =
+        runTest(UnconfinedTestDispatcher()) {
+            val testRoutes = setOf(Route.Home::class, Route.Search::class)
+            val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+            lateinit var navController: NavHostController
+            var leaveTriggered = false
+
+            composeTestRule.setContent {
+                navController = rememberNavController()
+                Navigator.BindRoot(navController, navigator, testRoutes)
+                NavHost(navController = navController, startDestination = Route.Search) {
+                    composable<Route.Home> {}
+                    composable<Route.Search> {}
+                }
+            }
+            composeTestRule.waitForIdle()
+
+            val job =
+                navigator.onLeavePrimaryRoute(Route.Search::class, scope = this) {
+                    leaveTriggered = true
+                }
+            composeTestRule.waitForIdle()
+
+            // Navigate to Home (leaves Search)
+            composeTestRule.runOnUiThread { navigator.navigate(Route.Home) }
+            composeTestRule.waitForIdle()
+
+            assertThat(leaveTriggered).isTrue()
+            job.cancel()
+        }
+
+    @Test
+    fun onLeavePrimaryRoute_transitionBetweenMonitoredRoutes_doesNotTrigger() =
+        runTest(UnconfinedTestDispatcher()) {
+            val testRoutes = setOf(Route.Home::class, Route.Search::class)
+            val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+            lateinit var navController: NavHostController
+            var leaveTriggered = false
+
+            composeTestRule.setContent {
+                navController = rememberNavController()
+                Navigator.BindRoot(navController, navigator, testRoutes)
+                NavHost(navController = navController, startDestination = Route.Search) {
+                    composable<Route.Home> {}
+                    composable<Route.Search> {}
+                }
+            }
+            composeTestRule.waitForIdle()
+
+            val job =
+                navigator.onLeavePrimaryRoute(
+                    Route.Search::class,
+                    Route.Home::class,
+                    scope = this,
+                ) {
+                    leaveTriggered = true
+                }
+            composeTestRule.waitForIdle()
+
+            // Navigate to Home (still monitored)
+            composeTestRule.runOnUiThread { navigator.navigate(Route.Home) }
+            composeTestRule.waitForIdle()
+
+            assertThat(leaveTriggered).isFalse()
+            job.cancel()
+        }
+
+    @Test
+    fun onLeavePrimaryRoute_dialogOverlay_doesNotTrigger() =
+        runTest(UnconfinedTestDispatcher()) {
+            val testRoutes = setOf(Route.Search::class, DialogRoute.TestDialogRoute::class)
+            val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+            lateinit var navController: NavHostController
+            var leaveTriggered = false
+
+            composeTestRule.setContent {
+                navController = rememberNavController()
+                Navigator.BindRoot(navController, navigator, testRoutes)
+                NavHost(navController = navController, startDestination = Route.Search) {
+                    composable<Route.Search> {}
+                    dialog<DialogRoute.TestDialogRoute> {}
+                }
+            }
+            composeTestRule.waitForIdle()
+
+            val job =
+                navigator.onLeavePrimaryRoute(Route.Search::class, scope = this) {
+                    leaveTriggered = true
+                }
+            composeTestRule.waitForIdle()
+
+            // Navigate to Dialog (Search is still primary)
+            composeTestRule.runOnUiThread { navigator.navigate(DialogRoute.TestDialogRoute) }
+            composeTestRule.waitForIdle()
+
+            assertThat(leaveTriggered).isFalse()
+            job.cancel()
+        }
+
+    @Test
+    fun navigator_flowWhileOnRoute_vararg_activeRoutes() = runTest {
+        val testRoutes = setOf(Route.Home::class, Route.Recents::class, Route.Directory::class)
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        lateinit var navController: NavHostController
+
+        composeTestRule.setContent {
+            navController = rememberNavController()
+            Navigator.BindRoot(navController, navigator, testRoutes)
+            NavHost(navController = navController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                composable<Route.Recents> {}
+                composable<Route.Directory>(typeMap = routeTypeMap) {}
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        var isFlowActive = false
+        val testFlow = flow {
+            isFlowActive = true
+            try {
+                emit("Active")
+                awaitCancellation()
+            } finally {
+                isFlowActive = false
+            }
+        }
+
+        val scopedFlow = navigator.flowWhileOnRoute(Route.Home, Route.Recents) { testFlow }
+
+        val job = launch(Dispatchers.Main) { scopedFlow.collect {} }
+        composeTestRule.waitForIdle()
+
+        // Initially at Home, flow should be active
+        assertThat(isFlowActive).isTrue()
+
+        // Navigate to Recents, flow should remain active
+        composeTestRule.runOnUiThread { navigator.navigate(Route.Recents) }
+        composeTestRule.waitForIdle()
+        assertThat(isFlowActive).isTrue()
+
+        // Navigate to Directory, flow should become inactive
+        val dirRoute = Route.Directory(ItemId(DataSourceName("auth"), "root", 0))
+        composeTestRule.runOnUiThread { navigator.navigate(dirRoute) }
+        composeTestRule.waitForIdle()
+        assertThat(isFlowActive).isFalse()
+
+        // Navigate back to Home, flow should become active again
+        composeTestRule.runOnUiThread { navigator.navigate(Route.Home) }
+        composeTestRule.waitForIdle()
+        assertThat(isFlowActive).isTrue()
+
+        job.cancel()
+    }
+
+    @Test
+    fun navigator_flowWhileOnRoute_parentRoute() = runTest {
+        val testRoutes = setOf(Route.Home::class, Route.TestParent::class, Route.TestChild::class)
+        val parentResolver: (KClass<out Route>) -> KClass<out Route>? = { routeClass ->
+            when (routeClass) {
+                Route.TestChild::class -> Route.TestParent::class
+                else -> null
+            }
+        }
+        val navigator = Navigator(CoroutineScope(Dispatchers.Main))
+        lateinit var rootController: NavHostController
+        lateinit var nestedController: NavHostController
+
+        composeTestRule.setContent {
+            rootController = rememberNavController()
+            Navigator.BindRoot(
+                rootController,
+                navigator,
+                setOf(Route.Home::class, Route.TestParent::class),
+                parentResolver = parentResolver,
+            )
+
+            NavHost(navController = rootController, startDestination = Route.Home) {
+                composable<Route.Home> {}
+                composable<Route.TestParent> {
+                    nestedController = rememberNavController()
+                    Navigator.BindNested(nestedController, navigator, setOf(Route.TestChild::class))
+                    NavHost(navController = nestedController, startDestination = Route.TestChild) {
+                        composable<Route.TestChild> {}
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        var isFlowActive = false
+        val testFlow = flow {
+            isFlowActive = true
+            try {
+                emit("Active")
+                awaitCancellation()
+            } finally {
+                isFlowActive = false
+            }
+        }
+
+        // Scope to TestParent
+        val scopedFlow = navigator.flowWhileOnRoute(Route.TestParent) { testFlow }
+
+        val job = launch(Dispatchers.Main) { scopedFlow.collect {} }
+        composeTestRule.waitForIdle()
+
+        // Initially at Home, flow should not be active
+        assertThat(isFlowActive).isFalse()
+
+        // Navigate to TestChild (which is nested under TestParent)
+        composeTestRule.runOnUiThread { navigator.navigate(Route.TestChild) }
+        composeTestRule.waitForIdle()
+
+        // Flow should become active because TestChild is nested under TestParent
+        assertThat(isFlowActive).isTrue()
+
+        // Navigate back to Home
+        composeTestRule.runOnUiThread { navigator.navigate(Route.Home) }
+        composeTestRule.waitForIdle()
+
+        // Flow should become inactive
+        assertThat(isFlowActive).isFalse()
+
+        job.cancel()
     }
 }

@@ -70,6 +70,7 @@ class SearchViewModelTest {
         Dispatchers.setMain(testDispatcher)
         whenever(localServiceConnector.service).thenReturn(serviceFlow)
         whenever(navigator.activeRoute).thenReturn(activeRoute)
+        whenever(navigator.primaryRoute).thenReturn(activeRoute)
     }
 
     @After
@@ -91,6 +92,8 @@ class SearchViewModelTest {
                 )
 
             whenever(localService.query(anyOrNull(), anyOrNull())).thenReturn(queryResult)
+            activeRoute.value = Route.Search
+            testDispatcher.scheduler.runCurrent()
             val viewModel = SearchViewModel(localServiceConnector, navigator)
 
             // Subscribe to the cached flow, wait for the inputJob to trigger the emission, and
@@ -151,5 +154,25 @@ class SearchViewModelTest {
             testDispatcher.scheduler.runCurrent()
 
             verify(navigator, never()).navigateUp()
+        }
+
+    @Test
+    fun navigateAwayFromSearch_clearsSearchTerm() =
+        runTest(testDispatcher) {
+            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            activeRoute.value = Route.Search
+            testDispatcher.scheduler.runCurrent()
+
+            // Trigger a search by writing to hoisted state
+            viewModel.textFieldState.edit { replace(0, length, "vac") }
+            Snapshot.sendApplyNotifications()
+            testDispatcher.scheduler.runCurrent()
+
+            // Navigate away
+            activeRoute.value = Route.Home
+            testDispatcher.scheduler.runCurrent()
+
+            // Verify textFieldState is empty
+            assertEquals("", viewModel.textFieldState.text.toString())
         }
 }
