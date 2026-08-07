@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.local.localstorage
+package com.android.filesapp.services.local.filesystem
 
 import android.content.Context
 import android.graphics.drawable.Drawable
@@ -79,8 +79,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 
 /**
- * LocalStorageDataSource provides access to local storage using standard java.io.File APIs and
- * MediaStore operations.
+ * FileSystemDataSource provides access to the local filesystem using standard java.io.File APIs.
  *
  * It is responsible for:
  * 1. Discovering and surfacing storage volumes (Internal Storage, SD Cards, USB drives) as [Root]s.
@@ -99,7 +98,7 @@ import kotlinx.coroutines.withContext
  * @param serviceScope A coroutine scope tied to the lifecycle of the service, used for long-running
  *   observation jobs.
  */
-class LocalStorageDataSource(
+class FileSystemDataSource(
     private val userContext: Context,
     override val userHandle: UserHandle,
     private val observationManager: ObservationManager,
@@ -111,8 +110,8 @@ class LocalStorageDataSource(
 
     companion object {
         /** The unique source identifier for the local filesystem backend. */
-        val SOURCE_NAME = DataSourceName("com.android.filesapp.localstoragedatasource")
-        private const val TAG = "LocalStorageDataSource"
+        val SOURCE_NAME = DataSourceName("com.android.filesapp.filesystemdatasource")
+        private const val TAG = "FileSystemDataSource"
     }
 
     // Maps a directory path to the list of active Paging factories given to the UI
@@ -418,7 +417,7 @@ class LocalStorageDataSource(
      * successful, the returned path exists, and belongs to this data source and user.
      */
     private fun ItemId.toInternalId(): Result<Path> {
-        val expectedSource = this@LocalStorageDataSource.sourceName
+        val expectedSource = this@FileSystemDataSource.sourceName
         if (source != expectedSource) {
             return Result.failure(
                 IllegalArgumentException("source mismatch: want=$expectedSource itemId=$this")

@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
  *
  * This implementation acts as the central coordinator for the backend, delegating data retrieval to
  * specialized data sources (like
- * [com.android.filesapp.services.local.localstorage.LocalStorageDataSource]).
+ * [com.android.filesapp.services.local.filesystem.FileSystemDataSource]).
  *
  * It is scoped to the [LocalBoundService] to ensure that all internal state and observers are
  * correctly torn down when the service is destroyed.
