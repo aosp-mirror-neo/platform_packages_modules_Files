@@ -56,6 +56,7 @@ constructor(
     private val packageMonitor: PackageMonitor,
     @param:ServiceCoroutineScope private val serviceScope: CoroutineScope,
     @param:Background val backgroundDispatcher: CoroutineDispatcher,
+    private val pagedQueryManager: PagedQueryManager,
 ) : DataSourceProvider {
 
     /** Stores all the discovered [DataSource]s for a [UserHandle]. */
@@ -76,6 +77,7 @@ constructor(
                             observationManager,
                             serviceScope,
                             backgroundDispatcher,
+                            pagedQueryManager,
                         )
                     // Start with a singular filesystem data source that does not change.
                     var dataSources: VersionedMap<DataSourceName, DataSource> =
@@ -99,6 +101,7 @@ constructor(
                                         authorityId,
                                         serviceScope,
                                         backgroundDispatcher,
+                                        pagedQueryManager,
                                     )
                                 Pair(sourceName, source)
                             }

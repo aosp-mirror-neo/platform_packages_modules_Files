@@ -100,8 +100,7 @@ constructor(
                                                 sourceName,
                                                 roots.map {
                                                     // TODO: avoid cast?
-                                                    pagedQueryManager.hydrateItem(it, source)
-                                                        as Root
+                                                    source.hydrate(it) as Root
                                                 },
                                             )
                                         )
@@ -188,7 +187,7 @@ constructor(
                     val dataSourceName = target.itemId.source
                     dataSources[dataSourceName]?.let { dataSource ->
                         dataSource.resolveItem(target.itemId).map { response ->
-                            response.map { pagedQueryManager.hydrateItem(it, dataSource) }
+                            response.map { dataSource.hydrate(it) }
                         }
                     }
                         ?: flowOf(

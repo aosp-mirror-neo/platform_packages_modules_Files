@@ -37,6 +37,7 @@ import androidx.exifinterface.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
+import com.android.filesapp.services.local.PagedQueryManager
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.ExifOrientation
@@ -45,7 +46,6 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
-import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Correspondence.from
 import com.google.common.truth.IterableSubject
@@ -292,6 +292,7 @@ class DocumentsAuthorityTest {
             AUTHORITY_ID,
             backgroundScope,
             testDispatcher,
+            PagedQueryManager(backgroundScope),
         )
     }
 
@@ -625,8 +626,7 @@ class DocumentsAuthorityTest {
                         mimeType = "text/plain",
                         totalBytes = null,
                         availableBytes = null,
-                    ),
-                    ItemCapabilities.NONE,
+                    )
                 )
 
             assertThat(item).isInstanceOf(File::class.java)
@@ -660,8 +660,7 @@ class DocumentsAuthorityTest {
                         mimeType = MimeType.Dir.value,
                         totalBytes = null,
                         availableBytes = null,
-                    ),
-                    ItemCapabilities.NONE,
+                    )
                 )
 
             assertThat(item).isInstanceOf(Directory::class.java)
@@ -693,8 +692,7 @@ class DocumentsAuthorityTest {
                         mimeType = null,
                         totalBytes = 1000L,
                         availableBytes = 123L,
-                    ),
-                    ItemCapabilities.NONE,
+                    )
                 )
 
             assertThat(item).isInstanceOf(Root::class.java)
@@ -929,7 +927,7 @@ class DocumentsAuthorityTest {
         }
 
     private suspend fun resolveAndHydrate(dataSource: DocumentsAuthority, itemId: ItemId): Item {
-        return dataSource.resolveAndHydrate(itemId, ItemCapabilities.NONE).getOrThrow()
+        return dataSource.resolveAndHydrate(itemId).getOrThrow()
     }
 
     @Test

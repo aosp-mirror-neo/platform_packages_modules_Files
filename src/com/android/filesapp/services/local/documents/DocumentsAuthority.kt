@@ -21,9 +21,11 @@ import android.net.Uri
 import android.os.UserHandle
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
+import com.android.filesapp.services.local.ChildrenQueryable
 import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
+import com.android.filesapp.services.local.PagedQueryManager
 import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.services.local.capabilityBitField
 import com.android.filesapp.shared.DataSourceName
@@ -83,6 +85,7 @@ class DocumentsAuthority(
     private val authority: AuthorityId,
     private val serviceScope: CoroutineScope,
     private val backgroundDispatcher: CoroutineDispatcher,
+    private val pagedQueryManager: PagedQueryManager,
 ) : DataSource {
     companion object {
         const val TAG = "DocumentsAuthority"
@@ -219,12 +222,12 @@ class DocumentsAuthority(
         return flowOf(LoadingResponse.Success(emptyList()))
     }
 
-    override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
+    override fun hydrate(item: PackedItem): Item {
         val id = item.itemId.toInternalId().getOrThrow()
         val resolvable = UriResolvable { id.toUri() }
         val childCreatable =
             if ((item.itemCapabilities and Capability.CHILD_CREATABLE.mask) != 0L) {
-                DocumentsChildCreatable(id.toUri(), overridden)
+                DocumentsChildCreatable(id.toUri())
             } else {
                 null
             }
@@ -242,10 +245,10 @@ class DocumentsAuthority(
                     lastModifiedMs = null,
                     capabilities =
                         ItemCapabilities.with(
-                                sourceAttributable = sourceIconHandler,
-                                childCreatable = childCreatable,
-                            )
-                            .overrideWith(overridden),
+                            sourceAttributable = sourceIconHandler,
+                            childCreatable = childCreatable,
+                            queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                        ),
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
                 )
@@ -257,11 +260,11 @@ class DocumentsAuthority(
                     lastModifiedMs = item.lastModifiedMs,
                     capabilities =
                         ItemCapabilities.with(
-                                sourceAttributable = sourceIconHandler,
-                                uriResolvable = resolvable,
-                                childCreatable = childCreatable,
-                            )
-                            .overrideWith(overridden),
+                            sourceAttributable = sourceIconHandler,
+                            uriResolvable = resolvable,
+                            childCreatable = childCreatable,
+                            queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                        ),
                 )
             }
             is PackedItemType.File -> {
@@ -282,12 +285,11 @@ class DocumentsAuthority(
                     lastModifiedMs = item.lastModifiedMs,
                     capabilities =
                         ItemCapabilities.with(
-                                openable = openable,
-                                sourceAttributable = sourceIconHandler,
-                                uriResolvable = resolvable,
-                                exifMetadataRetrievable = exifRetrievable,
-                            )
-                            .overrideWith(overridden),
+                            openable = openable,
+                            sourceAttributable = sourceIconHandler,
+                            uriResolvable = resolvable,
+                            exifMetadataRetrievable = exifRetrievable,
+                        ),
                     mimeType = MimeType.File(item.mimeType),
                     // TODO(b/505174337): File.size should be nullable.
                     size = item.size ?: 0,
@@ -333,10 +335,7 @@ class DocumentsAuthority(
      *
      * @param parentUri The [Uri] of the parent item that supports creation.
      */
-    private inner class DocumentsChildCreatable(
-        private val parentUri: Uri,
-        private val overridden: ItemCapabilities,
-    ) : ChildCreatable {
+    private inner class DocumentsChildCreatable(private val parentUri: Uri) : ChildCreatable {
         override suspend fun create(displayName: String, mimeType: MimeType): Result<Item> {
             return runCatching {
                 val newUri =
@@ -356,7 +355,7 @@ class DocumentsAuthority(
                     }
 
                 val newItemId = ItemId(sourceName, newUri.toString(), userHandle.identifier)
-                resolveAndHydrate(newItemId, overridden).getOrThrow()
+                resolveAndHydrate(newItemId).getOrThrow()
             }
         }
     }
@@ -382,12 +381,12 @@ class DocumentsAuthority(
      *
      * @see [hydrate]
      */
-    suspend fun resolveAndHydrate(itemId: ItemId, overridden: ItemCapabilities): Result<Item> {
+    suspend fun resolveAndHydrate(itemId: ItemId): Result<Item> {
         // We use withTimeout to prevent hanging if the provider fails to resolve. If 5s
         // elapses without a terminal state, withTimeout throws a TimeoutCancellationException,
         // which runCatching translates into a Result.failure.
         return withTimeout(RESOLVE_ITEM_TIMEOUT) {
-            resolveItem(itemId).asResultFlow().first().map { hydrate(it, overridden) }
+            resolveItem(itemId).asResultFlow().first().map { hydrate(it) }
         }
     }
 

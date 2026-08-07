@@ -81,18 +81,4 @@ data class ItemCapabilities(
             childCreatable?.let { Capability.CHILD_CREATABLE },
             exifMetadataRetrievable?.let { Capability.EXIF_METADATA_RETRIEVABLE },
         )
-
-    /** Replace this object's capabilities with non-null capabilities from [other]. */
-    fun overrideWith(other: ItemCapabilities): ItemCapabilities {
-        return ItemCapabilities(
-            deletable = other.deletable ?: deletable,
-            queryable = other.queryable ?: queryable,
-            parentQueryable = other.parentQueryable ?: parentQueryable,
-            openable = other.openable ?: openable,
-            sourceAttributable = other.sourceAttributable ?: sourceAttributable,
-            uriResolvable = other.uriResolvable ?: uriResolvable,
-            childCreatable = other.childCreatable ?: childCreatable,
-            exifMetadataRetrievable = other.exifMetadataRetrievable ?: exifMetadataRetrievable,
-        )
-    }
 }

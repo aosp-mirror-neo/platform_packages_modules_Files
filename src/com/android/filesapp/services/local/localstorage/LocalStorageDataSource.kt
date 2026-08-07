@@ -27,10 +27,12 @@ import android.webkit.MimeTypeMap
 import androidx.exifinterface.media.ExifInterface
 import androidx.paging.InvalidatingPagingSourceFactory
 import com.android.filesapp.R
+import com.android.filesapp.services.local.ChildrenQueryable
 import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
+import com.android.filesapp.services.local.PagedQueryManager
 import com.android.filesapp.services.local.capabilityBitField
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
@@ -105,6 +107,7 @@ class LocalStorageDataSource(
     private val observationManager: ObservationManager,
     private val serviceScope: CoroutineScope,
     private val backgroundDispatcher: CoroutineDispatcher,
+    private val pagedQueryManager: PagedQueryManager,
 ) : DataSource {
 
     override val sourceName: DataSourceName = SOURCE_NAME
@@ -285,7 +288,7 @@ class LocalStorageDataSource(
         return flowOf(LoadingResponse.Success(emptyList()))
     }
 
-    override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
+    override fun hydrate(item: PackedItem): Item {
         val path = Paths.get(item.itemId.internalId)
         val deletable =
             if ((item.itemCapabilities and Capability.DELETABLE.mask) != 0L) {
@@ -295,7 +298,7 @@ class LocalStorageDataSource(
             } else null
         val childCreatable =
             if ((item.itemCapabilities and Capability.CHILD_CREATABLE.mask) != 0L) {
-                FileSystemChildCreatable(path, overridden)
+                FileSystemChildCreatable(path)
             } else null
         val exifRetriever =
             if ((item.itemCapabilities and Capability.EXIF_METADATA_RETRIEVABLE.mask) != 0L) {
@@ -309,10 +312,10 @@ class LocalStorageDataSource(
                     lastModifiedMs = null,
                     capabilities =
                         ItemCapabilities.with(
-                                sourceAttributable = sourceIconHandler,
-                                childCreatable = childCreatable,
-                            )
-                            .overrideWith(overridden),
+                            sourceAttributable = sourceIconHandler,
+                            childCreatable = childCreatable,
+                            queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                        ),
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
                 )
@@ -324,12 +327,12 @@ class LocalStorageDataSource(
                     lastModifiedMs = item.lastModifiedMs,
                     capabilities =
                         ItemCapabilities.with(
-                                deletable = deletable,
-                                parentQueryable = FileSystemParentQueryable(path, overridden),
-                                sourceAttributable = sourceIconHandler,
-                                childCreatable = childCreatable,
-                            )
-                            .overrideWith(overridden),
+                            deletable = deletable,
+                            parentQueryable = FileSystemParentQueryable(path),
+                            sourceAttributable = sourceIconHandler,
+                            childCreatable = childCreatable,
+                            queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                        ),
                 )
             }
             is PackedItemType.File -> {
@@ -349,13 +352,12 @@ class LocalStorageDataSource(
                     lastModifiedMs = item.lastModifiedMs,
                     capabilities =
                         ItemCapabilities.with(
-                                deletable = deletable,
-                                openable = openable,
-                                parentQueryable = FileSystemParentQueryable(path, overridden),
-                                sourceAttributable = sourceIconHandler,
-                                exifMetadataRetrievable = exifRetriever,
-                            )
-                            .overrideWith(overridden),
+                            deletable = deletable,
+                            openable = openable,
+                            parentQueryable = FileSystemParentQueryable(path),
+                            sourceAttributable = sourceIconHandler,
+                            exifMetadataRetrievable = exifRetriever,
+                        ),
                     mimeType = MimeType.File(item.mimeType),
                     size = item.size ?: 0,
                 )
@@ -437,21 +439,15 @@ class LocalStorageDataSource(
         return Result.success(path)
     }
 
-    private inner class FileSystemParentQueryable(
-        private val path: Path,
-        private val overridden: ItemCapabilities,
-    ) : ParentQueryable {
+    private inner class FileSystemParentQueryable(private val path: Path) : ParentQueryable {
         override suspend fun parent(): Container? {
             val parentPath = path.parent ?: return null
             val packedItem = getRoot(parentPath) ?: getItem(parentPath).getOrNull()
-            return packedItem?.let { hydrate(it, overridden) as? Container }
+            return packedItem?.let { hydrate(it) as? Container }
         }
     }
 
-    private inner class FileSystemChildCreatable(
-        private val path: Path,
-        private val overridden: ItemCapabilities,
-    ) : ChildCreatable {
+    private inner class FileSystemChildCreatable(private val path: Path) : ChildCreatable {
         override suspend fun create(displayName: String, mimeType: MimeType): Result<Item> {
             return runCatching {
                     withContext(backgroundDispatcher) {
@@ -464,7 +460,7 @@ class LocalStorageDataSource(
                     }
                 }
                 .mapCatching { createdPath ->
-                    getItem(createdPath).map { hydrate(it, overridden) }.getOrThrow()
+                    getItem(createdPath).map { hydrate(it) }.getOrThrow()
                 }
         }
     }
