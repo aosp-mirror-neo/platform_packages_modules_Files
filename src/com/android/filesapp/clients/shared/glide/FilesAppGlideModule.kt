@@ -18,6 +18,8 @@ package com.android.filesapp.clients.shared.glide
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.os.ParcelFileDescriptor
+import com.android.filesapp.shared.File
 import com.android.filesapp.shared.MimeType
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Registry
@@ -37,6 +39,11 @@ class FilesAppGlideModule : AppGlideModule() {
             ThemedIconModel::class.java,
             Drawable::class.java,
             SourceAttributableLoader.Factory(),
+        )
+        registry.prepend(
+            File::class.java,
+            ParcelFileDescriptor::class.java,
+            OpenableFileLoader.Factory(),
         )
     }
 }
