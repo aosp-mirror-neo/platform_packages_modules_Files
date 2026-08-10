@@ -74,7 +74,7 @@ fun SidebarItem(
 
     val labelTextStyle =
         if (isSelected) {
-            MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+            MaterialTheme.typography.labelLargeEmphasized.copy(fontWeight = FontWeight.SemiBold)
         } else {
             MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
         }

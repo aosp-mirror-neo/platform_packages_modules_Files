@@ -20,7 +20,6 @@ import android.os.UserHandle
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
-import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.localservice.FlowResult
 import kotlinx.coroutines.flow.Flow
 
@@ -82,5 +81,5 @@ interface DataSource {
      *   item.
      * @return The decorated [Item].
      */
-    fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item
+    fun hydrate(item: PackedItem): Item
 }

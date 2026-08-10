@@ -16,6 +16,8 @@
 
 package com.android.filesapp.clients.plugins.search
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.testing.asPagingSourceFactory
@@ -29,13 +31,13 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.shared.localservice.Query
 import junit.framework.TestCase.assertEquals
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -68,6 +70,7 @@ class SearchViewModelTest {
         Dispatchers.setMain(testDispatcher)
         whenever(localServiceConnector.service).thenReturn(serviceFlow)
         whenever(navigator.activeRoute).thenReturn(activeRoute)
+        whenever(navigator.primaryRoute).thenReturn(activeRoute)
     }
 
     @After
@@ -89,31 +92,46 @@ class SearchViewModelTest {
                 )
 
             whenever(localService.query(anyOrNull(), anyOrNull())).thenReturn(queryResult)
+            activeRoute.value = Route.Search
+            testDispatcher.scheduler.runCurrent()
             val viewModel = SearchViewModel(localServiceConnector, navigator)
-
-            // Launch a concurrent coroutine to drive the inputs
-            val inputJob = launch {
-                viewModel.onQueryTextChange("a")
-                delay(100.milliseconds) // delay() yields and advances the virtual test clock
-                viewModel.onQueryTextChange("ab")
-                delay(100.milliseconds)
-                viewModel.onQueryTextChange("abc")
-                delay(350.milliseconds) // Advance past the 300ms debounce window
-            }
 
             // Subscribe to the cached flow, wait for the inputJob to trigger the emission, and
             // captures the final loaded list.
-            val items = viewModel.searchResults.asSnapshot()
+            val itemsDeferred = async { viewModel.searchResults.asSnapshot() }
+            testScheduler.runCurrent() // Start collection at t=0
 
-            // Ensure the input actions finished completely.
-            inputJob.join()
+            // Type queries sequentially with delays (in milliseconds)
+            typeAndNotify(viewModel.textFieldState, "a", 100)
+            typeAndNotify(viewModel.textFieldState, "ab", 100)
+            typeAndNotify(viewModel.textFieldState, "abc", 350)
+
+            val items = itemsDeferred.await()
 
             // Verify exactly one call reached the service with the final query, despite 3 queries
             // happening during the timeframe (e.g. "a", "ab", "abc").
             verify(localService, times(1))
                 .query(eq(Query.Search("abc")), argThat { pageSize == 20 })
+            verify(localService, never()).query(eq(Query.Search("a")), anyOrNull())
+            verify(localService, never()).query(eq(Query.Search("ab")), anyOrNull())
             assertEquals(listOf(fakeItem), items)
         }
+
+    /**
+     * Write [text] to [textFieldState] and force scheduler synchronization.
+     *
+     * Force the viewModel to process snapshot state changes before advancing virtual time.
+     */
+    private suspend fun TestScope.typeAndNotify(
+        textFieldState: TextFieldState,
+        text: String,
+        delayAfterMs: Long,
+    ) {
+        textFieldState.edit { replace(0, length, text) }
+        Snapshot.sendApplyNotifications()
+        testScheduler.runCurrent()
+        delay(delayAfterMs)
+    }
 
     @Test
     fun toggleFilters_updatesShowFilters() {
@@ -128,34 +146,6 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun clearSearchTerm_triggersNavigateUp() =
-        runTest(testDispatcher) {
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
-            activeRoute.value = Route.Home
-
-            // Advance initial setup
-            testDispatcher.scheduler.runCurrent()
-
-            // Trigger a search
-            viewModel.onQueryTextChange("a")
-            testDispatcher.scheduler.advanceTimeBy(300.milliseconds)
-            testDispatcher.scheduler.runCurrent()
-
-            // Wait for query evaluation
-            verify(navigator).navigate(eq(Route.Search), anyOrNull())
-
-            // Simulate the navigator executing our request
-            activeRoute.value = Route.Search
-
-            // Clear the search term
-            viewModel.onQueryTextChange("")
-            testDispatcher.scheduler.advanceTimeBy(300.milliseconds)
-            testDispatcher.scheduler.runCurrent()
-
-            verify(navigator).navigateUp()
-        }
-
-    @Test
     fun init_whenOnSearchRoute_doesNotTriggerNavigateUp() =
         runTest(testDispatcher) {
             activeRoute.value = Route.Search
@@ -164,5 +154,25 @@ class SearchViewModelTest {
             testDispatcher.scheduler.runCurrent()
 
             verify(navigator, never()).navigateUp()
+        }
+
+    @Test
+    fun navigateAwayFromSearch_clearsSearchTerm() =
+        runTest(testDispatcher) {
+            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            activeRoute.value = Route.Search
+            testDispatcher.scheduler.runCurrent()
+
+            // Trigger a search by writing to hoisted state
+            viewModel.textFieldState.edit { replace(0, length, "vac") }
+            Snapshot.sendApplyNotifications()
+            testDispatcher.scheduler.runCurrent()
+
+            // Navigate away
+            activeRoute.value = Route.Home
+            testDispatcher.scheduler.runCurrent()
+
+            // Verify textFieldState is empty
+            assertEquals("", viewModel.textFieldState.text.toString())
         }
 }

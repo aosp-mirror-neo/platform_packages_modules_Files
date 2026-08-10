@@ -37,7 +37,8 @@ data class ItemCapabilities(
     val sourceAttributable: SourceAttributable?,
     val uriResolvable: UriResolvable?,
     val childCreatable: ChildCreatable?,
-    val exifMetadataRetrievable: ExifMetadataRetrievable? = null,
+    val exifMetadataRetrievable: ExifMetadataRetrievable?,
+    val pathQueryable: PathQueryable?,
 ) {
     companion object {
         /**
@@ -53,6 +54,7 @@ data class ItemCapabilities(
             uriResolvable: UriResolvable? = null,
             childCreatable: ChildCreatable? = null,
             exifMetadataRetrievable: ExifMetadataRetrievable? = null,
+            pathQueryable: PathQueryable? = null,
         ) =
             ItemCapabilities(
                 deletable,
@@ -63,6 +65,7 @@ data class ItemCapabilities(
                 uriResolvable,
                 childCreatable,
                 exifMetadataRetrievable,
+                pathQueryable,
             )
 
         /** Empty capability set. */
@@ -80,19 +83,6 @@ data class ItemCapabilities(
             uriResolvable?.let { Capability.URI_RESOLVABLE },
             childCreatable?.let { Capability.CHILD_CREATABLE },
             exifMetadataRetrievable?.let { Capability.EXIF_METADATA_RETRIEVABLE },
+            pathQueryable?.let { Capability.PATH_QUERYABLE },
         )
-
-    /** Replace this object's capabilities with non-null capabilities from [other]. */
-    fun overrideWith(other: ItemCapabilities): ItemCapabilities {
-        return ItemCapabilities(
-            deletable = other.deletable ?: deletable,
-            queryable = other.queryable ?: queryable,
-            parentQueryable = other.parentQueryable ?: parentQueryable,
-            openable = other.openable ?: openable,
-            sourceAttributable = other.sourceAttributable ?: sourceAttributable,
-            uriResolvable = other.uriResolvable ?: uriResolvable,
-            childCreatable = other.childCreatable ?: childCreatable,
-            exifMetadataRetrievable = other.exifMetadataRetrievable ?: exifMetadataRetrievable,
-        )
-    }
 }

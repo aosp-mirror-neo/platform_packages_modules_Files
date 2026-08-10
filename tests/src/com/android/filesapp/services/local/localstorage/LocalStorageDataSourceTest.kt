@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.local.filesystem
+package com.android.filesapp.services.local.localstorage
 
 import android.content.ContentResolver
 import android.content.Context
@@ -26,12 +26,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.services.local.PackedItem
+import com.android.filesapp.services.local.PagedQueryManager
 import com.android.filesapp.shared.ExifOrientation
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
-import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Truth.assertThat
 import java.io.FileInputStream
@@ -54,7 +54,7 @@ import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
-class FileSystemDataSourceTest {
+class LocalStorageDataSourceTest {
 
     @get:Rule val tempFolder = TemporaryFolder()
 
@@ -66,26 +66,30 @@ class FileSystemDataSourceTest {
     private val mockContentResolver = mock<ContentResolver>()
     private val mockObservationManager = mock<ObservationManager>()
 
-    private lateinit var dataSource: FileSystemDataSource
-
     @Before
     fun setUp() {
         whenever(mockContext.contentResolver).thenReturn(mockContentResolver)
-        dataSource =
-            FileSystemDataSource(
-                mockContext,
-                userHandle,
-                mockObservationManager,
-                testScope.backgroundScope,
-                testDispatcher,
-            )
     }
 
-    suspend fun createTestFile(fileName: String): Pair<java.io.File, Item> {
+    private fun TestScope.createDataSource(): LocalStorageDataSource {
+        return LocalStorageDataSource(
+            mockContext,
+            userHandle,
+            mockObservationManager,
+            testScope.backgroundScope,
+            testDispatcher,
+            PagedQueryManager(backgroundScope),
+        )
+    }
+
+    suspend fun createTestFile(
+        dataSource: LocalStorageDataSource,
+        fileName: String,
+    ): Pair<java.io.File, Item> {
         val tempFile = tempFolder.newFile(fileName)
-        tempFile.writeText("Hello, FileSystem!")
+        tempFile.writeText("Hello, LocalStorage!")
         val itemId =
-            ItemId(FileSystemDataSource.SOURCE_NAME, tempFile.absolutePath, userHandle.identifier)
+            ItemId(LocalStorageDataSource.SOURCE_NAME, tempFile.absolutePath, userHandle.identifier)
         return Pair(
             tempFile,
             dataSource.hydrate(
@@ -93,8 +97,7 @@ class FileSystemDataSourceTest {
                     .resolveItem(itemId)
                     .filterIsInstance<LoadingResponse.Success<PackedItem>>()
                     .first()
-                    .data,
-                ItemCapabilities.NONE,
+                    .data
             ),
         )
     }
@@ -102,7 +105,8 @@ class FileSystemDataSourceTest {
     @Test
     fun testResolveFile_hasOpenableCapability() =
         runTest(testDispatcher) {
-            val (_, item) = createTestFile("test_file.txt")
+            val dataSource = createDataSource()
+            val (_, item) = createTestFile(dataSource, "test_file.txt")
 
             assertThat(item).isInstanceOf(File::class.java)
             val fileItem = item as File
@@ -113,7 +117,8 @@ class FileSystemDataSourceTest {
     @Test
     fun testOpenable_success() =
         runTest(testDispatcher) {
-            val (_, item) = createTestFile("test_file.txt")
+            val dataSource = createDataSource()
+            val (_, item) = createTestFile(dataSource, "test_file.txt")
 
             val openable = requireNotNull(item.capabilities.openable)
 
@@ -126,7 +131,7 @@ class FileSystemDataSourceTest {
             pfd.use { pfd ->
                 FileInputStream(pfd.fileDescriptor).use { fis ->
                     val content = fis.readBytes().decodeToString()
-                    assertThat(content).isEqualTo("Hello, FileSystem!")
+                    assertThat(content).isEqualTo("Hello, LocalStorage!")
                 }
             }
         }
@@ -134,12 +139,13 @@ class FileSystemDataSourceTest {
     @Test
     fun testResolveFile_hasSourceAttributableCapability() =
         runTest(testDispatcher) {
+            val dataSource = createDataSource()
             val mockConstantState = mock<Drawable.ConstantState>()
             val mockDrawable = mock<Drawable>()
             whenever(mockDrawable.constantState).thenReturn(mockConstantState)
             whenever(mockContext.getDrawable(eq(R.drawable.ic_phone))).thenReturn(mockDrawable)
 
-            val (_, item) = createTestFile("test_file.txt")
+            val (_, item) = createTestFile(dataSource, "test_file.txt")
             val sourceAttributable = item.capabilities.sourceAttributable
             assertThat(sourceAttributable).isNotNull()
 
@@ -151,7 +157,8 @@ class FileSystemDataSourceTest {
     @Test
     fun testOpenable_failure_fileDeletedAfterResolve() =
         runTest(testDispatcher) {
-            val (tempFile, item) = createTestFile("test_file.txt")
+            val dataSource = createDataSource()
+            val (tempFile, item) = createTestFile(dataSource, "test_file.txt")
             val openable = requireNotNull(item.capabilities.openable)
 
             // Delete the file before opening
@@ -163,6 +170,7 @@ class FileSystemDataSourceTest {
         }
 
     suspend fun createTestDirectory(
+        dataSource: LocalStorageDataSource,
         dirName: String,
         writable: Boolean = true,
     ): Pair<java.io.File, Item> {
@@ -171,20 +179,21 @@ class FileSystemDataSourceTest {
             tempDir.setWritable(false)
         }
         val itemId =
-            ItemId(FileSystemDataSource.SOURCE_NAME, tempDir.absolutePath, userHandle.identifier)
+            ItemId(LocalStorageDataSource.SOURCE_NAME, tempDir.absolutePath, userHandle.identifier)
         val packedItem =
             dataSource
                 .resolveItem(itemId)
                 .filterIsInstance<LoadingResponse.Success<PackedItem>>()
                 .first()
                 .data
-        return Pair(tempDir, dataSource.hydrate(packedItem, ItemCapabilities.NONE))
+        return Pair(tempDir, dataSource.hydrate(packedItem))
     }
 
     @Test
     fun testResolveDirectory_childCreatableCapability_writable() =
         runTest(testDispatcher) {
-            val (_, item) = createTestDirectory("test_dir_write", writable = true)
+            val dataSource = createDataSource()
+            val (_, item) = createTestDirectory(dataSource, "test_dir_write", writable = true)
 
             val childCreatable = requireNotNull(item.capabilities.childCreatable)
             val fileResult =
@@ -198,7 +207,8 @@ class FileSystemDataSourceTest {
     @Test
     fun testResolveDirectory_childCreatableCapability_nonWritable() =
         runTest(testDispatcher) {
-            val (tempDir, item) = createTestDirectory("test_dir_read", writable = false)
+            val dataSource = createDataSource()
+            val (tempDir, item) = createTestDirectory(dataSource, "test_dir_read", writable = false)
 
             assertThat(item.capabilities.childCreatable).isNull()
 
@@ -209,6 +219,7 @@ class FileSystemDataSourceTest {
     @Test
     fun testResolveImage_hasExifCapability() =
         runTest(testDispatcher) {
+            val dataSource = createDataSource()
             val file = tempFolder.newFile("test_image.jpg")
             val bitmap = Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888)
             file.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out) }
@@ -225,15 +236,14 @@ class FileSystemDataSourceTest {
             }
 
             val itemId =
-                ItemId(FileSystemDataSource.SOURCE_NAME, file.absolutePath, userHandle.identifier)
+                ItemId(LocalStorageDataSource.SOURCE_NAME, file.absolutePath, userHandle.identifier)
             val item =
                 dataSource.hydrate(
                     dataSource
                         .resolveItem(itemId)
                         .filterIsInstance<LoadingResponse.Success<PackedItem>>()
                         .first()
-                        .data,
-                    ItemCapabilities.NONE,
+                        .data
                 )
 
             assertThat(item).isInstanceOf(File::class.java)
@@ -262,7 +272,8 @@ class FileSystemDataSourceTest {
     @Test
     fun testResolveTextFile_doesNotHaveExifCapability() =
         runTest(testDispatcher) {
-            val (_, item) = createTestFile("test_file.txt")
+            val dataSource = createDataSource()
+            val (_, item) = createTestFile(dataSource, "test_file.txt")
 
             assertThat(item).isInstanceOf(File::class.java)
             val fileItem = item as File

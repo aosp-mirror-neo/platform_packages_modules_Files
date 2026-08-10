@@ -16,6 +16,9 @@
 
 package com.android.filesapp.clients.plugins.search
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingConfig
@@ -24,6 +27,8 @@ import androidx.paging.cachedIn
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.navigation.flowWhileOnRoute
+import com.android.filesapp.clients.shared.navigation.onLeavePrimaryRoute
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.localservice.Query
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -36,8 +41,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -70,11 +75,16 @@ constructor(
     private val localServiceConnector: LocalServiceForActiveUserConnector,
     private val navigator: Navigator,
 ) : ViewModel() {
+    /** Hoisted state to retain search text across different layout/form-factor composables. */
+    val textFieldState = TextFieldState()
+
+    /** Holds the latest search query to coordinate debounced typing and instant searches. */
     private val _searchTerm = MutableStateFlow(SearchQuery(""))
 
     private val _showFilters = MutableStateFlow(false)
     val showFilters: StateFlow<Boolean> = _showFilters.asStateFlow()
 
+    /** Debounced query flow to drive search results. Bypasses delay on explicit search. */
     private val searchTermFlow: StateFlow<SearchQuery> =
         _searchTerm
             .transformLatest { query ->
@@ -86,48 +96,58 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.Eagerly, SearchQuery(""))
 
     init {
+        // Sync TextFieldState text changes to the internal _searchTerm Flow
         viewModelScope.launch {
-            // Drop the initial empty SearchQuery emission so navigating to Route.Search does not
-            // immediately trigger navigateUp().
-            searchTermFlow.drop(1).collect { query ->
+            snapshotFlow { textFieldState.text.toString() }
+                .collectLatest { text -> _searchTerm.value = SearchQuery(text, immediate = false) }
+        }
+
+        // Navigate to Search route when query becomes non-empty
+        viewModelScope.launch {
+            searchTermFlow.collect { query ->
                 if (query.term.isNotEmpty()) {
                     if (navigator.activeRoute.value !is Route.Search) {
                         navigator.navigate(Route.Search)
                     }
-                } else if (navigator.activeRoute.value is Route.Search) {
-                    navigator.navigateUp()
                 }
             }
+        }
+
+        // Clear search query (via TextFieldState) when navigating away from Search route
+        navigator.onLeavePrimaryRoute(Route.Search::class, scope = viewModelScope) {
+            textFieldState.clearText()
         }
     }
 
     val searchResults: Flow<PagingData<Item>> =
-        combine(searchTermFlow, localServiceConnector.service, ::Pair)
-            .flatMapLatest { (query, service) ->
-                val term = query.term
-                if (term.isEmpty() || service == null) {
-                    // TODO(b/530870729): We should handle the situation where query is null or
-                    // service is not connected by appropriately showing some UI to indicate this.
-                    flowOf(PagingData.empty())
-                } else {
-                    flow {
-                        // Immediately clear the stale results and show a loading spinner while we
-                        // wait for the suspended query to execute.
-                        emit(PagingData.empty())
+        navigator
+            .flowWhileOnRoute(Route.Search) {
+                combine(searchTermFlow, localServiceConnector.service, ::Pair).flatMapLatest {
+                    (query, service) ->
+                    val term = query.term
+                    if (term.isEmpty() || service == null) {
+                        // TODO(b/530870729): We should handle the situation where query is null or
+                        // service is not connected by appropriately showing some UI to indicate
+                        // this.
+                        flowOf(PagingData.empty())
+                    } else {
+                        flow {
+                            // Clear stale results and show a loading spinner while waiting for the
+                            // query to execute.
+                            emit(PagingData.empty())
 
-                        val queryResult =
-                            service.query(Query.Search(term), PagingConfig(pageSize = 20))
-                        emitAll(queryResult.pagingData)
+                            val queryResult =
+                                service.query(Query.Search(term), PagingConfig(pageSize = 20))
+                            emitAll(queryResult.pagingData)
+                        }
                     }
                 }
             }
             .cachedIn(viewModelScope)
 
-    fun onQueryTextChange(query: String) {
-        _searchTerm.value = SearchQuery(query, immediate = false)
-    }
-
-    fun onSearch(query: String) {
+    /** Triggers an immediate search using the current text in [textFieldState]. */
+    fun onSearch() {
+        val query = textFieldState.text.toString()
         _searchTerm.value = SearchQuery(query, immediate = true)
     }
 

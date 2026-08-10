@@ -20,7 +20,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
@@ -34,12 +34,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -50,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.ui.obtainViewModel
-import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,17 +56,9 @@ fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
-    val textFieldState = rememberTextFieldState()
-
     var isTextFieldFocused by remember { mutableStateOf(false) }
 
     val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
-
-    // Sync input changes to ViewModel
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }
-            .collectLatest { query -> viewModel.onQueryTextChange(query) }
-    }
 
     val searchBoxWidth by
         animateDpAsState(
@@ -86,10 +75,10 @@ fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
             contentColor = contentColorFor(containerColor),
         ) {
             SearchBarDefaults.InputField(
-                textFieldState = textFieldState,
+                textFieldState = viewModel.textFieldState,
                 searchBarState = searchBarState,
-                onSearch = { query ->
-                    viewModel.onSearch(query)
+                onSearch = {
+                    viewModel.onSearch()
                     keyboardController?.hide()
                     focusManager.clearFocus()
                 },
@@ -105,9 +94,9 @@ fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
                     )
                 },
                 trailingIcon = {
-                    if (textFieldState.text.isNotEmpty()) {
+                    if (viewModel.textFieldState.text.isNotEmpty()) {
                         IconButton(
-                            onClick = { textFieldState.edit { replace(0, length, "") } },
+                            onClick = { viewModel.textFieldState.clearText() },
                             modifier = Modifier.testTag("cancel_button"),
                         ) {
                             Icon(

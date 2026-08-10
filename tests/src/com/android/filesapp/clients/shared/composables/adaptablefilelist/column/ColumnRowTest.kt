@@ -256,6 +256,39 @@ class ColumnRowTest {
     }
 
     @Test
+    fun interactionOnThumbnail_mouseShiftClick_whenNoSelection_triggersRangeSelect() {
+        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
+    fun interactionOnThumbnail_mouseShiftClick_whenSingleSelectActive_triggersRangeSelect() {
+        withColumnRow(selectionMode = SelectionMode.Single) { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
+    fun interactionOnThumbnail_mouseShiftClick_whenMultiSelectActive_triggersRangeSelect() {
+        withColumnRow(selectionMode = SelectionMode.Multi) { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
     fun interactionOnThumbnail_mouseDoubleClick_triggersActivate() {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { doubleClick() }
@@ -347,6 +380,39 @@ class ColumnRowTest {
                 mouse { click() }
             }
             verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseShiftClickOnRow_whenNoSelection_triggersRangeSelect() {
+        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
+    fun mouseShiftClickOnRow_whenSingleSelectActive_triggersRangeSelect() {
+        withColumnRow(selectionMode = SelectionMode.Single) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
+    fun mouseShiftClickOnRow_whenMultiSelectActive_triggersRangeSelect() {
+        withColumnRow(selectionMode = SelectionMode.Multi) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
         }
     }
 

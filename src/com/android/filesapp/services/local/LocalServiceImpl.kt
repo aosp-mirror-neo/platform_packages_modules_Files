@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
  *
  * This implementation acts as the central coordinator for the backend, delegating data retrieval to
  * specialized data sources (like
- * [com.android.filesapp.services.local.filesystem.FileSystemDataSource]).
+ * [com.android.filesapp.services.local.localstorage.LocalStorageDataSource]).
  *
  * It is scoped to the [LocalBoundService] to ensure that all internal state and observers are
  * correctly torn down when the service is destroyed.
@@ -100,8 +100,7 @@ constructor(
                                                 sourceName,
                                                 roots.map {
                                                     // TODO: avoid cast?
-                                                    pagedQueryManager.hydrateItem(it, source)
-                                                        as Root
+                                                    source.hydrate(it) as Root
                                                 },
                                             )
                                         )
@@ -188,7 +187,7 @@ constructor(
                     val dataSourceName = target.itemId.source
                     dataSources[dataSourceName]?.let { dataSource ->
                         dataSource.resolveItem(target.itemId).map { response ->
-                            response.map { pagedQueryManager.hydrateItem(it, dataSource) }
+                            response.map { dataSource.hydrate(it) }
                         }
                     }
                         ?: flowOf(

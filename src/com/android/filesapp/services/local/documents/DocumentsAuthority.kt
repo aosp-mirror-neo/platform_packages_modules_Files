@@ -20,12 +20,16 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.UserHandle
 import android.provider.DocumentsContract
+import android.util.Log
 import androidx.core.net.toUri
+import com.android.filesapp.services.local.ChildrenQueryable
 import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
+import com.android.filesapp.services.local.PagedQueryManager
 import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.services.local.capabilityBitField
+import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.ExifData
@@ -39,6 +43,7 @@ import com.android.filesapp.shared.capability.ChildCreatable
 import com.android.filesapp.shared.capability.ExifMetadataRetrievable
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Openable
+import com.android.filesapp.shared.capability.ParentQueryable
 import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.shared.localservice.FlowResult
@@ -83,6 +88,7 @@ class DocumentsAuthority(
     private val authority: AuthorityId,
     private val serviceScope: CoroutineScope,
     private val backgroundDispatcher: CoroutineDispatcher,
+    private val pagedQueryManager: PagedQueryManager,
 ) : DataSource {
     companion object {
         const val TAG = "DocumentsAuthority"
@@ -219,12 +225,12 @@ class DocumentsAuthority(
         return flowOf(LoadingResponse.Success(emptyList()))
     }
 
-    override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
+    override fun hydrate(item: PackedItem): Item {
         val id = item.itemId.toInternalId().getOrThrow()
         val resolvable = UriResolvable { id.toUri() }
         val childCreatable =
             if ((item.itemCapabilities and Capability.CHILD_CREATABLE.mask) != 0L) {
-                DocumentsChildCreatable(id.toUri(), overridden)
+                DocumentsChildCreatable(id.toUri())
             } else {
                 null
             }
@@ -242,29 +248,32 @@ class DocumentsAuthority(
                     lastModifiedMs = null,
                     capabilities =
                         ItemCapabilities.with(
-                                sourceAttributable = sourceIconHandler,
-                                childCreatable = childCreatable,
-                            )
-                            .overrideWith(overridden),
+                            sourceAttributable = sourceIconHandler,
+                            childCreatable = childCreatable,
+                            queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                        ),
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
                 )
             }
             is PackedItemType.Directory -> {
+                val dirId = id as EntryId.Document
                 Directory(
                     id = id.toItemId(),
                     displayName = item.displayName,
                     lastModifiedMs = item.lastModifiedMs,
                     capabilities =
                         ItemCapabilities.with(
-                                sourceAttributable = sourceIconHandler,
-                                uriResolvable = resolvable,
-                                childCreatable = childCreatable,
-                            )
-                            .overrideWith(overridden),
+                            parentQueryable = DocumentsParentQueryable(dirId),
+                            sourceAttributable = sourceIconHandler,
+                            uriResolvable = resolvable,
+                            childCreatable = childCreatable,
+                            queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                        ),
                 )
             }
             is PackedItemType.File -> {
+                val fileId = id as EntryId.Document
                 val openable = Openable {
                     withContext(backgroundDispatcher) {
                         runCatching {
@@ -282,12 +291,12 @@ class DocumentsAuthority(
                     lastModifiedMs = item.lastModifiedMs,
                     capabilities =
                         ItemCapabilities.with(
-                                openable = openable,
-                                sourceAttributable = sourceIconHandler,
-                                uriResolvable = resolvable,
-                                exifMetadataRetrievable = exifRetrievable,
-                            )
-                            .overrideWith(overridden),
+                            parentQueryable = DocumentsParentQueryable(fileId),
+                            openable = openable,
+                            sourceAttributable = sourceIconHandler,
+                            uriResolvable = resolvable,
+                            exifMetadataRetrievable = exifRetrievable,
+                        ),
                     mimeType = MimeType.File(item.mimeType),
                     // TODO(b/505174337): File.size should be nullable.
                     size = item.size ?: 0,
@@ -328,15 +337,49 @@ class DocumentsAuthority(
         }
     }
 
+    private inner class DocumentsParentQueryable(private val documentId: EntryId.Document) :
+        ParentQueryable {
+        override suspend fun parent(): Container? {
+            val path =
+                try {
+                    withContext(backgroundDispatcher) {
+                        DocumentsContract.findDocumentPath(
+                            userContext.contentResolver,
+                            // Tree URI can be of two forms:
+                            // 1) /tree/[parent doc ID]
+                            // 2) /tree/[parent doc ID]/document/[child doc ID]
+                            // findDocumentPath expects format (2) from regular apps. An app holding
+                            // MANAGE_DOCUMENTS permission is allowed to pass a plain document URI
+                            // (/document/[doc ID]) and find the path from the root.
+                            documentId.toUri(),
+                        )
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "findDocumentPath failed", e)
+                    return null
+                }
+            if (path == null || path.path.size < 2) {
+                return null
+            }
+            val parentDocumentId = EntryId.Document(path.path.dropLast(1).last())
+            // Check against the first non-empty set of roots to see if we reached a root document.
+            val documentRoots =
+                observeRootsInternal().asResultFlow().first().getOrNull() ?: return null
+            val root =
+                documentRoots
+                    .firstOrNull { it.documentId == parentDocumentId }
+                    ?.let { hydrate(it.toPackedItem()) }
+            val item: Item? = root ?: resolveAndHydrate(parentDocumentId.toItemId()).getOrNull()
+            return item as? Container
+        }
+    }
+
     /**
      * Helper method to construct a [ChildCreatable] capability for an item.
      *
      * @param parentUri The [Uri] of the parent item that supports creation.
      */
-    private inner class DocumentsChildCreatable(
-        private val parentUri: Uri,
-        private val overridden: ItemCapabilities,
-    ) : ChildCreatable {
+    private inner class DocumentsChildCreatable(private val parentUri: Uri) : ChildCreatable {
         override suspend fun create(displayName: String, mimeType: MimeType): Result<Item> {
             return runCatching {
                 val newUri =
@@ -356,7 +399,7 @@ class DocumentsAuthority(
                     }
 
                 val newItemId = ItemId(sourceName, newUri.toString(), userHandle.identifier)
-                resolveAndHydrate(newItemId, overridden).getOrThrow()
+                resolveAndHydrate(newItemId).getOrThrow()
             }
         }
     }
@@ -382,12 +425,12 @@ class DocumentsAuthority(
      *
      * @see [hydrate]
      */
-    suspend fun resolveAndHydrate(itemId: ItemId, overridden: ItemCapabilities): Result<Item> {
+    suspend fun resolveAndHydrate(itemId: ItemId): Result<Item> {
         // We use withTimeout to prevent hanging if the provider fails to resolve. If 5s
         // elapses without a terminal state, withTimeout throws a TimeoutCancellationException,
         // which runCatching translates into a Result.failure.
         return withTimeout(RESOLVE_ITEM_TIMEOUT) {
-            resolveItem(itemId).asResultFlow().first().map { hydrate(it, overridden) }
+            resolveItem(itemId).asResultFlow().first().map { hydrate(it) }
         }
     }
 

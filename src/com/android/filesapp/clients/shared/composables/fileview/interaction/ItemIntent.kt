@@ -39,4 +39,18 @@ sealed interface ItemIntent {
 
     /** Selects only this item, replacing any existing selection (e.g. mouse single-click). */
     data object SingleSelect : ItemIntent
+
+    /**
+     * Range selection from the anchor (the last item selected via a single or toggle selection) to
+     * this item (e.g. Ctrl+Shift+Click). Selects all items in the range without deselecting
+     * previously selected items outside the range.
+     */
+    data object RangeSelect : ItemIntent
+
+    /**
+     * Range selection from the anchor (the last item selected via a single or toggle selection) to
+     * this item (e.g. Shift+Click). Selects all items in the range, deselecting previously selected
+     * items outside the range.
+     */
+    data object ClearAndRangeSelect : ItemIntent
 }

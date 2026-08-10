@@ -22,6 +22,8 @@ import androidx.paging.testing.asPagingSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.LocalServiceForActiveUser
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
+import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -55,11 +57,14 @@ import org.mockito.kotlin.whenever
 class RecentsViewModelTest {
 
     private val mockConnector = mock<LocalServiceForActiveUserConnector>()
+    private val navigator = mock<Navigator>()
+    private val primaryRoute = MutableStateFlow<Route?>(Route.Recents)
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        whenever(navigator.primaryRoute).doReturn(primaryRoute)
     }
 
     @After
@@ -92,7 +97,7 @@ class RecentsViewModelTest {
         val serviceFlow = MutableStateFlow(mockService)
         doReturn(serviceFlow).whenever(mockConnector).service
 
-        val viewModel = RecentsViewModel(mockConnector)
+        val viewModel = RecentsViewModel(navigator, mockConnector)
 
         // TODO(b/466858418): Switch to asSnapshot when we have access to androidx.paging.testing
         // library.

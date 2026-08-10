@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.plugins.search
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
@@ -32,11 +33,13 @@ import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 class DesktopSearchBoxTest {
@@ -46,7 +49,9 @@ class DesktopSearchBoxTest {
     private fun withDesktopSearchBox(block: DesktopSearchBoxTestContext.() -> Unit) {
         val navigator = mock<Navigator>()
         val keyboardController = mock<SoftwareKeyboardController>()
+        val textFieldState = TextFieldState()
         val mockSearchViewModel = mock<SearchViewModel>()
+        whenever(mockSearchViewModel.textFieldState).thenReturn(textFieldState)
 
         composeTestRule.setContent {
             CompositionLocalProvider(
@@ -57,13 +62,20 @@ class DesktopSearchBoxTest {
             }
         }
 
-        DesktopSearchBoxTestContext(navigator, keyboardController, mockSearchViewModel).block()
+        DesktopSearchBoxTestContext(
+                navigator,
+                keyboardController,
+                mockSearchViewModel,
+                textFieldState,
+            )
+            .block()
     }
 
     inner class DesktopSearchBoxTestContext(
         val navigator: Navigator,
         val keyboardController: SoftwareKeyboardController,
         val searchViewModel: SearchViewModel,
+        val textFieldState: TextFieldState,
     )
 
     @Test
@@ -83,9 +95,10 @@ class DesktopSearchBoxTest {
         composeTestRule.onNodeWithText("movies").performImeAction()
         composeTestRule.waitForIdle()
 
-        // Should collapse keyboard and call onQueryTextChange
-        verify(searchViewModel).onQueryTextChange("movies")
+        // Should collapse keyboard and call parameterless onSearch()
+        verify(searchViewModel).onSearch()
         verify(keyboardController).hide()
+        assertEquals("movies", textFieldState.text.toString())
     }
 
     @Test

@@ -189,6 +189,75 @@ class PointerModifierTest {
         assertThat(doubleClickCount).isEqualTo(1)
     }
 
+    @Test
+    fun mouse_shiftClick_containsShiftModifier() {
+        var receivedModifiers: Set<KeyModifier>? = null
+        runGestures(
+            mouse =
+                MouseInputHandler(
+                    onSingleClick = { singleClick -> receivedModifiers = singleClick.keyModifiers }
+                )
+        ) {
+            performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+        }
+
+        assertThat(receivedModifiers).containsExactly(KeyModifier.SHIFT)
+    }
+
+    @Test
+    fun mouse_ctrlShiftClick_containsBothModifiers() {
+        var receivedModifiers: Set<KeyModifier>? = null
+        runGestures(
+            mouse =
+                MouseInputHandler(
+                    onSingleClick = { singleClick -> receivedModifiers = singleClick.keyModifiers }
+                )
+        ) {
+            performMultiModalInput {
+                key {
+                    keyDown(Key.CtrlLeft)
+                    keyDown(Key.ShiftLeft)
+                }
+                mouse { click() }
+            }
+        }
+
+        assertThat(receivedModifiers).containsExactly(KeyModifier.CTRL, KeyModifier.SHIFT)
+    }
+
+    @Test
+    fun mouse_twoShiftClicks_firesShiftClickAndDoubleClick() {
+        var shiftClickCount = 0
+        var doubleClickCount = 0
+        runGestures(
+            mouse =
+                MouseInputHandler(
+                    onSingleClick = { singleClick ->
+                        if (KeyModifier.SHIFT in singleClick.keyModifiers) {
+                            shiftClickCount++
+                        }
+                    },
+                    onDoubleClick = { doubleClickCount++ },
+                )
+        ) {
+            // The first click with Shift pressed dispatches SingleClick with SHIFT modifier, and a
+            // second click arriving within the double tap timeout dispatches DoubleClick.
+            performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse {
+                    click()
+                    click()
+                }
+            }
+        }
+
+        assertThat(shiftClickCount).isEqualTo(1)
+        assertThat(doubleClickCount).isEqualTo(1)
+    }
+
     private fun runGestures(
         touch: TouchInputHandler = TouchInputHandler {},
         mouse: MouseInputHandler = MouseInputHandler {},

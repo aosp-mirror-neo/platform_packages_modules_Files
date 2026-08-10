@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.core.shell
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.SessionType
 import com.android.filesapp.clients.shared.theme.radii
+import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import kotlinx.coroutines.launch
 
@@ -70,7 +72,17 @@ fun DesktopSkeleton(
                             modifier = Modifier.width(256.dp),
                             drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
-                            rootsList { scope.launch { drawerState.close() } }
+                            Box(
+                                modifier =
+                                    Modifier.padding(
+                                        start = MaterialTheme.spacing.extraSmall6,
+                                        end = MaterialTheme.spacing.extraSmall6,
+                                        top = MaterialTheme.spacing.small3,
+                                        bottom = MaterialTheme.spacing.small1,
+                                    )
+                            ) {
+                                rootsList { scope.launch { drawerState.close() } }
+                            }
                         }
                     },
                 ) {
@@ -90,7 +102,15 @@ fun DesktopSkeleton(
                             modifier = Modifier.width(256.dp),
                             drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
-                            rootsList {}
+                            Box(
+                                modifier =
+                                    Modifier.padding(
+                                        horizontal = MaterialTheme.spacing.extraSmall6,
+                                        vertical = MaterialTheme.spacing.small1,
+                                    )
+                            ) {
+                                rootsList {}
+                            }
                         }
                     }
                 ) {

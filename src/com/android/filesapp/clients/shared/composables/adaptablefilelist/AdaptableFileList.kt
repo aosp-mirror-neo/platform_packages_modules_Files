@@ -36,6 +36,7 @@ import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
 import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
+import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemSelectionState
@@ -58,7 +59,14 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
     val pagingItems = state.items.collectAsLazyPagingItems()
 
-    val handleIntent = rememberItemIntentHandler(selection, layout.onActivate)
+    val handleIntent =
+        rememberItemIntentHandler(
+            selection = selection,
+            onActivate = layout.onActivate,
+            getItemsInRange = { start, end ->
+                getLinearRange(pagingItems.itemSnapshotList.items, start, end)
+            },
+        )
 
     Column(modifier = modifier.fillMaxSize()) {
         when {

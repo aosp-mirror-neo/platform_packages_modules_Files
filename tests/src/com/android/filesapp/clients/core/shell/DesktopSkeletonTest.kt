@@ -33,14 +33,13 @@ import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.configuration.SessionType
 import com.android.filesapp.clients.shared.plugin.LocalSlotRenderer
-import com.android.filesapp.clients.shared.plugin.Order
 import com.android.filesapp.clients.shared.plugin.Plugin
-import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.PluginSpec
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
 import com.android.filesapp.clients.shared.ui.AdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
+import com.android.filesapp.tests.helpers.createSingleSlotRegistration
 import dagger.Lazy
 import org.junit.Rule
 import org.junit.Test
@@ -58,8 +57,14 @@ class DesktopSkeletonTest {
             sessionType = SessionType.OpenDocument,
             slotRegistrations =
                 listOf(
-                    createSlotRegistration(SingleSlot.PickerFooterPrimaryAction, "open_action"),
-                    createSlotRegistration(SingleSlot.PickerFooterSecondaryAction, "cancel_action"),
+                    createSingleSlotRegistration(
+                        SingleSlot.PickerFooterPrimaryAction,
+                        "open_action",
+                    ),
+                    createSingleSlotRegistration(
+                        SingleSlot.PickerFooterSecondaryAction,
+                        "cancel_action",
+                    ),
                 ),
         )
 
@@ -74,7 +79,12 @@ class DesktopSkeletonTest {
             sessionType = SessionType.OpenDocument,
             windowSize = DpSize(400.dp, 800.dp),
             slotRegistrations =
-                listOf(createSlotRegistration(SingleSlot.PickerFooterPrimaryAction, "open_action")),
+                listOf(
+                    createSingleSlotRegistration(
+                        SingleSlot.PickerFooterPrimaryAction,
+                        "open_action",
+                    )
+                ),
             bottomBar = { Text("Breadcrumbs") },
         )
 
@@ -87,7 +97,12 @@ class DesktopSkeletonTest {
         setupDesktopSkeleton(
             sessionType = SessionType.Manager,
             slotRegistrations =
-                listOf(createSlotRegistration(SingleSlot.PickerFooterPrimaryAction, "open_action")),
+                listOf(
+                    createSingleSlotRegistration(
+                        SingleSlot.PickerFooterPrimaryAction,
+                        "open_action",
+                    )
+                ),
         )
 
         composeTestRule.onNodeWithText("Bottom Bar").assertExists()
@@ -141,18 +156,5 @@ class DesktopSkeletonTest {
                 )
             }
         }
-    }
-
-    private fun createSlotRegistration(type: SingleSlot, slotName: String): SlotRegistration {
-        return SlotRegistration(
-            type = type,
-            content = {
-                PluginContent(
-                    id = "test_$slotName",
-                    priority = Order.FIRST,
-                    content = { Text(slotName) },
-                )
-            },
-        )
     }
 }

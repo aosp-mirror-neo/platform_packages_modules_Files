@@ -43,9 +43,7 @@ class SelectionImpl<T : Item> @Inject constructor() : Selection<T> {
         _state.update { current ->
             if (mode == SelectionMode.Single) {
                 val nextCounts = mutableMapOf<Capability<*>, Int>()
-                for (capability in item.capabilities.all) {
-                    nextCounts[capability] = 1
-                }
+                updateCapabilities(nextCounts, toAdd = listOf(item))
                 return@update SelectionState(setOf(item), nextCounts, mode)
             }
 
@@ -58,21 +56,73 @@ class SelectionImpl<T : Item> @Inject constructor() : Selection<T> {
                     current.items + item
                 }
 
-            val nextCounts =
-                current.capabilityCounts.toMutableMap().apply {
-                    for (capability in item.capabilities.all) {
-                        val currentCount = get(capability) ?: 0
-                        val nextCount = if (isRemoving) currentCount - 1 else currentCount + 1
-
-                        if (nextCount > 0) {
-                            put(capability, nextCount)
-                        } else {
-                            remove(capability)
-                        }
-                    }
-                }
+            val nextCounts = current.capabilityCounts.toMutableMap()
+            if (isRemoving) {
+                updateCapabilities(nextCounts, toRemove = listOf(item))
+            } else {
+                updateCapabilities(nextCounts, toAdd = listOf(item))
+            }
 
             SelectionState(nextItems, nextCounts, mode)
+        }
+    }
+
+    override fun update(toAdd: Set<T>, toRemove: Set<T>, mode: SelectionMode) {
+        _state.update { current ->
+            // Filter out items already selected from toAdd and items not selected from toRemove.
+            val actualAdd = toAdd - current.items
+            val actualRemove = toRemove intersect current.items
+
+            // Compute the new set of selected items.
+            val nextItems = current.items + actualAdd - actualRemove
+
+            val nextMode =
+                if (mode == SelectionMode.Single && nextItems.size > 1) {
+                    SelectionMode.Multi
+                } else {
+                    mode
+                }
+
+            // Short-circuit if no items change and the selection mode is unchanged.
+            if (
+                actualAdd.isEmpty() && actualRemove.isEmpty() && current.selectionMode == nextMode
+            ) {
+                return@update current
+            }
+
+            // Update capability counts for added and removed items.
+            val nextCounts = current.capabilityCounts.toMutableMap()
+            updateCapabilities(nextCounts, toAdd = actualAdd, toRemove = actualRemove)
+
+            SelectionState(nextItems, nextCounts, nextMode)
+        }
+    }
+
+    /**
+     * Updates [capabilityCounts] by decrementing counts for [toRemove] and incrementing counts for
+     * [toAdd], removing entries when their count reaches zero.
+     */
+    private fun updateCapabilities(
+        capabilityCounts: MutableMap<Capability<*>, Int>,
+        toAdd: Iterable<T> = emptyList(),
+        toRemove: Iterable<T> = emptyList(),
+    ) {
+        for (item in toRemove) {
+            for (capability in item.capabilities.all) {
+                val currentCount = capabilityCounts[capability] ?: 0
+                val nextCount = currentCount - 1
+                if (nextCount > 0) {
+                    capabilityCounts[capability] = nextCount
+                } else {
+                    capabilityCounts.remove(capability)
+                }
+            }
+        }
+        for (item in toAdd) {
+            for (capability in item.capabilities.all) {
+                val currentCount = capabilityCounts[capability] ?: 0
+                capabilityCounts[capability] = currentCount + 1
+            }
         }
     }
 

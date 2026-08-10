@@ -33,12 +33,21 @@ import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -184,14 +193,13 @@ class Navigator @Inject constructor(@param:ActivityMain private val scope: Corou
         routes.forEach { routeToNavController[it] = navController }
 
         syncJobs[navController]?.cancel()
-        syncJobs[navController] =
-            coroutineScope.launch {
-                navController.currentBackStackEntryFlow.collect {
-                    // Ignore the emitted entry. Always evaluate strictly top-down to prevent
-                    // flow collection race conditions.
-                    resolveActiveRouteTopDown()
-                }
+        syncJobs[navController] = coroutineScope.launch {
+            navController.currentBackStackEntryFlow.collect {
+                // Ignore the emitted entry. Always evaluate strictly top-down to prevent
+                // flow collection race conditions.
+                resolveActiveRouteTopDown()
             }
+        }
     }
 
     internal fun unbind(navController: NavController) {
@@ -375,4 +383,71 @@ class Navigator @Inject constructor(@param:ActivityMain private val scope: Corou
         }
         return null
     }
+}
+
+private data class RouteTransition(val wasActive: Boolean, val isActive: Boolean)
+
+/**
+ * Execute the given [action] when leaving any of the specified primary [routeClasses].
+ *
+ * Observe [Navigator.primaryRoute]; does not trigger for temporary dialogs or overlays.
+ */
+fun Navigator.onLeavePrimaryRoute(
+    vararg routeClasses: KClass<out Route>,
+    scope: CoroutineScope,
+    action: suspend () -> Unit,
+): Job {
+    return primaryRoute
+        .map { route -> route != null && routeClasses.any { it.isInstance(route) } }
+        .distinctUntilChanged()
+        .scan(RouteTransition(wasActive = false, isActive = false)) { prev, current ->
+            RouteTransition(wasActive = prev.isActive, isActive = current)
+        }
+        .filter { it.wasActive && !it.isActive }
+        .onEach { action() }
+        .launchIn(scope)
+}
+
+/**
+ * Scope the [flowProvider] to be active only when [primaryRoute] matches any [routesToRunOn]
+ * (hierarchically). Emit [inactiveFlow] (default [emptyFlow]) when inactive.
+ *
+ * Use this variant for static/singleton routes where the flow does not depend on route-specific
+ * parameters. Supports nested child routes (e.g., active on `Route.Home` remains active on
+ * `Route.Suggested`).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun <T> Navigator.flowWhileOnRoute(
+    vararg routesToRunOn: Route,
+    inactiveFlow: Flow<T> = emptyFlow(),
+    flowProvider: () -> Flow<T>,
+): Flow<T> =
+    primaryRoute
+        .map { route ->
+            route != null &&
+                routesToRunOn.any { expected -> isRouteActive(parentResolver, expected, route) }
+        }
+        .distinctUntilChanged()
+        .flatMapLatest { isActive -> if (isActive) flowProvider() else inactiveFlow }
+
+/**
+ * Helper to check if [expected] route is active, either directly or as a parent of [current] route.
+ */
+private fun isRouteActive(
+    parentResolver: ((KClass<out Route>) -> KClass<out Route>?)?,
+    expected: Route,
+    current: Route,
+): Boolean {
+    if (expected.matchesSelectedRoute(current)) return true
+
+    var parentClass = parentResolver?.invoke(current::class)
+    while (parentClass != null) {
+        if (parentClass == expected::class) {
+            return true
+        }
+        val nextParent = parentResolver?.invoke(parentClass)
+        if (nextParent == parentClass) break // avoid infinite loop
+        parentClass = nextParent
+    }
+    return false
 }

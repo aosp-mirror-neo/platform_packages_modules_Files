@@ -26,6 +26,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -56,29 +57,39 @@ class FileGridTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
-    private val testFile =
-        createTestFile(
-            id = "1",
-            displayName = "test_file.txt",
-            mimeType = MimeType.File.Type("text", "plain"),
-            size = 1024L,
-            lastModifiedMs = 123456789L,
-        )
-
-    private val testFile2 =
-        createTestFile(
-            id = "2",
-            displayName = "test_file_2.txt",
-            mimeType = MimeType.File.Type("text", "plain"),
-            size = 2048L,
-            lastModifiedMs = 987654321L,
-        )
+    private fun createTestFiles(count: Int): List<Item> =
+        (0 until count).map {
+            createTestFile(
+                id = "$it",
+                displayName = "test_file_$it.txt",
+                mimeType = MimeType.File.Type("text", "plain"),
+                size = 1024L * (1L shl it),
+                lastModifiedMs = 100000000L * (it + 1),
+            )
+        }
 
     private val systemClock = Clock.systemDefaultZone()
 
+    private fun performClick(fileName: String, key: Key) {
+        performClick(fileName, listOf(key))
+    }
+
+    private fun performClick(fileName: String, keyModifiers: List<Key> = emptyList()) {
+        val matcher = isFocusable().and(hasAnyDescendant(hasText(fileName)))
+        composeTestRule.onNode(matcher).performMultiModalInput {
+            for (key in keyModifiers) {
+                key { keyDown(key) }
+            }
+            mouse { click() }
+            for (key in keyModifiers.asReversed()) {
+                key { keyUp(key) }
+            }
+        }
+    }
+
     private fun withFileGrid(
-        onActivate: (Item) -> Unit,
-        items: List<Item> = listOf(testFile, testFile2),
+        onActivate: (Item) -> Unit = {},
+        items: List<Item> = createTestFiles(2),
         selection: SelectionImpl<Item> = SelectionImpl(),
         block: (SelectionImpl<Item>) -> Unit,
     ) {
@@ -98,126 +109,460 @@ class FileGridTest {
 
     @Test
     fun gridItemTap_triggersOnActivate_whenNoSelection() {
+        val testFiles = createTestFiles(2)
         val onActivate: (Item) -> Unit = mock()
 
-        withFileGrid(onActivate) { selection ->
-            composeTestRule.onNodeWithText(testFile.displayName).performTouchInput { click() }
+        withFileGrid(onActivate, items = testFiles) { selection ->
+            composeTestRule.onNodeWithText("test_file_0.txt").performTouchInput { click() }
 
-            verify(onActivate).invoke(testFile)
+            verify(onActivate).invoke(testFiles[0])
             assertThat(selection.selectedItems).isEmpty()
         }
     }
 
     @Test
     fun gridItemTap_togglesSelection_whenSingleSelectActive() {
+        val testFiles = createTestFiles(2)
         val onActivate: (Item) -> Unit = mock()
 
-        withFileGrid(onActivate) { selection ->
-            // Single select testFile when nothing is selected.
-            selection.toggle(testFile, mode = SelectionMode.Single)
-            assertThat(selection.selectedItems).containsExactly(testFile)
+        withFileGrid(onActivate, items = testFiles) { selection ->
+            // Single select test_file_0 when nothing is selected.
+            selection.toggle(testFiles[0], mode = SelectionMode.Single)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
 
-            composeTestRule.onNodeWithText(testFile2.displayName).performTouchInput { click() }
+            composeTestRule.onNodeWithText("test_file_1.txt").performTouchInput { click() }
 
             verifyNoInteractions(onActivate)
             // Single select is preserved.
-            assertThat(selection.selectedItems).containsExactly(testFile, testFile2)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
         }
     }
 
     @Test
     fun gridItemTap_togglesSelection_whenMultiSelectActive() {
+        val testFiles = createTestFiles(2)
         val onActivate: (Item) -> Unit = mock()
 
-        withFileGrid(onActivate) { selection ->
-            // Multi select testFile when nothing is selected.
-            selection.toggle(testFile, mode = SelectionMode.Multi)
-            assertThat(selection.selectedItems).containsExactly(testFile)
+        withFileGrid(onActivate, items = testFiles) { selection ->
+            // Multi select test_file_0 when nothing is selected.
+            selection.toggle(testFiles[0], mode = SelectionMode.Multi)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
 
-            // Tap testFile2 when multi-select is active (toggles selection on, preserving previous
+            // Tap test_file_1 when multi-select is active (toggles selection on, preserving
+            // previous
             // selection).
-            composeTestRule.onNodeWithText(testFile2.displayName).performTouchInput { click() }
-            assertThat(selection.selectedItems).containsExactly(testFile, testFile2)
+            composeTestRule.onNodeWithText("test_file_1.txt").performTouchInput { click() }
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
 
-            // Tap testFile when multi-select is active (toggles selection off).
-            composeTestRule.onNodeWithText(testFile.displayName).performTouchInput { click() }
+            // Tap test_file_0 when multi-select is active (toggles selection off).
+            composeTestRule.onNodeWithText("test_file_0.txt").performTouchInput { click() }
 
             verifyNoInteractions(onActivate)
-            assertThat(selection.selectedItems).containsExactly(testFile2)
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
         }
     }
 
     @Test
     fun gridItemLongPress_togglesSelection_preservesPreviousSelectionOnTransitions() {
+        val testFiles = createTestFiles(2)
         val onActivate: (Item) -> Unit = mock()
 
-        withFileGrid(onActivate) { selection ->
-            // Long press testFile when nothing is selected (starts multi-select mode).
-            composeTestRule.onNodeWithText(testFile.displayName).performTouchInput { longClick() }
+        withFileGrid(onActivate, items = testFiles) { selection ->
+            // Long press test_file_0 when nothing is selected (starts multi-select mode).
+            composeTestRule.onNodeWithText("test_file_0.txt").performTouchInput { longClick() }
 
             verifyNoInteractions(onActivate)
-            assertThat(selection.selectedItems).containsExactly(testFile)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
 
             // Reset to Single select active to set up transition scenario.
-            selection.toggle(testFile, mode = SelectionMode.Single)
-            assertThat(selection.selectedItems).containsExactly(testFile)
+            selection.toggle(testFiles[0], mode = SelectionMode.Single)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
 
-            // Long press testFile when single-select is active on same item (toggles selection off
+            // Long press test_file_0 when single-select is active on same item (toggles selection
+            // off
             // and transitions to multi-select mode).
-            composeTestRule.onNodeWithText(testFile.displayName).performTouchInput { longClick() }
+            composeTestRule.onNodeWithText("test_file_0.txt").performTouchInput { longClick() }
 
             assertThat(selection.selectedItems).isEmpty()
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
 
             // Reset to Single select active to set up transition scenario for different item.
-            selection.toggle(testFile, mode = SelectionMode.Single)
-            assertThat(selection.selectedItems).containsExactly(testFile)
+            selection.toggle(testFiles[0], mode = SelectionMode.Single)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
 
-            // Long press testFile2 when single-select is active (preserves previous selection and
+            // Long press test_file_1 when single-select is active (preserves previous selection and
             // transitions to multi-select mode).
-            composeTestRule.onNodeWithText(testFile2.displayName).performTouchInput { longClick() }
+            composeTestRule.onNodeWithText("test_file_1.txt").performTouchInput { longClick() }
 
-            assertThat(selection.selectedItems).containsExactly(testFile, testFile2)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
 
-            // Long press testFile when multi-select is active (toggles selection off).
-            composeTestRule.onNodeWithText(testFile.displayName).performTouchInput { longClick() }
-            assertThat(selection.selectedItems).containsExactly(testFile2)
+            // Long press test_file_0 when multi-select is active (toggles selection off).
+            composeTestRule.onNodeWithText("test_file_0.txt").performTouchInput { longClick() }
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
 
-            // Long press testFile2 when multi-select is active (toggles selection off).
-            composeTestRule.onNodeWithText(testFile2.displayName).performTouchInput { longClick() }
+            // Long press test_file_1 when multi-select is active (toggles selection off).
+            composeTestRule.onNodeWithText("test_file_1.txt").performTouchInput { longClick() }
             assertThat(selection.selectedItems).isEmpty()
         }
     }
 
     @Test
+    fun gridItemCtrlClick_togglesSelection_preservesPreviousSelectionOnTransitions() {
+        val testFiles = createTestFiles(2)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Ctrl+Click test_file_0 when nothing is selected (starts multi-select mode).
+            performClick("test_file_0.txt", Key.CtrlLeft)
+
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Select single item
+            selection.toggle(testFiles[0], mode = SelectionMode.Single)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
+
+            // Ctrl+Click test_file_1 (preserves previous selection and transitions to multi-select
+            // mode).
+            performClick("test_file_1.txt", Key.CtrlLeft)
+
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Ctrl+Click test_file_0 after a delay to ensure double click not activated (toggles
+            // selection off).
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_0.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
+
+            // Ctrl+Click test_file_1 after a delay to ensure double click not activated (toggles
+            // selection off).
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_1.txt", Key.CtrlLeft)
+
+            assertThat(selection.selectedItems).isEmpty()
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun gridItemShiftClick_selectsRangeBetweenSingleSelectedItemAndTarget() {
+        val testFiles = createTestFiles(3)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Single select test_file_0
+            performClick("test_file_0.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Shift+Click test_file_2
+            performClick("test_file_2.txt", Key.ShiftLeft)
+
+            // Range from test_file_0 to test_file_2 is selected in multi-select mode.
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[2])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun gridItemShiftClick_selectsRangeFromLastToggledOnItem() {
+        val testFiles = createTestFiles(4)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Ctrl+Click test_file_0 to toggle it on
+            performClick("test_file_0.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Ctrl+Click test_file_1 to toggle it on
+            performClick("test_file_1.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
+
+            // Ctrl+Click test_file_0 to toggle it off
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_0.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
+
+            // Shift+Click test_file_3. Should select range from 1 to 3
+            performClick("test_file_3.txt", Key.ShiftLeft)
+
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[1], testFiles[2], testFiles[3])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun gridItemShiftClick_adjustingRange_deselectsItemsOutsideNewRange() {
+        val testFiles = createTestFiles(5)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Single select test_file_0
+            performClick("test_file_0.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Shift+Click test_file_4 -> selects 0..4
+            performClick("test_file_4.txt", Key.ShiftLeft)
+            assertThat(selection.selectedItems)
+                .containsExactly(
+                    testFiles[0],
+                    testFiles[1],
+                    testFiles[2],
+                    testFiles[3],
+                    testFiles[4],
+                )
+
+            // Shift+Click test_file_2 -> shortens range to 0..2 and deselects 3, 4
+            performClick("test_file_2.txt", Key.ShiftLeft)
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[2])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun gridItemShiftClick_switchingDirection_deselectsOldRangeAndSelectsNewRange() {
+        val testFiles = createTestFiles(5)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Single select test_file_2
+            performClick("test_file_2.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[2])
+
+            // Shift+Click test_file_0 (upwards) -> selects 0, 1, 2
+            performClick("test_file_0.txt", Key.ShiftLeft)
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[2])
+
+            // Shift+Click test_file_4 -> switches direction across anchor 2 to select 2, 3, 4 and
+            // deselect 0, 1
+            performClick("test_file_4.txt", Key.ShiftLeft)
+
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[2], testFiles[3], testFiles[4])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun gridItemShiftClick_withMultipleSelectedItems_replacesSelectionWithRange() {
+        val testFiles = createTestFiles(4)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Ctrl+Click test_file_0 to toggle it on
+            performClick("test_file_0.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Ctrl+Click test_file_1 to toggle it on (1 becomes anchor)
+            performClick("test_file_1.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
+
+            // Shift+Click test_file_3. Should select 1..3 and deselect 0
+            performClick("test_file_3.txt", Key.ShiftLeft)
+
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[1], testFiles[2], testFiles[3])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun gridItemShiftClick_withoutAnchor_selectsRangeFromTopToClickedItemAndSetsAnchor() {
+        val testFiles = createTestFiles(4)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Shift+Click test_file_1 with no prior anchor -> selects from top (0..1) and sets
+            // anchor
+            // to 1.
+            performClick("test_file_1.txt", Key.ShiftLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Subsequent Shift+Click on test_file_3 ranges from anchor 1 to 3.
+            performClick("test_file_3.txt", Key.ShiftLeft)
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[1], testFiles[2], testFiles[3])
+        }
+    }
+
+    @Test
+    fun gridItemCtrlClickTwice_setsDeselectedAnchor() {
+        val testFiles = createTestFiles(5)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Ctrl+Click test_file_2 to toggle it on and off (anchor becomes 2, but 2 is
+            // deselected)
+            performClick("test_file_2.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[2])
+
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_2.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems).isEmpty()
+
+            // Shift+Click test_file_4 downwards -> only 3, 4 are selected as the deselection on 2
+            // is
+            // preserved
+            performClick("test_file_4.txt", Key.ShiftLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[3], testFiles[4])
+
+            // Shift+Click test_file_0 upwards -> only 0, 1 are selected as the deselection on 2 is
+            // preserved
+            performClick("test_file_0.txt", Key.ShiftLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun gridItemCtrlClick_withinRange_setsDeselectedAnchor_whichResetsOnNextCtrlClick() {
+        val testFiles = createTestFiles(5)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Single select test_file_0
+            performClick("test_file_0.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Shift+Click test_file_3 -> selects 0..3
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_3.txt", Key.ShiftLeft)
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[2], testFiles[3])
+
+            // Ctrl+Click test_file_2 to deselect it -> anchor becomes 2, 2 is deselected
+            performClick("test_file_2.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[3])
+
+            // Shift+Click test_file_0 -> range from anchor 2 to 0 is 0..2, but 2 was deselected, so
+            // only 0 and 1 are selected
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_0.txt", Key.ShiftLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
+
+            // Ctrl+Click test_file_4 to toggle it on -> anchor changes to 4
+            performClick("test_file_4.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[4])
+
+            // Shift+Click test_file_0 -> range from new anchor 4 to 0 is 0..4. Because anchor
+            // changed, test_file_2 is no longer excluded and gets selected
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_0.txt", Key.ShiftLeft)
+            assertThat(selection.selectedItems)
+                .containsExactly(
+                    testFiles[0],
+                    testFiles[1],
+                    testFiles[2],
+                    testFiles[3],
+                    testFiles[4],
+                )
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun gridItemShiftClick_withAnchorNotInList_selectsRangeFromTopToClickedItemAndSetsAnchor() {
+        val testFiles = createTestFiles(4)
+        val testFileOutside =
+            createTestFile(
+                id = "999",
+                displayName = "outside.txt",
+                mimeType = MimeType.File.Type("text", "plain"),
+                size = 100L,
+                lastModifiedMs = 100L,
+            )
+
+        withFileGrid(items = testFiles) { selection ->
+            // Simulate an item from a different folder/list being selected
+            selection.toggle(testFileOutside, mode = SelectionMode.Single)
+            assertThat(selection.selectedItems).containsExactly(testFileOutside)
+
+            // Shift+Click test_file_1 in current list -> selects from top (0..1) and sets anchor
+            performClick("test_file_1.txt", Key.ShiftLeft)
+
+            // Range from test_file_0 to test_file_1 is selected in multi-select mode.
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Shift+Click test_file_3 -> selects 1..3 (since 1 became the anchor)
+            performClick("test_file_3.txt", Key.ShiftLeft)
+
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[1], testFiles[2], testFiles[3])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun gridItemCtrlShiftClick_addsRangeToSelectionWithoutDeselecting() {
+        val testFiles = createTestFiles(7)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Select test_file_0
+            performClick("test_file_0.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Ctrl+Click test_file_3
+            performClick("test_file_3.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[3])
+
+            // Ctrl+Shift+Click test_file_5 selects range 3, 4, 5 and preserves 0
+            performClick("test_file_5.txt", listOf(Key.CtrlLeft, Key.ShiftLeft))
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[3], testFiles[4], testFiles[5])
+
+            // Ctrl+Shift+Click test_file_4 does not shorten the range to 4, 5
+            performClick("test_file_4.txt", listOf(Key.CtrlLeft, Key.ShiftLeft))
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[3], testFiles[4], testFiles[5])
+
+            // Ctrl+Shift+Click test_file_1 selects range 1..3 in reverse direction, preserving
+            // selection
+            performClick("test_file_1.txt", listOf(Key.CtrlLeft, Key.ShiftLeft))
+
+            assertThat(selection.selectedItems)
+                .containsExactly(
+                    testFiles[0],
+                    testFiles[1],
+                    testFiles[2],
+                    testFiles[3],
+                    testFiles[4],
+                    testFiles[5],
+                )
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
     fun gridItem_isFocusable() {
+        val testFiles = createTestFiles(1)
         val onActivate: (Item) -> Unit = mock()
 
-        withFileGrid(onActivate) {
+        withFileGrid(onActivate, items = testFiles) {
             // Find the focusable row that contains the test file name.
             composeTestRule
-                .onNode(isFocusable().and(hasAnyDescendant(hasText(testFile.displayName))))
+                .onNode(isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt"))))
                 .assertExists()
         }
     }
 
     @Test
     fun gridItemEnterKey_triggersOnActivate() {
+        val testFiles = createTestFiles(1)
         val onActivate: (Item) -> Unit = mock()
 
-        withFileGrid(onActivate) {
+        withFileGrid(onActivate, items = testFiles) {
             val node =
                 composeTestRule.onNode(
-                    isFocusable().and(hasAnyDescendant(hasText(testFile.displayName)))
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt")))
                 )
             node.requestFocus()
             node.performKeyInput { pressKey(Key.Enter) }
 
-            verify(onActivate).invoke(testFile)
+            verify(onActivate).invoke(testFiles[0])
         }
     }
 }

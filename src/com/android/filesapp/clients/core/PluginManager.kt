@@ -39,8 +39,6 @@ import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
 import kotlin.reflect.KClass
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 
 /**
  * The [PluginManager] is responsible for collating all the plugins registered in the system and is
@@ -137,8 +135,9 @@ constructor(
 
         val activeRoutes = directlySupported.filterTo(mutableSetOf()) { isRouteActive(it) }
 
-        val parentByChild =
-            parentByChildMap.filter { it.key in activeRoutes && it.value in activeRoutes }
+        val parentByChild = parentByChildMap.filter {
+            it.key in activeRoutes && it.value in activeRoutes
+        }
 
         // Construct the routing graph structures in a single pass over active routes.
         val childrenByGraph = mutableMapOf<KClass<out Route>, MutableList<KClass<out Route>>>()
@@ -169,12 +168,11 @@ constructor(
         }
 
         // Finalize the navigation graphs and categorize routes with children as NavGraphs.
-        val finalizedChildrenByGraph =
-            childrenByGraph.mapValues { (_, children) ->
-                // Sort children to ensure the start destination comes first
-                val sortedChildren = children.sortedByDescending { startDestinations.contains(it) }
-                ChildrenRoutes(startDestination = sortedChildren.first(), all = sortedChildren)
-            }
+        val finalizedChildrenByGraph = childrenByGraph.mapValues { (_, children) ->
+            // Sort children to ensure the start destination comes first
+            val sortedChildren = children.sortedByDescending { startDestinations.contains(it) }
+            ChildrenRoutes(startDestination = sortedChildren.first(), all = sortedChildren)
+        }
 
         // If it acts as a parent, it is a NavGraph, so remove from standalone.
         // Mutate the set outside the functional transformation to follow idiomatic principles.
@@ -237,33 +235,34 @@ constructor(
     ): List<PluginContent> {
         val adaptiveProperties = LocalAdaptiveProperties.current
         val registrations =
-            multiSlotRegistry[slot]?.filter {
-                isRouteSupported(it.supportedRoutes, primaryRoute) &&
-                    isVisibilityMet(
-                        it.visibility,
-                        adaptiveProperties.isDesktop,
-                        adaptiveProperties.windowSizeClass.widthSizeClass,
-                    )
-            } ?: return emptyList()
-
-        val combinedFlow =
-            remember(slot, registrations) {
-                if (registrations.isEmpty()) {
-                    flowOf(emptyList())
-                } else {
-                    combine(registrations.map { it.produceContent() }) { arrays ->
-                        arrays.flatMap { it }
-                    }
-                }
+            remember(slot, primaryRoute, adaptiveProperties) {
+                multiSlotRegistry[slot]?.filter {
+                    isRouteSupported(it.supportedRoutes, primaryRoute) &&
+                        isVisibilityMet(
+                            it.visibility,
+                            adaptiveProperties.isDesktop,
+                            adaptiveProperties.windowSizeClass.widthSizeClass,
+                        )
+                } ?: emptyList()
             }
 
-        val allItems by combinedFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+        if (registrations.isEmpty()) {
+            return emptyList()
+        }
 
-        // Apply derivedStateOf here so that callers of this function don't recompose unless the
-        // resulting list is different.
-        return remember(allItems, maxItems) {
+        // Key on individual registrations to preserve state for remaining plugins
+        // while synchronously discarding removed plugins.
+        val states = registrations.map { registration ->
+            key(registration) {
+                val flow = remember(slot, registration) { registration.produceContent() }
+                flow.collectAsStateWithLifecycle(initialValue = emptyList())
+            }
+        }
+
+        return remember(registrations, maxItems) {
                 derivedStateOf {
-                    allItems
+                    states
+                        .flatMap { it.value }
                         .sortedWith(compareBy<PluginContent> { it.priority }.thenBy { it.id })
                         .take(maxItems)
                 }

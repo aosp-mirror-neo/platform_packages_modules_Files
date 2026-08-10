@@ -23,6 +23,7 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -30,7 +31,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.navigation.Route.RouteCycleA
@@ -41,7 +41,6 @@ import com.android.filesapp.clients.shared.plugin.MultiSlotRegistration
 import com.android.filesapp.clients.shared.plugin.Order
 import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
-import com.android.filesapp.clients.shared.plugin.PluginSpec
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.plugin.SlotRegistration
 import com.android.filesapp.clients.shared.ui.AdaptiveProperties
@@ -50,8 +49,8 @@ import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.tests.FilesAppTestModule
 import com.android.filesapp.tests.HiltTestActivity
+import com.android.filesapp.tests.helpers.toSpec
 import com.google.common.truth.Truth.assertThat
-import dagger.Lazy
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -75,9 +74,6 @@ class PluginManagerTest {
     val composeTestRule = createAndroidComposeRule(activityClass = HiltTestActivity::class.java)
 
     private val testSession = Session()
-
-    private fun Plugin.toSpec(isEnabled: (RuntimeConfiguration) -> Boolean = { true }): PluginSpec =
-        PluginSpec(id = this.id, isEnabled = isEnabled, lazyPlugin = Lazy { this })
 
     @Before
     fun setup() {
@@ -909,5 +905,88 @@ class PluginManagerTest {
             expectedContent = setOf("Mobile Only", "Compact Only"),
             possibleContent = setOf("Desktop Only", "Mobile Only", "Compact Only"),
         )
+    }
+
+    @Test
+    fun generateContentForSlot_doesNotRecomposeRemainingContent() {
+        val pluginHomeOnly =
+            object : Plugin {
+                override val id = "home_only"
+                override val multiSlotRegistrations =
+                    listOf(
+                        MultiSlotRegistration(
+                            type = MultiSlot.SidebarItems,
+                            supportedRoutes = setOf(Route.Home::class),
+                            produceContent = {
+                                flowOf(
+                                    listOf(
+                                        PluginContent(
+                                            id = "home_item",
+                                            priority = Order.FIRST,
+                                            content = { Text("Home Item") },
+                                        )
+                                    )
+                                )
+                            },
+                        )
+                    )
+            }
+
+        var compositionCountUniversal = 0
+        val pluginUniversal =
+            object : Plugin {
+                override val id = "universal"
+                override val multiSlotRegistrations =
+                    listOf(
+                        MultiSlotRegistration(
+                            type = MultiSlot.SidebarItems,
+                            supportedRoutes = setOf(Route.Home::class, Route.Recents::class),
+                            produceContent = {
+                                flowOf(
+                                    listOf(
+                                        PluginContent(
+                                            id = "universal_item",
+                                            priority = Order.SECOND,
+                                            content = {
+                                                compositionCountUniversal++
+                                                Text("Universal Item")
+                                            },
+                                        )
+                                    )
+                                )
+                            },
+                        )
+                    )
+            }
+
+        val pluginManager =
+            PluginManager(setOf(pluginHomeOnly.toSpec(), pluginUniversal.toSpec()), testSession)
+        var primaryRoute: Route? by mutableStateOf(Route.Home)
+
+        setPluginContentOnDesktopScreen {
+            val items =
+                pluginManager.generateContentForSlot(
+                    MultiSlot.SidebarItems,
+                    maxItems = Int.MAX_VALUE,
+                    primaryRoute = primaryRoute,
+                )
+            items.forEach { item -> key(item.id) { item.content() } }
+        }
+
+        composeTestRule.waitForIdle()
+        // Universal Item should be composed once initially.
+        assertThat(compositionCountUniversal).isEqualTo(1)
+        composeTestRule.onNodeWithText("Home Item").assertExists()
+        composeTestRule.onNodeWithText("Universal Item").assertExists()
+
+        // Navigate to Recents (Home Item should be removed, Universal Item should remain).
+        composeTestRule.runOnIdle { primaryRoute = Route.Recents }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Home Item").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Universal Item").assertExists()
+
+        // Universal Item should not have recomposed, preserving its state.
+        assertThat(compositionCountUniversal).isEqualTo(1)
     }
 }

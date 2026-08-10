@@ -18,22 +18,18 @@ package com.android.filesapp.services.local
 import androidx.paging.InvalidatingPagingSourceFactory
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
+import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
-import androidx.paging.map
-import com.android.filesapp.shared.Item
-import com.android.filesapp.shared.SortState
-import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Queryable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
-import com.android.filesapp.shared.localservice.PagedQueryResult
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Common entry point for all [Queryable] handlers. */
@@ -49,64 +45,29 @@ constructor(@param:ServiceCoroutineScope private val serviceScope: CoroutineScop
         SharedFlowMap<String, LoadingResponse<List<PackedItem>>>(serviceScope, 5.seconds)
 
     /**
-     * A pass-through [Queryable] that is backed by a flow on lists of packed items, returned by a
-     * [DataSource].
+     * A pass-through query that is backed by a flow on lists of packed items.
      *
-     * TODO(b/532000999): Replace this with a caching Queryable.
+     * TODO(b/532000999): caching.
      */
-    inner class InMemoryQueryable(
-        val key: String,
-        val query: () -> FlowResult<List<PackedItem>>,
-        // TODO(b/535759198): Make this work for aggregate queries where every item may belong to a
-        //   different source, e.g. pass Flow<Pair<DataSource, List<PackedItem>>>.
-        val dataSource: DataSource,
-    ) : Queryable {
-        override suspend fun children(
-            sortState: SortState,
-            pagingConfig: PagingConfig,
-        ): PagedQueryResult {
-            val sharedFlow =
-                queries.getOrCreateStateFlow(key, LoadingResponse.Loading(null)) { query() }
-
-            val pagingDataFlow = channelFlow {
-                var latestList = emptyList<PackedItem>()
-                val factory = InvalidatingPagingSourceFactory { ListPagingSource(latestList) }
-
-                launch {
-                    sharedFlow.collect { response ->
-                        if (response is LoadingResponse.Success) {
-                            latestList = response.data
-                            factory.invalidate()
-                        }
+    fun query(
+        key: String,
+        pagingConfig: PagingConfig,
+        query: () -> FlowResult<List<PackedItem>>,
+    ): Flow<PagingData<PackedItem>> = channelFlow {
+        var latestList = emptyList<PackedItem>()
+        val factory = InvalidatingPagingSourceFactory { ListPagingSource(latestList) }
+        val pager = Pager(config = pagingConfig, pagingSourceFactory = factory)
+        launch {
+            queries
+                .getOrCreateStateFlow(key, LoadingResponse.Loading(null)) { query() }
+                .collect { response ->
+                    if (response is LoadingResponse.Success) {
+                        latestList = response.data
+                        factory.invalidate()
                     }
                 }
-
-                Pager(config = pagingConfig, pagingSourceFactory = factory)
-                    .flow
-                    .map { pagingData -> pagingData.map { hydrateItem(it, dataSource) } }
-                    .collect { send(it) }
-            }
-
-            return PagedQueryResult(pagingData = pagingDataFlow)
         }
-    }
-
-    /**
-     * Convert a [PackedItem] to [Item] via [DataSource], overlaying any shared capabilities like
-     * [Queryable] that should go through this class.
-     */
-    fun hydrateItem(item: PackedItem, dataSource: DataSource): Item {
-        return dataSource.hydrate(
-            item,
-            ItemCapabilities.with(
-                queryable =
-                    InMemoryQueryable(
-                        item.itemId.toString(),
-                        { dataSource.children(item.itemId) },
-                        dataSource,
-                    )
-            ),
-        )
+        pager.flow.collect { send(it) }
     }
 
     private class ListPagingSource<T : Any>(private val list: List<T>) : PagingSource<Int, T>() {

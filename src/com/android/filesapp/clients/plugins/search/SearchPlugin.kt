@@ -95,6 +95,22 @@ class SearchPlugin @Inject constructor() : Plugin {
                         )
                     )
                 },
-            )
+            ),
+            MultiSlotRegistration(
+                type = MultiSlot.TopBarActionItemsSlot,
+                supportedRoutes = setOf(Route.Directory::class),
+                visibility = AdaptiveVisibility.MobileOnly(),
+                produceContent = {
+                    flowOf(
+                        listOf(
+                            PluginContent(
+                                id = "directory_search_action_button",
+                                priority = Order.FIRST,
+                                content = { DirectorySearchActionButton() },
+                            )
+                        )
+                    )
+                },
+            ),
         )
 }

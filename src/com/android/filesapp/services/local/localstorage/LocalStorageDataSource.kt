@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.services.local.filesystem
+package com.android.filesapp.services.local.localstorage
 
 import android.content.Context
 import android.graphics.drawable.Drawable
@@ -27,10 +27,12 @@ import android.webkit.MimeTypeMap
 import androidx.exifinterface.media.ExifInterface
 import androidx.paging.InvalidatingPagingSourceFactory
 import com.android.filesapp.R
+import com.android.filesapp.services.local.ChildrenQueryable
 import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
+import com.android.filesapp.services.local.PagedQueryManager
 import com.android.filesapp.services.local.capabilityBitField
 import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
@@ -79,7 +81,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 
 /**
- * FileSystemDataSource provides access to the local filesystem using standard java.io.File APIs.
+ * LocalStorageDataSource provides access to local storage using standard java.io.File APIs and
+ * MediaStore operations.
  *
  * It is responsible for:
  * 1. Discovering and surfacing storage volumes (Internal Storage, SD Cards, USB drives) as [Root]s.
@@ -98,20 +101,21 @@ import kotlinx.coroutines.withContext
  * @param serviceScope A coroutine scope tied to the lifecycle of the service, used for long-running
  *   observation jobs.
  */
-class FileSystemDataSource(
+class LocalStorageDataSource(
     private val userContext: Context,
     override val userHandle: UserHandle,
     private val observationManager: ObservationManager,
     private val serviceScope: CoroutineScope,
     private val backgroundDispatcher: CoroutineDispatcher,
+    private val pagedQueryManager: PagedQueryManager,
 ) : DataSource {
 
     override val sourceName: DataSourceName = SOURCE_NAME
 
     companion object {
         /** The unique source identifier for the local filesystem backend. */
-        val SOURCE_NAME = DataSourceName("com.android.filesapp.filesystemdatasource")
-        private const val TAG = "FileSystemDataSource"
+        val SOURCE_NAME = DataSourceName("com.android.filesapp.localstoragedatasource")
+        private const val TAG = "LocalStorageDataSource"
     }
 
     // Maps a directory path to the list of active Paging factories given to the UI
@@ -284,7 +288,7 @@ class FileSystemDataSource(
         return flowOf(LoadingResponse.Success(emptyList()))
     }
 
-    override fun hydrate(item: PackedItem, overridden: ItemCapabilities): Item {
+    override fun hydrate(item: PackedItem): Item {
         val path = Paths.get(item.itemId.internalId)
         val deletable =
             if ((item.itemCapabilities and Capability.DELETABLE.mask) != 0L) {
@@ -294,7 +298,7 @@ class FileSystemDataSource(
             } else null
         val childCreatable =
             if ((item.itemCapabilities and Capability.CHILD_CREATABLE.mask) != 0L) {
-                FileSystemChildCreatable(path, overridden)
+                FileSystemChildCreatable(path)
             } else null
         val exifRetriever =
             if ((item.itemCapabilities and Capability.EXIF_METADATA_RETRIEVABLE.mask) != 0L) {
@@ -308,10 +312,10 @@ class FileSystemDataSource(
                     lastModifiedMs = null,
                     capabilities =
                         ItemCapabilities.with(
-                                sourceAttributable = sourceIconHandler,
-                                childCreatable = childCreatable,
-                            )
-                            .overrideWith(overridden),
+                            sourceAttributable = sourceIconHandler,
+                            childCreatable = childCreatable,
+                            queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                        ),
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
                 )
@@ -323,12 +327,12 @@ class FileSystemDataSource(
                     lastModifiedMs = item.lastModifiedMs,
                     capabilities =
                         ItemCapabilities.with(
-                                deletable = deletable,
-                                parentQueryable = FileSystemParentQueryable(path, overridden),
-                                sourceAttributable = sourceIconHandler,
-                                childCreatable = childCreatable,
-                            )
-                            .overrideWith(overridden),
+                            deletable = deletable,
+                            parentQueryable = FileSystemParentQueryable(path),
+                            sourceAttributable = sourceIconHandler,
+                            childCreatable = childCreatable,
+                            queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                        ),
                 )
             }
             is PackedItemType.File -> {
@@ -348,13 +352,12 @@ class FileSystemDataSource(
                     lastModifiedMs = item.lastModifiedMs,
                     capabilities =
                         ItemCapabilities.with(
-                                deletable = deletable,
-                                openable = openable,
-                                parentQueryable = FileSystemParentQueryable(path, overridden),
-                                sourceAttributable = sourceIconHandler,
-                                exifMetadataRetrievable = exifRetriever,
-                            )
-                            .overrideWith(overridden),
+                            deletable = deletable,
+                            openable = openable,
+                            parentQueryable = FileSystemParentQueryable(path),
+                            sourceAttributable = sourceIconHandler,
+                            exifMetadataRetrievable = exifRetriever,
+                        ),
                     mimeType = MimeType.File(item.mimeType),
                     size = item.size ?: 0,
                 )
@@ -417,7 +420,7 @@ class FileSystemDataSource(
      * successful, the returned path exists, and belongs to this data source and user.
      */
     private fun ItemId.toInternalId(): Result<Path> {
-        val expectedSource = this@FileSystemDataSource.sourceName
+        val expectedSource = this@LocalStorageDataSource.sourceName
         if (source != expectedSource) {
             return Result.failure(
                 IllegalArgumentException("source mismatch: want=$expectedSource itemId=$this")
@@ -436,21 +439,15 @@ class FileSystemDataSource(
         return Result.success(path)
     }
 
-    private inner class FileSystemParentQueryable(
-        private val path: Path,
-        private val overridden: ItemCapabilities,
-    ) : ParentQueryable {
+    private inner class FileSystemParentQueryable(private val path: Path) : ParentQueryable {
         override suspend fun parent(): Container? {
             val parentPath = path.parent ?: return null
             val packedItem = getRoot(parentPath) ?: getItem(parentPath).getOrNull()
-            return packedItem?.let { hydrate(it, overridden) as? Container }
+            return packedItem?.let { hydrate(it) as? Container }
         }
     }
 
-    private inner class FileSystemChildCreatable(
-        private val path: Path,
-        private val overridden: ItemCapabilities,
-    ) : ChildCreatable {
+    private inner class FileSystemChildCreatable(private val path: Path) : ChildCreatable {
         override suspend fun create(displayName: String, mimeType: MimeType): Result<Item> {
             return runCatching {
                     withContext(backgroundDispatcher) {
@@ -463,7 +460,7 @@ class FileSystemDataSource(
                     }
                 }
                 .mapCatching { createdPath ->
-                    getItem(createdPath).map { hydrate(it, overridden) }.getOrThrow()
+                    getItem(createdPath).map { hydrate(it) }.getOrThrow()
                 }
         }
     }
