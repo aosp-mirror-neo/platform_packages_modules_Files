@@ -60,6 +60,19 @@ sealed interface DocumentsQuery {
         override val uri: Uri
             get() = DocumentsContract.buildSearchDocumentsUri(authority, rootId, query)
     }
+
+    data class SubtreeSearch(
+        override val authority: String,
+        val parentDocumentId: String,
+        val query: String,
+    ) : DocumentsQuery {
+        override val uri: Uri
+            get() =
+                DocumentsContract.buildSearchDocumentsUri(
+                    DocumentsContract.buildDocumentUri(authority, parentDocumentId),
+                    query,
+                )
+    }
 }
 
 fun loadRootsForAuthority(

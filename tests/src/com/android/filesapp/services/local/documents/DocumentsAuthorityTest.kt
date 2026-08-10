@@ -46,6 +46,7 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Correspondence.from
 import com.google.common.truth.IterableSubject
@@ -219,6 +220,20 @@ class DocumentsAuthorityTest {
                 val extras = invocation.getArgument<Bundle>(3)
                 val uri = extras.getParcelable("uri", Uri::class.java)!!
                 fakeDocumentMetadata[uri]
+            }
+        whenever(
+                mockContentProviderClient.query(
+                    argThat { path?.contains("/search") ?: false },
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
+                )
+            )
+            .thenAnswer { invocation ->
+                val uri = invocation.getArgument<Uri>(0)
+                fakeDocuments[uri]?.let { testDocumentsCursor(uri, it) }
             }
 
         // Fake findDocumentPath.
@@ -705,7 +720,34 @@ class DocumentsAuthorityTest {
                 checkUriResolvable(item = this, expectedUri = uri)
                 assertThat(capabilities.openable).isNull()
                 assertThat(capabilities.parentQueryable).isNotNull()
+                assertThat(capabilities.searchable).isNull()
             }
+        }
+
+    @Test
+    fun testHydrate_directory_withSearchable() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, "dir1")
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = uri)
+
+            val item =
+                dataSource.hydrate(
+                    PackedItem(
+                        PackedItemType.Directory,
+                        itemId = itemId,
+                        displayName = "Directory 1",
+                        size = null,
+                        lastModifiedMs = 123456789L,
+                        mimeType = MimeType.Dir.value,
+                        totalBytes = null,
+                        availableBytes = null,
+                        itemCapabilities = Capability.SEARCHABLE.mask,
+                    )
+                )
+
+            assertThat(item).isInstanceOf(Directory::class.java)
+            with(item as Directory) { assertThat(capabilities.searchable).isNotNull() }
         }
 
     @Test
@@ -741,7 +783,77 @@ class DocumentsAuthorityTest {
                     assertThat(sourceAttributable).isNotNull()
                     assertThat(openable).isNull()
                     assertThat(parentQueryable).isNull()
+                    assertThat(searchable).isNull()
                 }
+            }
+        }
+
+    @Test
+    fun testHydrate_root_withSearchable() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val uri = DocumentsContract.buildRootUri(AUTHORITY, "root-a1")
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = uri)
+
+            val item =
+                dataSource.hydrate(
+                    PackedItem(
+                        PackedItemType.Root,
+                        itemId = itemId,
+                        displayName = "Root 1",
+                        size = null,
+                        lastModifiedMs = null,
+                        mimeType = null,
+                        totalBytes = 1000L,
+                        availableBytes = 123L,
+                        itemCapabilities = Capability.SEARCHABLE.mask,
+                    )
+                )
+
+            assertThat(item).isInstanceOf(Root::class.java)
+            with(item as Root) { assertThat(capabilities.searchable).isNotNull() }
+        }
+
+    @Test
+    fun testSearch_root_success() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val rootUri = DocumentsContract.buildRootUri(AUTHORITY, "root-a1")
+            val rootItemId = createTestItemId(authority = AUTHORITY, internalId = rootUri)
+
+            val searchUri =
+                DocumentsContract.buildSearchDocumentsUri(AUTHORITY, "root-a1", "query_term")
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, "doc1")
+            val expectedDocItemId = createTestItemId(authority = AUTHORITY, internalId = docUri)
+            fakeDocuments[searchUri] = listOf(FakeDocument("doc1", "Document 1"))
+
+            val result =
+                dataSource.search(rootItemId, "query_term").first() as LoadingResponse.Success
+
+            with(result.data.single()) {
+                assertThat(displayName).isEqualTo("Document 1")
+                assertThat(this.itemId).isEqualTo(expectedDocItemId)
+            }
+        }
+
+    @Test
+    fun testSearch_subtree_success() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val dirUri = DocumentsContract.buildDocumentUri(AUTHORITY, "dir1")
+            val dirItemId = createTestItemId(authority = AUTHORITY, internalId = dirUri)
+
+            val searchUri = DocumentsContract.buildSearchDocumentsUri(dirUri, "query_term")
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, "doc2")
+            val expectedDocItemId = createTestItemId(authority = AUTHORITY, internalId = docUri)
+            fakeDocuments[searchUri] = listOf(FakeDocument("doc2", "Document 2"))
+
+            val result =
+                dataSource.search(dirItemId, "query_term").first() as LoadingResponse.Success
+
+            with(result.data.single()) {
+                assertThat(displayName).isEqualTo("Document 2")
+                assertThat(this.itemId).isEqualTo(expectedDocItemId)
             }
         }
 

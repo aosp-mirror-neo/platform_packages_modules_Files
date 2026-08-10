@@ -80,6 +80,7 @@ java_defaults {
     ],
     lint: {
         extra_check_modules: ["FilesAppLintChecks"],
+        baseline_filename: "lint-baseline.xml",
     },
 }
 

@@ -27,6 +27,7 @@ import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.services.local.PagedQueryManager
+import com.android.filesapp.services.local.SearchQueryable
 import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.services.local.capabilityBitField
 import com.android.filesapp.shared.Container
@@ -215,10 +216,30 @@ class DocumentsAuthority(
         }
     }
 
-    override fun search(parentItemId: ItemId, searchTerm: String): FlowResult<List<PackedItem>> {
-        // TODO(b/535759198)
-        return flowOf(LoadingResponse.Success(emptyList()))
-    }
+    override fun search(parentItemId: ItemId, searchTerm: String): FlowResult<List<PackedItem>> =
+        flow {
+            val id =
+                parentItemId.toInternalId().getOrElse {
+                    emit(LoadingResponse.Error(it))
+                    return@flow
+                }
+
+            val query =
+                when (id) {
+                    is EntryId.Root -> {
+                        DocumentsQuery.Search(authority.authorityName, id.value, searchTerm)
+                    }
+                    is EntryId.Document -> {
+                        DocumentsQuery.SubtreeSearch(authority.authorityName, id.value, searchTerm)
+                    }
+                }
+
+            emitAll(
+                observeDocumentsInternal(query).map { response ->
+                    response.map { docs -> docs.map { it.toPackedItem() } }
+                }
+            )
+        }
 
     override fun recents(rootItemId: ItemId): FlowResult<List<PackedItem>> {
         // TODO(b/535759198)
@@ -240,6 +261,12 @@ class DocumentsAuthority(
             } else {
                 null
             }
+        val searchable =
+            if ((item.itemCapabilities and Capability.SEARCHABLE.mask) != 0L) {
+                SearchQueryable(pagedQueryManager, this, item.itemId)
+            } else {
+                null
+            }
         return when (item.type) {
             is PackedItemType.Root -> {
                 Root(
@@ -251,6 +278,7 @@ class DocumentsAuthority(
                             sourceAttributable = sourceIconHandler,
                             childCreatable = childCreatable,
                             queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                            searchable = searchable,
                         ),
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
@@ -269,6 +297,7 @@ class DocumentsAuthority(
                             uriResolvable = resolvable,
                             childCreatable = childCreatable,
                             queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                            searchable = searchable,
                         ),
                 )
             }
@@ -449,7 +478,11 @@ class DocumentsAuthority(
             mimeType = null,
             totalBytes = capacityBytes,
             availableBytes = availableBytes,
-            itemCapabilities = if (flags.supportsCreate) Capability.CHILD_CREATABLE.mask else 0L,
+            itemCapabilities =
+                capabilityBitField(
+                    Capability.CHILD_CREATABLE to flags.supportsCreate,
+                    Capability.SEARCHABLE to flags.supportsSearch,
+                ),
         )
     }
 
@@ -467,6 +500,8 @@ class DocumentsAuthority(
                 capabilityBitField(
                     Capability.CHILD_CREATABLE to flags.dirSupportsCreate,
                     Capability.EXIF_METADATA_RETRIEVABLE to flags.hasMetadata,
+                    Capability.SEARCHABLE to
+                        (mimeType is MimeType.Dir && flags.supportsSubtreeSearch),
                 ),
         )
     }

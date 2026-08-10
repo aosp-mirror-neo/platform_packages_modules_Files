@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint">
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 37.1 (current min is 36): android.provider.DocumentsContract#buildSearchDocumentsUri"
+        errorLine1="                DocumentsContract.buildSearchDocumentsUri("
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/com/android/filesapp/services/local/documents/CursorUtils.kt"
+            line="71"
+            column="35"/>
+    </issue>
+
+</issues>
