@@ -20,15 +20,19 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
+import com.android.filesapp.shared.capability.Searchable
 import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
+import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 
 @RunWith(AndroidJUnit4::class)
 class SearchInputFieldTest {
@@ -79,5 +83,28 @@ class SearchInputFieldTest {
             .onNodeWithContentDescriptionResId(R.string.clear_search_query)
             .performClick()
         assertThat(clearClicked).isTrue()
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun placeholder_rendersDirectoryName_whenScopedSearch() {
+        composeTestRule.setContent {
+            val textFieldState = rememberTextFieldState()
+            val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
+
+            SearchInputField(
+                textFieldState = textFieldState,
+                searchBarState = searchBarState,
+                onSearch = {},
+                onBackClick = {},
+                onClearClick = {},
+                onToggleClick = {},
+                searchScope = SearchScope.CurrentDirectory("Documents", mock<Searchable>()),
+            )
+        }
+
+        composeTestRule
+            .onNodeWithStringResId(R.string.search_in_directory, "Documents")
+            .assertIsDisplayed()
     }
 }

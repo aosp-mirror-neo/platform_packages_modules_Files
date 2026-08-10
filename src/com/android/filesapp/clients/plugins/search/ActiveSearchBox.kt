@@ -24,11 +24,13 @@ import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
@@ -39,6 +41,7 @@ fun ActiveSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
     val navigator = LocalNavigator.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
+    val searchScope by viewModel.searchScope.collectAsStateWithLifecycle()
 
     val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
 
@@ -63,6 +66,7 @@ fun ActiveSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
             },
             onClearClick = { viewModel.textFieldState.clearText() },
             onToggleClick = viewModel::toggleFilters,
+            searchScope = searchScope,
         )
     }
 }

@@ -30,7 +30,9 @@ import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.navigation.flowWhileOnRoute
 import com.android.filesapp.clients.shared.navigation.onLeavePrimaryRoute
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.Query
+import com.android.filesapp.shared.localservice.ResolveTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -47,6 +49,8 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -63,9 +67,8 @@ private data class SearchQuery(val term: String, val immediate: Boolean = false)
 /**
  * Manage the state and business logic for search UI components.
  *
- * Capture user input, debounce rapid search terms, and execute backend queries. Centralizing this
- * state ensures the search query, active filters, and results are retained across UI recompositions
- * or configuration changes.
+ * Capture user input, debounce rapid search terms, resolve search scopes based on item
+ * capabilities, and execute backend queries.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -82,7 +85,62 @@ constructor(
     private val _searchTerm = MutableStateFlow(SearchQuery(""))
 
     private val _showFilters = MutableStateFlow(false)
+
+    /** The visibility state of the search filter chips. */
     val showFilters: StateFlow<Boolean> = _showFilters.asStateFlow()
+
+    private val _selectedScopeOverride = MutableStateFlow<SearchScope?>(null)
+
+    /** Tracks the latest directory route before or during search. */
+    private val directoryRoute: StateFlow<Route.Directory?> =
+        navigator.primaryRoute
+            .scan<Route?, Route.Directory?>(null) { lastDir, route ->
+                when (route) {
+                    is Route.Directory -> route
+                    is Route.Search -> lastDir
+                    else -> null
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Resolves the current directory item to check its capabilities and metadata. */
+    private val currentDirectoryItem: StateFlow<Item?> =
+        combine(localServiceConnector.service, directoryRoute, ::Pair)
+            .flatMapLatest { (service, route) ->
+                if (service == null || route == null) return@flatMapLatest flowOf(null)
+
+                service.resolve(ResolveTarget.ItemId(route.itemId)).map {
+                    (it as? LoadingResponse.Success)?.data
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** List of available search scopes based on the active directory and provider capabilities. */
+    val availableScopes: StateFlow<List<SearchScope>> =
+        currentDirectoryItem
+            .map { item ->
+                val dirScope =
+                    item?.capabilities?.searchable?.let {
+                        SearchScope.CurrentDirectory(item.displayName, it)
+                    }
+                listOfNotNull(dirScope, SearchScope.Everywhere)
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = listOf(SearchScope.Everywhere),
+            )
+
+    /** Active search scope used to drive the placeholder text and query execution. */
+    val searchScope: StateFlow<SearchScope> =
+        combine(availableScopes, _selectedScopeOverride) { scopes, override ->
+                override?.takeIf { it in scopes } ?: scopes.first()
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = SearchScope.Everywhere,
+            )
 
     /** Debounced query flow to drive search results. Bypasses delay on explicit search. */
     private val searchTermFlow: StateFlow<SearchQuery> =
@@ -96,13 +154,13 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.Eagerly, SearchQuery(""))
 
     init {
-        // Sync TextFieldState text changes to the internal _searchTerm Flow
+        // Sync TextFieldState text changes to the internal _searchTerm Flow.
         viewModelScope.launch {
             snapshotFlow { textFieldState.text.toString() }
                 .collectLatest { text -> _searchTerm.value = SearchQuery(text, immediate = false) }
         }
 
-        // Navigate to Search route when query becomes non-empty
+        // Navigate to Search route when query becomes non-empty.
         viewModelScope.launch {
             searchTermFlow.collect { query ->
                 if (query.term.isNotEmpty()) {
@@ -113,35 +171,43 @@ constructor(
             }
         }
 
-        // Clear search query (via TextFieldState) when navigating away from Search route
+        // Clear search query and scope override when navigating away from Search route.
         navigator.onLeavePrimaryRoute(Route.Search::class, scope = viewModelScope) {
             textFieldState.clearText()
+            _selectedScopeOverride.value = null
         }
     }
 
+    /** Paginated stream of search results based on the active query and search scope. */
     val searchResults: Flow<PagingData<Item>> =
         navigator
             .flowWhileOnRoute(Route.Search) {
-                combine(searchTermFlow, localServiceConnector.service, ::Pair).flatMapLatest {
-                    (query, service) ->
-                    val term = query.term
-                    if (term.isEmpty() || service == null) {
-                        // TODO(b/530870729): We should handle the situation where query is null or
-                        // service is not connected by appropriately showing some UI to indicate
-                        // this.
-                        flowOf(PagingData.empty())
-                    } else {
-                        flow {
-                            // Clear stale results and show a loading spinner while waiting for the
-                            // query to execute.
-                            emit(PagingData.empty())
+                combine(searchTermFlow, localServiceConnector.service, searchScope, ::Triple)
+                    .flatMapLatest { (query, service, scope) ->
+                        val term = query.term
+                        if (term.isEmpty() || service == null) {
+                            // TODO(b/530870729): Show UI indicating empty query or disconnected
+                            // service.
+                            flowOf(PagingData.empty())
+                        } else {
+                            flow {
+                                // Clear stale results while loading.
+                                emit(PagingData.empty())
 
-                            val queryResult =
-                                service.query(Query.Search(term), PagingConfig(pageSize = 20))
-                            emitAll(queryResult.pagingData)
+                                val pagingConfig = PagingConfig(pageSize = 20)
+                                val queryResult =
+                                    when (scope) {
+                                        is SearchScope.CurrentDirectory -> {
+                                            scope.searchable.search(term, pagingConfig)
+                                        }
+                                        is SearchScope.Everywhere -> {
+                                            service.query(Query.Search(term), pagingConfig)
+                                        }
+                                    }
+                                emitAll(queryResult.pagingData)
+                            }
                         }
                     }
-                }
             }
             .cachedIn(viewModelScope)
 
@@ -151,6 +217,12 @@ constructor(
         _searchTerm.value = SearchQuery(query, immediate = true)
     }
 
+    /** Selects a specific search scope target. */
+    fun selectScope(scope: SearchScope) {
+        _selectedScopeOverride.value = scope
+    }
+
+    /** Toggles the visibility of search filter options. */
     fun toggleFilters() {
         _showFilters.value = !_showFilters.value
     }
