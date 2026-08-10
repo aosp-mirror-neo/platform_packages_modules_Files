@@ -298,11 +298,11 @@ class LocalStorageDataSource(
             } else null
         val childCreatable =
             if ((item.itemCapabilities and Capability.CHILD_CREATABLE.mask) != 0L) {
-                FileSystemChildCreatable(path)
+                LocalStorageChildCreatable(path)
             } else null
         val exifRetriever =
             if ((item.itemCapabilities and Capability.EXIF_METADATA_RETRIEVABLE.mask) != 0L) {
-                FileSystemExifMetadataRetrievable(path)
+                LocalStorageExifMetadataRetrievable(path)
             } else null
         return when (item.type) {
             is PackedItemType.Root -> {
@@ -328,7 +328,7 @@ class LocalStorageDataSource(
                     capabilities =
                         ItemCapabilities.with(
                             deletable = deletable,
-                            parentQueryable = FileSystemParentQueryable(path),
+                            parentQueryable = LocalStorageParentQueryable(path),
                             sourceAttributable = sourceIconHandler,
                             childCreatable = childCreatable,
                             queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
@@ -354,7 +354,7 @@ class LocalStorageDataSource(
                         ItemCapabilities.with(
                             deletable = deletable,
                             openable = openable,
-                            parentQueryable = FileSystemParentQueryable(path),
+                            parentQueryable = LocalStorageParentQueryable(path),
                             sourceAttributable = sourceIconHandler,
                             exifMetadataRetrievable = exifRetriever,
                         ),
@@ -439,7 +439,7 @@ class LocalStorageDataSource(
         return Result.success(path)
     }
 
-    private inner class FileSystemParentQueryable(private val path: Path) : ParentQueryable {
+    private inner class LocalStorageParentQueryable(private val path: Path) : ParentQueryable {
         override suspend fun parent(): Container? {
             val parentPath = path.parent ?: return null
             val packedItem = getRoot(parentPath) ?: getItem(parentPath).getOrNull()
@@ -447,7 +447,7 @@ class LocalStorageDataSource(
         }
     }
 
-    private inner class FileSystemChildCreatable(private val path: Path) : ChildCreatable {
+    private inner class LocalStorageChildCreatable(private val path: Path) : ChildCreatable {
         override suspend fun create(displayName: String, mimeType: MimeType): Result<Item> {
             return runCatching {
                     withContext(backgroundDispatcher) {
@@ -465,7 +465,7 @@ class LocalStorageDataSource(
         }
     }
 
-    private inner class FileSystemExifMetadataRetrievable(private val path: Path) :
+    private inner class LocalStorageExifMetadataRetrievable(private val path: Path) :
         ExifMetadataRetrievable {
         override suspend fun getExif(): Result<ExifData> {
             return withContext(backgroundDispatcher) {
