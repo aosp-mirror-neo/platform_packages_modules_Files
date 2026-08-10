@@ -106,6 +106,21 @@ interface Selection<T : Item> {
     fun toggle(item: T, mode: SelectionMode = SelectionMode.Multi)
 
     /**
+     * Atomically adds and removes items to/from the selection.
+     *
+     * Ignores already-selected items in [toAdd] and unselected items in [toRemove].
+     *
+     * @param toAdd The set of items to add.
+     * @param toRemove The set of items to remove.
+     * @param mode The selection mode to use.
+     */
+    fun update(
+        toAdd: Set<T> = emptySet(),
+        toRemove: Set<T> = emptySet(),
+        mode: SelectionMode = SelectionMode.Multi,
+    )
+
+    /**
      * Returns true if the [item] is currently selected.
      *
      * @param item The item to check.

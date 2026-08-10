@@ -167,4 +167,60 @@ class SelectionTest {
         // Assert
         assertThat(mappedHandlers).containsExactly(deletable1, deletable2)
     }
+
+    @Test
+    fun selection_update_bulkAddAndRemove() = runTest {
+        val selection = SelectionImpl<Item>()
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
+        val item3 = createTestFile("item3")
+
+        // Initial selection: item1
+        selection.toggle(item1)
+
+        // Bulk update: add item2, item3, and remove item1
+        selection.update(toAdd = setOf(item2, item3), toRemove = setOf(item1))
+
+        assertThat(selection.state.value.items).containsExactly(item2, item3)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+    }
+
+    @Test
+    fun selection_update_capabilityCounts() = runTest {
+        val deletable1 = mock<Deletable>()
+        val deletable2 = mock<Deletable>()
+        val deletable3 = mock<Deletable>()
+
+        val item1 =
+            createTestFile("item1", capabilities = ItemCapabilities.with(deletable = deletable1))
+        val item2 =
+            createTestFile("item2", capabilities = ItemCapabilities.with(deletable = deletable2))
+        val item3 =
+            createTestFile("item3", capabilities = ItemCapabilities.with(deletable = deletable3))
+
+        val selection = SelectionImpl<Item>()
+        val matchFlow = selection.match(Capability.DELETABLE)
+
+        selection.toggle(item1)
+
+        // Bulk update: add item2, item3, remove item1
+        selection.update(toAdd = setOf(item2, item3), toRemove = setOf(item1))
+
+        val match = matchFlow.first { it is CapabilityMatch.Match } as CapabilityMatch.Match
+        val mappedHandlers = match.items.map { it.second }
+
+        assertThat(mappedHandlers).containsExactly(deletable2, deletable3)
+    }
+
+    @Test
+    fun selection_update_singleModeWithMultipleItems_flipsToMultiMode() = runTest {
+        val selection = SelectionImpl<Item>()
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
+
+        selection.update(toAdd = setOf(item1, item2), mode = SelectionMode.Single)
+
+        assertThat(selection.state.value.items).containsExactly(item1, item2)
+        assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+    }
 }
