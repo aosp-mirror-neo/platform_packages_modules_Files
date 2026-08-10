@@ -22,16 +22,22 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import com.android.filesapp.clients.shared.LocalServiceForActiveUser
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
+import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.localservice.Query
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 data class RecentsUiState(val itemsState: ItemsState)
 
@@ -43,14 +49,29 @@ data class RecentsUiState(val itemsState: ItemsState)
 @HiltViewModel
 class RecentsViewModel
 @Inject
-constructor(private val localServiceConnector: LocalServiceForActiveUserConnector) : ViewModel() {
+constructor(
+    private val navigator: Navigator,
+    private val localServiceConnector: LocalServiceForActiveUserConnector,
+) : ViewModel() {
+
+    private val isVisible: Flow<Boolean> =
+        navigator.primaryRoute
+            .map { it == Route.Recents || it == Route.Suggested }
+            .distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val activeService: Flow<LocalServiceForActiveUser?> =
+        isVisible.flatMapLatest { visible ->
+            if (visible) localServiceConnector.service else flowOf(null)
+        }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val pagingData: Flow<PagingData<Item>> =
-        localServiceConnector.service
-            .filterNotNull()
+        activeService
             .flatMapLatest { service ->
-                service.query(Query.Recents, PagingConfig(pageSize = 500)).pagingData
+                service?.let { connectedService ->
+                    connectedService.query(Query.Recents, PagingConfig(pageSize = 500)).pagingData
+                } ?: emptyFlow()
             }
             .cachedIn(viewModelScope)
 
