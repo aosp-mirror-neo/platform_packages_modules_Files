@@ -112,6 +112,14 @@
   <string name="preview_next">Next</string>
   <string name="preview_open_in_new">Open in new</string>
   <string name="preview_info">Info</string>
+  <string name="preview_video_playback_error">Can\'t play this video</string>
+  <string name="preview_video_play">Play</string>
+  <string name="preview_video_pause">Pause</string>
+  <string name="preview_video_mute">Mute</string>
+  <string name="preview_video_unmute">Unmute</string>
+  <string name="preview_video_position">Video position: <xliff:g id="current" example="1:05">%1$s</xliff:g> of <xliff:g id="total" example="2:05">%2$s</xliff:g></string>
+  <string name="preview_video_time_progress"><xliff:g id="current" example="1:05">%1$s</xliff:g> / <xliff:g id="total" example="2:05">%2$s</xliff:g></string>
+
 
   <!-- Search Plugin strings -->
   <string name="search_files_everywhere">Search files everywhere</string>
