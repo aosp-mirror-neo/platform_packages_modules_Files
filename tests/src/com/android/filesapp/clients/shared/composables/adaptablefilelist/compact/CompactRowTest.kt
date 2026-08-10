@@ -341,6 +341,27 @@ class CompactRowTest {
     }
 
     @Test
+    fun mouseCtrlShiftClickOnThumbnail_triggersRangeSelect() {
+        // Verifies that Ctrl + Shift + Mouse Click on thumbnail issues a RangeSelect
+        // intent without clearing previous selections.
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(
+            selectionState = ItemSelectionState.None,
+            onIntent = { receivedIntent = it },
+        ) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key {
+                    keyDown(Key.CtrlLeft)
+                    keyDown(Key.ShiftLeft)
+                }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.RangeSelect)
+        }
+    }
+
+    @Test
     fun mouseDoubleClickOnThumbnail_triggersActivate() {
         val intents = mutableListOf<ItemIntent>()
 
