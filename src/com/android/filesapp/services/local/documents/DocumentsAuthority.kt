@@ -20,6 +20,7 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.UserHandle
 import android.provider.DocumentsContract
+import android.util.Log
 import androidx.core.net.toUri
 import com.android.filesapp.services.local.ChildrenQueryable
 import com.android.filesapp.services.local.DataSource
@@ -28,6 +29,7 @@ import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.services.local.PagedQueryManager
 import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.services.local.capabilityBitField
+import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.ExifData
@@ -41,6 +43,7 @@ import com.android.filesapp.shared.capability.ChildCreatable
 import com.android.filesapp.shared.capability.ExifMetadataRetrievable
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Openable
+import com.android.filesapp.shared.capability.ParentQueryable
 import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.shared.localservice.FlowResult
@@ -254,12 +257,14 @@ class DocumentsAuthority(
                 )
             }
             is PackedItemType.Directory -> {
+                val dirId = id as EntryId.Document
                 Directory(
                     id = id.toItemId(),
                     displayName = item.displayName,
                     lastModifiedMs = item.lastModifiedMs,
                     capabilities =
                         ItemCapabilities.with(
+                            parentQueryable = DocumentsParentQueryable(dirId),
                             sourceAttributable = sourceIconHandler,
                             uriResolvable = resolvable,
                             childCreatable = childCreatable,
@@ -268,6 +273,7 @@ class DocumentsAuthority(
                 )
             }
             is PackedItemType.File -> {
+                val fileId = id as EntryId.Document
                 val openable = Openable {
                     withContext(backgroundDispatcher) {
                         runCatching {
@@ -285,6 +291,7 @@ class DocumentsAuthority(
                     lastModifiedMs = item.lastModifiedMs,
                     capabilities =
                         ItemCapabilities.with(
+                            parentQueryable = DocumentsParentQueryable(fileId),
                             openable = openable,
                             sourceAttributable = sourceIconHandler,
                             uriResolvable = resolvable,
@@ -327,6 +334,43 @@ class DocumentsAuthority(
             /*initialValue=*/ LoadingResponse.Loading(null),
         ) {
             loadDocuments(userContext, backgroundDispatcher, query)
+        }
+    }
+
+    private inner class DocumentsParentQueryable(private val documentId: EntryId.Document) :
+        ParentQueryable {
+        override suspend fun parent(): Container? {
+            val path =
+                try {
+                    withContext(backgroundDispatcher) {
+                        DocumentsContract.findDocumentPath(
+                            userContext.contentResolver,
+                            // Tree URI can be of two forms:
+                            // 1) /tree/[parent doc ID]
+                            // 2) /tree/[parent doc ID]/document/[child doc ID]
+                            // findDocumentPath expects format (2) from regular apps. An app holding
+                            // MANAGE_DOCUMENTS permission is allowed to pass a plain document URI
+                            // (/document/[doc ID]) and find the path from the root.
+                            documentId.toUri(),
+                        )
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "findDocumentPath failed", e)
+                    return null
+                }
+            if (path == null || path.path.size < 2) {
+                return null
+            }
+            val parentDocumentId = EntryId.Document(path.path.dropLast(1).last())
+            // Check against the first non-empty set of roots to see if we reached a root document.
+            val documentRoots =
+                observeRootsInternal().asResultFlow().first().getOrNull() ?: return null
+            val root =
+                documentRoots
+                    .firstOrNull { it.documentId == parentDocumentId }
+                    ?.let { hydrate(it.toPackedItem()) }
+            val item: Item? = root ?: resolveAndHydrate(parentDocumentId.toItemId()).getOrNull()
+            return item as? Container
         }
     }
 
