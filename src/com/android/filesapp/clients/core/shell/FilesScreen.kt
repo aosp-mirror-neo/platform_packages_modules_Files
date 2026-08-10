@@ -39,7 +39,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -75,7 +74,6 @@ import com.android.filesapp.clients.shared.navigation.routeTypeMap
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
-import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalClock
 import java.time.Clock
@@ -118,14 +116,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                             maxItems = Int.MAX_VALUE,
                             primaryRoute = primaryRoute.value,
                         )
-                    LazyColumn(
-                        modifier =
-                            Modifier.fillMaxHeight()
-                                .padding(
-                                    horizontal = MaterialTheme.spacing.extraSmall6,
-                                    vertical = MaterialTheme.spacing.small1,
-                                )
-                    ) {
+                    LazyColumn(modifier = Modifier.fillMaxHeight()) {
                         items(
                             items = sidebarItems,
                             key = { it.id },

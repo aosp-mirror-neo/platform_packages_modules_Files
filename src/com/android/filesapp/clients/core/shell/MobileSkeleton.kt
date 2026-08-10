@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.core.shell
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,10 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.shared.theme.radii
+import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 
 @Composable
-internal fun MobileSkeleton(
+fun MobileSkeleton(
     rootsList: @Composable (onRootClicked: () -> Unit) -> Unit,
     topBar: @Composable (showNavIcon: Boolean, onNavIconClicked: () -> Unit) -> Unit,
     bottomBar: @Composable () -> Unit,
@@ -54,7 +56,15 @@ internal fun MobileSkeleton(
                             modifier = Modifier.width(256.dp),
                             drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
-                            rootsList {}
+                            Box(
+                                modifier =
+                                    Modifier.padding(
+                                        horizontal = MaterialTheme.spacing.extraSmall6,
+                                        vertical = MaterialTheme.spacing.small1,
+                                    )
+                            ) {
+                                rootsList {}
+                            }
                         }
                     }
                 ) {
