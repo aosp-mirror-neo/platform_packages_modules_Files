@@ -29,12 +29,13 @@ import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.Upsert
 import com.android.filesapp.shared.Column
+import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.SortDirection
 import com.android.filesapp.shared.SortState
 
 @Entity(
     tableName = "items",
-    primaryKeys = ["queryKey", "source", "internalId", "userId"],
+    primaryKeys = ["queryKey", "rootId", "source", "internalId", "userId"],
     indices =
         [
             Index(value = ["queryKey", "displayName", "internalId"]),
@@ -44,6 +45,9 @@ import com.android.filesapp.shared.SortState
 )
 data class ItemEntity(
     val queryKey: String,
+    // The root ID is used to update a subset of a query for multi-source updates where results
+    // arrive at different times.
+    val rootId: String,
     @Embedded val packedItem: PackedItem,
     val rowUpdatedNs: Long,
 )
@@ -95,30 +99,32 @@ interface CacheDatabaseDao {
     @Upsert suspend fun upsertAll(items: List<ItemEntity>)
 
     @Query(
-        "DELETE FROM items WHERE queryKey = :queryKey AND source = :source AND rowUpdatedNs < :thresholdNs"
+        "DELETE FROM items WHERE queryKey = :queryKey AND rootId = :rootId AND rowUpdatedNs < :thresholdNs"
     )
-    suspend fun deleteOrphans(queryKey: String, source: String, thresholdNs: Long)
+    suspend fun deleteOrphans(queryKey: String, rootId: String, thresholdNs: Long)
 
-    @Query("DELETE FROM items WHERE queryKey = :queryKey AND source = :source")
-    suspend fun deleteQuerySource(queryKey: String, source: String)
+    @Query("DELETE FROM items WHERE queryKey = :queryKey AND rootId = :rootId")
+    suspend fun deleteQueryRoot(queryKey: String, rootId: String)
 
     @Query("DELETE FROM items WHERE queryKey = :queryKey") suspend fun deleteQuery(queryKey: String)
 
-    /** Atomically updates query cache for multiple sources in a single transaction. */
+    /** Atomically updates query cache for multiple roots in a single transaction. */
     @Transaction
-    suspend fun updateQueryMultipleSources(
-        queryKey: String,
-        updates: Map<String, List<ItemEntity>>,
-    ) {
+    suspend fun updateQueryMultipleSources(queryKey: String, updates: List<PerRootQueryResult>) {
+        // TODO(b/540207282): This only works for in-memory databases. System.nanoTime is monotonic,
+        // but can be inconsistent between reboots, so when/if we add persistent databases, we'd
+        // have to think of something else here.
         val updateTimeNs = System.nanoTime()
 
-        for ((source, items) in updates) {
+        for (update in updates) {
+            val rootId = update.rootId.value
+            val items = update.items
             if (items.isEmpty()) {
-                deleteQuerySource(queryKey, source)
+                deleteQueryRoot(queryKey, rootId)
             } else {
-                val itemsToUpsert = items.map { it.copy(rowUpdatedNs = updateTimeNs) }
-                upsertAll(itemsToUpsert)
-                deleteOrphans(queryKey, source, updateTimeNs)
+                val entities = items.map { ItemEntity(queryKey, rootId, it, updateTimeNs) }
+                upsertAll(entities)
+                deleteOrphans(queryKey, rootId, updateTimeNs)
             }
         }
     }
@@ -127,8 +133,8 @@ interface CacheDatabaseDao {
      * Atomically updates query cache by upserting new/modified items and purging orphan items that
      * no longer exist in the query.
      */
-    suspend fun updateQueryItems(queryKey: String, source: String, items: List<ItemEntity>) {
-        updateQueryMultipleSources(queryKey, mapOf(source to items))
+    suspend fun updateQueryItems(queryKey: String, rootId: ItemId, items: List<PackedItem>) {
+        updateQueryMultipleSources(queryKey, listOf(PerRootQueryResult(rootId, items)))
     }
 }
 

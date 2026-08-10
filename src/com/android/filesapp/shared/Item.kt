@@ -46,7 +46,10 @@ data class ItemId(
 
     /** The profile/user this item belongs to. */
     val userId: Int,
-) : Parcelable
+) : Parcelable {
+    val value: String
+        get() = "${source.value}:$internalId:$userId"
+}
 
 /**
  * The primary interface for all entities that will be represented in the UI.

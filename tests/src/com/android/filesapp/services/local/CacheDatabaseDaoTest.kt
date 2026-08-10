@@ -17,7 +17,6 @@
 package com.android.filesapp.services.local
 
 import androidx.paging.PagingSource
-import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.filesapp.shared.Column
@@ -25,6 +24,7 @@ import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.SortDirection
 import com.android.filesapp.shared.SortState
+import java.util.concurrent.Executor
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -37,14 +37,12 @@ class CacheDatabaseDaoTest {
 
     private lateinit var database: CacheDatabase
     private lateinit var dao: CacheDatabaseDao
+    private val rootId = ItemId(DataSourceName("filesystem"), "root", 0)
 
     @Before
     fun createDb() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database =
-            Room.inMemoryDatabaseBuilder(context, CacheDatabase::class.java)
-                .allowMainThreadQueries()
-                .build()
+        database = DbTestUtils.createInMemoryDb(context, Executor { it.run() })
         dao = database.cacheDatabaseDao()
     }
 
@@ -54,7 +52,6 @@ class CacheDatabaseDaoTest {
     }
 
     private fun createTestItem(
-        queryKey: String,
         id: String,
         name: String,
         size: Long = 100L,
@@ -62,17 +59,15 @@ class CacheDatabaseDaoTest {
         source: String = "filesystem",
         mimeType: String? = "text/plain",
         userId: Int = 0,
-    ): ItemEntity {
-        val packedItem =
-            PackedItem(
-                type = PackedItemType.File,
-                itemId = ItemId(DataSourceName(source), id, userId),
-                displayName = name,
-                size = size,
-                lastModifiedMs = lastModifiedMs,
-                mimeType = mimeType,
-            )
-        return ItemEntity(queryKey = queryKey, packedItem = packedItem, rowUpdatedNs = 0L)
+    ): PackedItem {
+        return PackedItem(
+            type = PackedItemType.File,
+            itemId = ItemId(DataSourceName(source), id, userId),
+            displayName = name,
+            size = size,
+            lastModifiedMs = lastModifiedMs,
+            mimeType = mimeType,
+        )
     }
 
     private suspend fun <K : Any, V : Any> PagingSource<K, V>.loadAll(): List<V> {
@@ -90,17 +85,16 @@ class CacheDatabaseDaoTest {
     @Test
     fun testUpdateQueryItems_upsertsAndPurgesOrphans() = runBlocking {
         val queryKey = "u0:test_folder"
-        val item1 = createTestItem(queryKey, "/path/file1.txt", "file1.txt", 100L, 1000L)
-        val item2 = createTestItem(queryKey, "/path/file2.txt", "file2.txt", 200L, 2000L)
-        val item3 = createTestItem(queryKey, "/path/file3.txt", "file3.txt", 300L, 3000L)
+        val item1 = createTestItem("/path/file1.txt", "file1.txt", 100L, 1000L)
+        val item2 = createTestItem("/path/file2.txt", "file2.txt", 200L, 2000L)
+        val item3 = createTestItem("/path/file3.txt", "file3.txt", 300L, 3000L)
 
         // 1. Initial insert of item1 and item2
-        dao.updateQueryItems(queryKey, "filesystem", listOf(item1, item2))
+        dao.updateQueryItems(queryKey, rootId, listOf(item1, item2))
 
         // 2. Refresh query with item2 modified, item1 removed (orphan), and item3 added
-        val item2Updated =
-            item2.copy(packedItem = item2.packedItem.copy(displayName = "file2_renamed.txt"))
-        dao.updateQueryItems(queryKey, "filesystem", listOf(item2Updated, item3))
+        val item2Updated = item2.copy(displayName = "file2_renamed.txt")
+        dao.updateQueryItems(queryKey, rootId, listOf(item2Updated, item3))
 
         // 3. Verify item1 (orphan) was deleted, item2 was updated, and item3 was added
         val loadedItems =
@@ -115,10 +109,10 @@ class CacheDatabaseDaoTest {
     @Test
     fun testObserveItemsQuery_sortsByName() = runBlocking {
         val queryKey = "u0:sort_name"
-        val itemA = createTestItem(queryKey, "/a", "Alpha", 10L, 100L)
-        val itemB = createTestItem(queryKey, "/b", "Beta", 20L, 200L)
+        val itemA = createTestItem("/a", "Alpha", 10L, 100L)
+        val itemB = createTestItem("/b", "Beta", 20L, 200L)
 
-        dao.updateQueryItems(queryKey, "filesystem", listOf(itemB, itemA))
+        dao.updateQueryItems(queryKey, rootId, listOf(itemB, itemA))
 
         // Test Ascending Name Sort
         val ascItems =
@@ -138,10 +132,10 @@ class CacheDatabaseDaoTest {
     @Test
     fun testObserveItemsQuery_sortsByDateAndSize() = runBlocking {
         val queryKey = "u0:sort_date_size"
-        val oldSmall = createTestItem(queryKey, "/1", "Doc1", 10L, 1000L)
-        val newBig = createTestItem(queryKey, "/2", "Doc2", 500L, 9000L)
+        val oldSmall = createTestItem("/1", "Doc1", 10L, 1000L)
+        val newBig = createTestItem("/2", "Doc2", 500L, 9000L)
 
-        dao.updateQueryItems(queryKey, "filesystem", listOf(oldSmall, newBig))
+        dao.updateQueryItems(queryKey, rootId, listOf(oldSmall, newBig))
 
         // Test Date Modified (DESC)
         val dateItems =
@@ -160,11 +154,11 @@ class CacheDatabaseDaoTest {
     fun testDeleteQuery_isolatesQueryIds() = runBlocking {
         val query1 = "u0:folder1"
         val query2 = "u0:folder2"
-        val item1 = createTestItem(query1, "/f1", "F1")
-        val item2 = createTestItem(query2, "/f2", "F2")
+        val item1 = createTestItem("/f1", "F1")
+        val item2 = createTestItem("/f2", "F2")
 
-        dao.updateQueryItems(query1, "filesystem", listOf(item1))
-        dao.updateQueryItems(query2, "filesystem", listOf(item2))
+        dao.updateQueryItems(query1, rootId, listOf(item1))
+        dao.updateQueryItems(query2, rootId, listOf(item2))
 
         // Delete query1
         dao.deleteQuery(query1)
