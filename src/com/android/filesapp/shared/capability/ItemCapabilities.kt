@@ -37,7 +37,8 @@ data class ItemCapabilities(
     val sourceAttributable: SourceAttributable?,
     val uriResolvable: UriResolvable?,
     val childCreatable: ChildCreatable?,
-    val exifMetadataRetrievable: ExifMetadataRetrievable? = null,
+    val exifMetadataRetrievable: ExifMetadataRetrievable?,
+    val pathQueryable: PathQueryable?,
 ) {
     companion object {
         /**
@@ -53,6 +54,7 @@ data class ItemCapabilities(
             uriResolvable: UriResolvable? = null,
             childCreatable: ChildCreatable? = null,
             exifMetadataRetrievable: ExifMetadataRetrievable? = null,
+            pathQueryable: PathQueryable? = null,
         ) =
             ItemCapabilities(
                 deletable,
@@ -63,6 +65,7 @@ data class ItemCapabilities(
                 uriResolvable,
                 childCreatable,
                 exifMetadataRetrievable,
+                pathQueryable,
             )
 
         /** Empty capability set. */
@@ -80,5 +83,6 @@ data class ItemCapabilities(
             uriResolvable?.let { Capability.URI_RESOLVABLE },
             childCreatable?.let { Capability.CHILD_CREATABLE },
             exifMetadataRetrievable?.let { Capability.EXIF_METADATA_RETRIEVABLE },
+            pathQueryable?.let { Capability.PATH_QUERYABLE },
         )
 }
