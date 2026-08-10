@@ -46,11 +46,8 @@ import com.android.filesapp.clients.shared.composables.fileview.displaySizeBytes
 import com.android.filesapp.clients.shared.composables.fileview.formatDate
 import com.android.filesapp.clients.shared.composables.fileview.formatSize
 import com.android.filesapp.clients.shared.composables.fileview.formatType
-import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
-import com.android.filesapp.clients.shared.input.MouseInputHandler
-import com.android.filesapp.clients.shared.input.TouchInputHandler
-import com.android.filesapp.clients.shared.input.pointerGestures
+import com.android.filesapp.clients.shared.composables.fileview.interaction.thumbnailInteraction
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.shared.Root
 
@@ -112,21 +109,7 @@ fun ListItemScope.CompactRow() {
             selectionState = selectionState.value,
             sourceAttributable =
                 currentItem.capabilities.sourceAttributable.takeIf { currentItem is Root },
-            modifier =
-                Modifier.pointerGestures(
-                    touch = TouchInputHandler(onTap = { onIntent(ItemIntent.Toggle) }),
-                    mouse =
-                        MouseInputHandler(
-                            onSingleClick = {
-                                focusRequester.requestFocus()
-                                onIntent(ItemIntent.Toggle)
-                            },
-                            onDoubleClick = {
-                                focusRequester.requestFocus()
-                                onIntent(ItemIntent.Activate)
-                            },
-                        ),
-                ),
+            modifier = Modifier.thumbnailInteraction(focusRequester, onIntent),
         )
         Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {

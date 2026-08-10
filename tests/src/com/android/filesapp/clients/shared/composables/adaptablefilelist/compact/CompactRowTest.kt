@@ -299,6 +299,48 @@ class CompactRowTest {
     }
 
     @Test
+    fun mouseShiftClickOnThumbnail_whenNoSelection_triggersRangeSelect() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(
+            selectionState = ItemSelectionState.None,
+            onIntent = { receivedIntent = it },
+        ) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
+    fun mouseShiftClickOnThumbnail_whenSingleSelectActive_triggersRangeSelect() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Single, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
+    fun mouseShiftClickOnThumbnail_whenMultiSelectActive_triggersRangeSelect() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
     fun mouseDoubleClickOnThumbnail_triggersActivate() {
         val intents = mutableListOf<ItemIntent>()
 
@@ -399,6 +441,48 @@ class CompactRowTest {
                 mouse { click() }
             }
             assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseShiftClickOnRow_whenNoSelection_triggersRangeSelect() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(
+            selectionState = ItemSelectionState.None,
+            onIntent = { receivedIntent = it },
+        ) {
+            composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
+    fun mouseShiftClickOnRow_whenSingleSelectActive_triggersRangeSelect() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Single, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
+    fun mouseShiftClickOnRow_whenMultiSelectActive_triggersRangeSelect() {
+        var receivedIntent: ItemIntent? = null
+
+        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = { receivedIntent = it }) {
+            composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            assertThat(receivedIntent).isEqualTo(ItemIntent.ClearAndRangeSelect)
         }
     }
 

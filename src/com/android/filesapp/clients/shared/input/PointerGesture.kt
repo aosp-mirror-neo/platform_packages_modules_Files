@@ -18,7 +18,8 @@ package com.android.filesapp.clients.shared.input
 
 /** Keyboard modifier keys present during pointer interactions. */
 enum class KeyModifier {
-    CTRL
+    CTRL,
+    SHIFT,
 }
 
 sealed interface PointerGesture {
@@ -38,7 +39,7 @@ sealed interface PointerGesture {
      */
     sealed interface Mouse : PointerGesture {
         /**
-         * Emitted on mouse click. Key modifier combinations (e.g. Ctrl+Click) are passed via
+         * Emitted on mouse click. Key modifier combinations (e.g. Ctrl+Shift+Click) are passed via
          * [keyModifiers].
          */
         data class SingleClick(val keyModifiers: Set<KeyModifier> = emptySet()) : Mouse
