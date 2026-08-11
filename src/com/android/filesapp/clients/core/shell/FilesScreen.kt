@@ -148,7 +148,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                                     LocalAdaptiveProperties.current.windowSizeClass
                                         .widthSizeClass == WindowWidthSizeClass.Expanded
                                 ) {
-                                    Box(modifier = Modifier.weight(1f)) {
+                                    Box {
                                         pluginManager.contentForSlot(
                                             SingleSlot.SecondaryTopBarSlot,
                                             maxItems = 1,
