@@ -30,8 +30,11 @@ import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import androidx.paging.PagingData
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.testing.asPagingSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.R
 import com.android.filesapp.clients.core.shell.FilesTheme
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.selection.LocalSelection
@@ -41,10 +44,10 @@ import com.android.filesapp.clients.shared.selection.SelectionMode
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.MimeType
+import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
-import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -93,7 +96,15 @@ class FileGridTest {
         selection: SelectionImpl<Item> = SelectionImpl(),
         block: (SelectionImpl<Item>) -> Unit,
     ) {
-        val state = ItemsState(items = flowOf(PagingData.from(items)))
+        val state =
+            ItemsState(
+                items =
+                    Pager(
+                            config = PagingConfig(pageSize = 20),
+                            pagingSourceFactory = items.asPagingSourceFactory(),
+                        )
+                        .flow
+            )
         composeTestRule.setContent {
             FilesTheme {
                 CompositionLocalProvider(
@@ -563,6 +574,15 @@ class FileGridTest {
             node.performKeyInput { pressKey(Key.Enter) }
 
             verify(onActivate).invoke(testFiles[0])
+        }
+    }
+
+    @Test
+    fun fileGrid_empty_rendersEmptyDirectoryState() {
+        val onActivate: (Item) -> Unit = mock()
+
+        withFileGrid(onActivate, items = emptyList()) {
+            composeTestRule.onNodeWithStringResId(R.string.no_items).assertExists()
         }
     }
 }

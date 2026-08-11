@@ -216,4 +216,43 @@ class DirectoryScreenTest {
         composeTestRule.onNodeWithStringResId(R.string.column_name).assertExists()
         composeTestRule.onNodeWithText("vacation.jpg").assertExists()
     }
+
+    @Test
+    fun directoryScreen_emptyDirectory_rendersEmptyState() {
+        val mockLocalService = mock<LocalServiceForActiveUser>()
+        val mockQueryable = mock<Queryable>()
+        val dataSource = DataSourceName("test")
+        val emptyDir =
+            Directory(
+                id = ItemId(dataSource, "EmptyFolder", 0),
+                displayName = "EmptyFolder",
+                lastModifiedMs = null,
+                capabilities = ItemCapabilities.with(queryable = mockQueryable),
+            )
+
+        runBlocking {
+            whenever(mockQueryable.children(any(), any()))
+                .doReturn(
+                    PagedQueryResult(
+                        Pager(
+                                config = PagingConfig(pageSize = 20),
+                                pagingSourceFactory = emptyList<Item>().asPagingSourceFactory(),
+                            )
+                            .flow
+                    )
+                )
+        }
+
+        whenever(mockLocalService.resolve(any()))
+            .doReturn(flowOf(LoadingResponse.Success(emptyDir)))
+        whenever(navigator.primaryRoute)
+            .doReturn(MutableStateFlow<Route?>(Route.Directory(emptyDir.id)))
+        whenever(localServiceConnector.service).doReturn(MutableStateFlow(mockLocalService))
+
+        viewModel = DirectoryViewModel(navigator, localServiceConnector)
+
+        setDirectoryContent(DpSize(400.dp, 800.dp))
+
+        composeTestRule.onNodeWithStringResId(R.string.no_items).assertExists()
+    }
 }

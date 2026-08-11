@@ -34,6 +34,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
+import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
 import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
@@ -80,6 +81,10 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.file_list_failed_loading_files))
                 }
+            }
+
+            pagingItems.itemCount == 0 -> {
+                EmptyDirectoryView()
             }
 
             else -> {

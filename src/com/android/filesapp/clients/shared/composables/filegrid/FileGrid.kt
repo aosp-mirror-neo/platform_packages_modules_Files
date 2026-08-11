@@ -33,6 +33,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.android.filesapp.R
+import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
@@ -72,6 +73,10 @@ fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier =
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.file_list_failed_loading_files))
                 }
+            }
+
+            pagingItems.itemCount == 0 -> {
+                EmptyDirectoryView()
             }
 
             else -> {
