@@ -19,6 +19,7 @@ package com.android.filesapp.clients.shared.input
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -92,6 +93,49 @@ class PointerModifierTest {
     }
 
     @Test
+    fun mouse_twoClicksWithinTouchSlop_firesSingleClickAndDoubleClick() {
+        var singleClickCount = 0
+        var doubleClickCount = 0
+        runGestures(
+            mouse =
+                MouseInputHandler(
+                    onSingleClick = { singleClickCount++ },
+                    onDoubleClick = { doubleClickCount++ },
+                )
+        ) {
+            performMouseInput {
+                click(position = Offset(10f, 10f))
+                click(position = Offset(12f, 12f))
+            }
+        }
+
+        assertThat(singleClickCount).isEqualTo(1)
+        assertThat(doubleClickCount).isEqualTo(1)
+    }
+
+    @Test
+    fun mouse_twoClicksFarApart_firesTwoSingleClicks() {
+        var singleClickCount = 0
+        var doubleClickCount = 0
+        runGestures(
+            mouse =
+                MouseInputHandler(
+                    onSingleClick = { singleClickCount++ },
+                    onDoubleClick = { doubleClickCount++ },
+                )
+        ) {
+            performMouseInput {
+                click(position = Offset(10f, 10f))
+                val farApart = viewConfiguration.touchSlop + 50f
+                click(position = Offset(farApart, farApart))
+            }
+        }
+
+        assertThat(singleClickCount).isEqualTo(2)
+        assertThat(doubleClickCount).isEqualTo(0)
+    }
+
+    @Test
     fun mouse_followedByTouch_firesBothCallbacks() {
         var singleClickCount = 0
         var tapCount = 0
@@ -137,6 +181,31 @@ class PointerModifierTest {
         }
 
         assertThat(singleClickCount).isEqualTo(1)
+        assertThat(rightClickCount).isEqualTo(1)
+        assertThat(doubleClickCount).isEqualTo(0)
+    }
+
+    @Test
+    fun mouse_leftRightLeft_firesTwoSingleClicksAndRightClick() {
+        var singleClickCount = 0
+        var rightClickCount = 0
+        var doubleClickCount = 0
+        runGestures(
+            mouse =
+                MouseInputHandler(
+                    onSingleClick = { singleClickCount++ },
+                    onRightClick = { rightClickCount++ },
+                    onDoubleClick = { doubleClickCount++ },
+                )
+        ) {
+            performMouseInput {
+                click()
+                rightClick()
+                click()
+            }
+        }
+
+        assertThat(singleClickCount).isEqualTo(2)
         assertThat(rightClickCount).isEqualTo(1)
         assertThat(doubleClickCount).isEqualTo(0)
     }
