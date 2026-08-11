@@ -78,13 +78,13 @@ interface CacheDatabaseDao {
     fun observeItemsBySizeAsc(queryKey: String): PagingSource<Int, ItemEntity>
 
     fun observeItemsQuery(queryKey: String, sortState: SortState): PagingSource<Int, ItemEntity> {
-        return when (Pair(sortState.dimension, sortState.direction)) {
-            Pair(Column.NAME, SortDirection.ASCENDING) -> observeItemsByNameAsc(queryKey)
-            Pair(Column.NAME, SortDirection.DESCENDING) -> observeItemsByNameDesc(queryKey)
-            Pair(Column.MODIFIED, SortDirection.DESCENDING) -> observeItemsByDateDesc(queryKey)
-            Pair(Column.MODIFIED, SortDirection.ASCENDING) -> observeItemsByDateAsc(queryKey)
-            Pair(Column.SIZE, SortDirection.DESCENDING) -> observeItemsBySizeDesc(queryKey)
-            Pair(Column.SIZE, SortDirection.ASCENDING) -> observeItemsBySizeAsc(queryKey)
+        return when (sortState) {
+            SortState(Column.NAME, SortDirection.ASCENDING) -> observeItemsByNameAsc(queryKey)
+            SortState(Column.NAME, SortDirection.DESCENDING) -> observeItemsByNameDesc(queryKey)
+            SortState(Column.MODIFIED, SortDirection.DESCENDING) -> observeItemsByDateDesc(queryKey)
+            SortState(Column.MODIFIED, SortDirection.ASCENDING) -> observeItemsByDateAsc(queryKey)
+            SortState(Column.SIZE, SortDirection.DESCENDING) -> observeItemsBySizeDesc(queryKey)
+            SortState(Column.SIZE, SortDirection.ASCENDING) -> observeItemsBySizeAsc(queryKey)
             else -> observeItemsByDateDesc(queryKey)
         }
     }
