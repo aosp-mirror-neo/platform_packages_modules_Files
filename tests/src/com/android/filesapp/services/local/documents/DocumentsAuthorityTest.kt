@@ -165,9 +165,7 @@ class DocumentsAuthorityTest {
                     // Raw string check to avoid calls into package manager.
                     argThat { path?.startsWith("/root") ?: false },
                     anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
+                    anyOrNull<Bundle>(),
                     anyOrNull(),
                 )
             )
@@ -182,9 +180,7 @@ class DocumentsAuthorityTest {
                     // Raw string check to avoid calls into package manager.
                     argThat { path?.startsWith("/document") ?: false },
                     anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
+                    anyOrNull<Bundle>(),
                     anyOrNull(),
                 )
             )
@@ -225,9 +221,7 @@ class DocumentsAuthorityTest {
                 mockContentProviderClient.query(
                     argThat { path?.contains("/search") ?: false },
                     anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
+                    anyOrNull<Bundle>(),
                     anyOrNull(),
                 )
             )
