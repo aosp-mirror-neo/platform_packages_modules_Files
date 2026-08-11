@@ -43,6 +43,7 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.RootCategory
 import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.ChildCreatable
 import com.android.filesapp.shared.capability.Deletable
@@ -196,6 +197,14 @@ class LocalStorageDataSource(
                             } else {
                                 volume.getDescription(userContext)
                             }
+                        val category =
+                            if (volume.isPrimary && volume.isEmulated) {
+                                RootCategory.Local
+                            } else {
+                                // TODO(b/535759198): We need a better way to identify if the device
+                                // is an SD card vs USB or other removable media.
+                                RootCategory.Sd
+                            }
 
                         PackedItem(
                             PackedItemType.Root,
@@ -212,6 +221,7 @@ class LocalStorageDataSource(
                                     Capability.PATH_QUERYABLE to true,
                                 ),
                             isLocalOnly = true,
+                            category = category,
                         )
                     }
                 }
@@ -330,6 +340,7 @@ class LocalStorageDataSource(
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
                     isLocalOnly = item.isLocalOnly,
+                    category = item.category,
                 )
             }
             is PackedItemType.Directory -> {

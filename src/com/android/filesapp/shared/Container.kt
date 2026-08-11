@@ -41,6 +41,9 @@ data class Root(
 
     /** Whether this root is hosted strictly on local on-device storage. */
     val isLocalOnly: Boolean = false,
+
+    /** Semantic category of this storage root. */
+    val category: RootCategory = RootCategory.Other,
 ) : Container
 
 /**
