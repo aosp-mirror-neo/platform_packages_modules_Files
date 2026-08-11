@@ -63,6 +63,7 @@ data class PackedItem(
     val totalBytes: Long? = null,
     val availableBytes: Long? = null,
     val itemCapabilities: Long = 0L,
+    val isLocalOnly: Boolean = false,
 ) {
     val itemId: ItemId
         get() = ItemId(DataSourceName(source), internalId, userId)
@@ -78,6 +79,7 @@ data class PackedItem(
             totalBytes: Long? = null,
             availableBytes: Long? = null,
             itemCapabilities: Long = 0L,
+            isLocalOnly: Boolean = false,
         ): PackedItem =
             PackedItem(
                 type = type,
@@ -91,6 +93,7 @@ data class PackedItem(
                 totalBytes = totalBytes,
                 availableBytes = availableBytes,
                 itemCapabilities = itemCapabilities,
+                isLocalOnly = isLocalOnly,
             )
     }
 }
