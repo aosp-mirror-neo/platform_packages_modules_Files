@@ -63,5 +63,8 @@ class Capability<T> private constructor(val mask: Long, val extract: (ItemCapabi
 
         /** Requirement that an item must support querying its path. */
         val PATH_QUERYABLE = Capability(1L shl 8) { it.pathQueryable }
+
+        /** Requirement that an item supports searching its contents. */
+        val SEARCHABLE = Capability(1L shl 9) { it.searchable }
     }
 }
