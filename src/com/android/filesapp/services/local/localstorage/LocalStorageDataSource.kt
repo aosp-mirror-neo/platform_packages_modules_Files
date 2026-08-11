@@ -48,8 +48,10 @@ import com.android.filesapp.shared.capability.ChildCreatable
 import com.android.filesapp.shared.capability.Deletable
 import com.android.filesapp.shared.capability.ExifMetadataRetrievable
 import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.shared.capability.ItemPath
 import com.android.filesapp.shared.capability.Openable
 import com.android.filesapp.shared.capability.ParentQueryable
+import com.android.filesapp.shared.capability.PathQueryable
 import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.shared.isImage
 import com.android.filesapp.shared.isVideo
@@ -78,6 +80,8 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 
 /**
@@ -204,7 +208,8 @@ class LocalStorageDataSource(
                             availableBytes = dir.usableSpace,
                             itemCapabilities =
                                 capabilityBitField(
-                                    Capability.CHILD_CREATABLE to (dir.exists() && dir.canWrite())
+                                    Capability.CHILD_CREATABLE to (dir.exists() && dir.canWrite()),
+                                    Capability.PATH_QUERYABLE to true,
                                 ),
                         )
                     }
@@ -304,6 +309,10 @@ class LocalStorageDataSource(
             if ((item.itemCapabilities and Capability.EXIF_METADATA_RETRIEVABLE.mask) != 0L) {
                 LocalStorageExifMetadataRetrievable(path)
             } else null
+        val pathQueryable =
+            if ((item.itemCapabilities and Capability.PATH_QUERYABLE.mask) != 0L) {
+                LocalStoragePathQueryable(path)
+            } else null
         return when (item.type) {
             is PackedItemType.Root -> {
                 Root(
@@ -315,6 +324,7 @@ class LocalStorageDataSource(
                             sourceAttributable = sourceIconHandler,
                             childCreatable = childCreatable,
                             queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                            pathQueryable = pathQueryable,
                         ),
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
@@ -332,6 +342,7 @@ class LocalStorageDataSource(
                             sourceAttributable = sourceIconHandler,
                             childCreatable = childCreatable,
                             queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
+                            pathQueryable = pathQueryable,
                         ),
                 )
             }
@@ -357,6 +368,7 @@ class LocalStorageDataSource(
                             parentQueryable = LocalStorageParentQueryable(path),
                             sourceAttributable = sourceIconHandler,
                             exifMetadataRetrievable = exifRetriever,
+                            pathQueryable = pathQueryable,
                         ),
                     mimeType = MimeType.File(item.mimeType),
                     size = item.size ?: 0,
@@ -403,6 +415,7 @@ class LocalStorageDataSource(
                             Capability.DELETABLE to canDelete,
                             Capability.CHILD_CREATABLE to canCreateChild,
                             Capability.EXIF_METADATA_RETRIEVABLE to hasMetadata,
+                            Capability.PATH_QUERYABLE to true,
                         ),
                 )
             )
@@ -444,6 +457,42 @@ class LocalStorageDataSource(
             val parentPath = path.parent ?: return null
             val packedItem = getRoot(parentPath) ?: getItem(parentPath).getOrNull()
             return packedItem?.let { hydrate(it) as? Container }
+        }
+    }
+
+    private inner class LocalStoragePathQueryable(private val itemPath: Path) : PathQueryable {
+        override suspend fun path(): Result<ItemPath> {
+            return withContext(backgroundDispatcher) {
+                runCatching {
+                    val items =
+                        buildList {
+                                var current: Path? = itemPath
+                                while (current != null) {
+                                    val item = getItem(current).map { hydrate(it) }.getOrThrow()
+                                    add(item)
+                                    if (item is Root) {
+                                        return@buildList
+                                    }
+                                    current = current.parent
+                                }
+                                throw IllegalStateException("root not found for $itemPath")
+                            }
+                            .reversed()
+                    ItemPath(
+                        root =
+                            items.first() as? Root
+                                ?: throw IllegalStateException("expected first item to be root"),
+                        dirs =
+                            items.drop(1).dropLast(1).map {
+                                it as? Directory
+                                    ?: throw IllegalStateException(
+                                        "expected intermediate items to be directories"
+                                    )
+                            },
+                        self = items.last(),
+                    )
+                }
+            }
         }
     }
 

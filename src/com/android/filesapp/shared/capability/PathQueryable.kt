@@ -28,7 +28,14 @@ data class ItemPath(
     val dirs: List<Directory>,
     /** The item itself. */
     val self: Item,
-)
+) {
+    fun toList(): List<Item> =
+        if (root.id == self.id) {
+            listOf(root)
+        } else {
+            listOf(root, *dirs.toTypedArray(), self)
+        }
+}
 
 /** The logic for querying the hierarchical path to an item. */
 fun interface PathQueryable {

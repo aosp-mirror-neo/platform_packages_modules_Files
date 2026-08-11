@@ -21,6 +21,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.os.UserHandle
+import android.os.storage.StorageManager
+import android.os.storage.StorageVolume
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
@@ -32,6 +34,7 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
+import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Truth.assertThat
 import java.io.FileInputStream
@@ -48,6 +51,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -65,10 +69,24 @@ class LocalStorageDataSourceTest {
     private val mockContext = mock<Context>()
     private val mockContentResolver = mock<ContentResolver>()
     private val mockObservationManager = mock<ObservationManager>()
+    private val mockStorageManager = mock<StorageManager>()
 
     @Before
     fun setUp() {
         whenever(mockContext.contentResolver).thenReturn(mockContentResolver)
+        whenever(mockContext.getSystemService(StorageManager::class.java))
+            .thenReturn(mockStorageManager)
+        setUpVolumeRoot(tempFolder.root)
+    }
+
+    private fun setUpVolumeRoot(rootFolder: java.io.File): StorageVolume {
+        val mockVolume = mock<StorageVolume>()
+        whenever(mockVolume.directory).thenReturn(rootFolder)
+        whenever(mockVolume.isPrimary).thenReturn(true)
+        whenever(mockVolume.isEmulated).thenReturn(false)
+        whenever(mockVolume.getDescription(any())).thenReturn("Internal Storage")
+        whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
+        return mockVolume
     }
 
     private fun TestScope.createDataSource(): LocalStorageDataSource {
@@ -278,5 +296,130 @@ class LocalStorageDataSourceTest {
             assertThat(item).isInstanceOf(File::class.java)
             val fileItem = item as File
             assertThat(fileItem.capabilities.exifMetadataRetrievable).isNull()
+        }
+
+    @Test
+    fun testResolveRoot_hasPathQueryableCapability() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val rootItemId =
+                ItemId(
+                    LocalStorageDataSource.SOURCE_NAME,
+                    tempFolder.root.absolutePath,
+                    userHandle.identifier,
+                )
+            val item =
+                dataSource.hydrate(
+                    dataSource
+                        .resolveItem(rootItemId)
+                        .filterIsInstance<LoadingResponse.Success<PackedItem>>()
+                        .first()
+                        .data
+                )
+
+            assertThat(item).isInstanceOf(Root::class.java)
+            val pathQueryable = item.capabilities.pathQueryable
+            assertThat(pathQueryable).isNotNull()
+
+            val result = pathQueryable!!.path()
+            assertThat(result.isSuccess).isTrue()
+            with(result.getOrThrow()) {
+                assertThat(root.id).isEqualTo(rootItemId)
+                assertThat(dirs).isEmpty()
+                assertThat(self.id).isEqualTo(rootItemId)
+            }
+        }
+
+    @Test
+    fun testResolveFile_directChildOfRoot_pathQueryable() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val (tempFile, item) = createTestFile(dataSource, "test_file.txt")
+
+            val pathQueryable = item.capabilities.pathQueryable
+            assertThat(pathQueryable).isNotNull()
+
+            val result = pathQueryable!!.path()
+            assertThat(result.isSuccess).isTrue()
+            with(result.getOrThrow()) {
+                assertThat(root.id.internalId).isEqualTo(tempFolder.root.absolutePath)
+                assertThat(dirs).isEmpty()
+                assertThat(self.id.internalId).isEqualTo(tempFile.absolutePath)
+            }
+        }
+
+    @Test
+    fun testResolveNestedFile_pathQueryable() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val subDir1 = tempFolder.newFolder("dir1")
+            val subDir2 = java.io.File(subDir1, "dir2").apply { mkdir() }
+            val file = java.io.File(subDir2, "nested_file.txt").apply { writeText("Nested") }
+            val fileItemId =
+                ItemId(LocalStorageDataSource.SOURCE_NAME, file.absolutePath, userHandle.identifier)
+            val item =
+                dataSource.hydrate(
+                    dataSource
+                        .resolveItem(fileItemId)
+                        .filterIsInstance<LoadingResponse.Success<PackedItem>>()
+                        .first()
+                        .data
+                )
+
+            val pathQueryable = item.capabilities.pathQueryable
+            assertThat(pathQueryable).isNotNull()
+
+            val result = pathQueryable!!.path()
+            assertThat(result.isSuccess).isTrue()
+            with(result.getOrThrow()) {
+                assertThat(root.id.internalId).isEqualTo(tempFolder.root.absolutePath)
+                assertThat(dirs.map { it.id.internalId })
+                    .containsExactly(subDir1.absolutePath, subDir2.absolutePath)
+                    .inOrder()
+                assertThat(self.id.internalId).isEqualTo(file.absolutePath)
+            }
+        }
+
+    @Test
+    fun testPathQueryable_fileDeletedAfterResolve_returnsFailure() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val (tempFile, item) = createTestFile(dataSource, "test_file.txt")
+            val pathQueryable = requireNotNull(item.capabilities.pathQueryable)
+
+            tempFile.delete()
+
+            val result = pathQueryable.path()
+            assertThat(result.isFailure).isTrue()
+            assertThat(result.exceptionOrNull()).isInstanceOf(FileNotFoundException::class.java)
+        }
+
+    @Test
+    fun testPathQueryable_fileOutsideRoots_returnsFailure() =
+        runTest(testDispatcher) {
+            val otherFolder = tempFolder.newFolder("isolated_root")
+            setUpVolumeRoot(otherFolder)
+
+            val dataSource = createDataSource()
+            val fileOutside = tempFolder.newFile("outside.txt").apply { writeText("outside") }
+            val fileItemId =
+                ItemId(
+                    LocalStorageDataSource.SOURCE_NAME,
+                    fileOutside.absolutePath,
+                    userHandle.identifier,
+                )
+            val item =
+                dataSource.hydrate(
+                    dataSource
+                        .resolveItem(fileItemId)
+                        .filterIsInstance<LoadingResponse.Success<PackedItem>>()
+                        .first()
+                        .data
+                )
+
+            val pathQueryable = requireNotNull(item.capabilities.pathQueryable)
+            val result = pathQueryable.path()
+            assertThat(result.isFailure).isTrue()
+            assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
         }
 }
