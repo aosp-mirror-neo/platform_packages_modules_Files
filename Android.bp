@@ -16,6 +16,12 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
+// Team attribution for test failures.
+team {
+    name: "files_team",
+    trendy_team_id: "5092769766146048",
+}
+
 java_defaults {
     name: "filesapp_defaults",
     apex_available: [
