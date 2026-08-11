@@ -153,17 +153,25 @@ private class PointerGesturesNode(
                                     mouse.handle(PointerGesture.Mouse.RightClick)
                                     break
                                 }
-                                awaitMouseUp(secondDown)
-                                handleRelease()
-                                mouse.handle(PointerGesture.Mouse.DoubleClick)
-                                break
-                            } else {
-                                // A second down arrived within the double tap timeout but it is not
-                                // a mouse event. Transition to touch logic without losing the
-                                // event.
-                                down = secondDown
-                                continue
+                                if (
+                                    (secondDown.position - up.position).getDistance() <
+                                        viewConfiguration.touchSlop
+                                ) {
+                                    // The second click arrived within the double tap timeout and
+                                    // touch slop distance of the first click. Dispatch double
+                                    // click.
+                                    awaitMouseUp(secondDown)
+                                    handleRelease()
+                                    mouse.handle(PointerGesture.Mouse.DoubleClick)
+                                    break
+                                }
                             }
+
+                            // The second down was not consumed as a double click (e.g. outside
+                            // touch slop or non-mouse event). Transition to a new gesture without
+                            // losing the event.
+                            down = secondDown
+                            continue
                         } else {
                             // A custom touch handler is used instead of detectTapGestures to
                             // support interleaving mouse and touch events within the same gesture

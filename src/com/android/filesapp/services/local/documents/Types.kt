@@ -176,6 +176,9 @@ value class DocumentFlags(val raw: Int) {
 
     val hasMetadata: Boolean
         get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_METADATA) != 0
+
+    val supportsSubtreeSearch: Boolean
+        get() = (raw and DocumentsContract.Document.FLAG_SUPPORTS_SUBTREE_SEARCH) != 0
 }
 
 /**

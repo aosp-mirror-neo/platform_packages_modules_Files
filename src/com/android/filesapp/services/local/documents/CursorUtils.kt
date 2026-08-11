@@ -16,10 +16,12 @@
 package com.android.filesapp.services.local.documents
 
 import android.annotation.SuppressLint
+import android.content.ContentResolver
 import android.content.Context
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -37,6 +39,8 @@ import kotlinx.coroutines.flow.flowOn
 sealed interface DocumentsQuery {
     val authority: String
     val uri: Uri
+    val queryArgs: Bundle?
+        get() = null
 
     data class Document(override val authority: String, val documentId: EntryId.Document) :
         DocumentsQuery {
@@ -59,6 +63,35 @@ sealed interface DocumentsQuery {
         DocumentsQuery {
         override val uri: Uri
             get() = DocumentsContract.buildSearchDocumentsUri(authority, rootId, query)
+
+        override val queryArgs: Bundle
+            get() =
+                Bundle().apply {
+                    if (query.isNotEmpty()) {
+                        putString(DocumentsContract.QUERY_ARG_DISPLAY_NAME, query)
+                    }
+                }
+    }
+
+    data class SubtreeSearch(
+        override val authority: String,
+        val parentDocumentId: String,
+        val query: String,
+    ) : DocumentsQuery {
+        override val uri: Uri
+            get() =
+                DocumentsContract.buildSearchDocumentsUri(
+                    DocumentsContract.buildDocumentUri(authority, parentDocumentId),
+                    query,
+                )
+
+        override val queryArgs: Bundle
+            get() =
+                Bundle().apply {
+                    if (query.isNotEmpty()) {
+                        putString(DocumentsContract.QUERY_ARG_DISPLAY_NAME, query)
+                    }
+                }
     }
 }
 
@@ -142,7 +175,14 @@ fun loadDocuments(
         val flags: Int,
     )
     var index: Index? = null
-    return observeQuery(context, backgroundDispatcher, query.uri, projection, null) { cursor ->
+    return observeQuery(
+        context,
+        backgroundDispatcher,
+        query.uri,
+        projection,
+        null,
+        query.queryArgs,
+    ) { cursor ->
         if (index == null) {
             index =
                 Index(
@@ -201,62 +241,59 @@ private fun <T> observeQuery(
     uri: Uri,
     projection: Array<String>,
     limit: Int?,
+    queryArgs: Bundle? = null,
     handler: (Cursor) -> T,
 ): FlowResult<List<T>> =
     channelFlow {
             try {
                 // TODO(b/505174337): Configure ANR timeout.
                 context.contentResolver.acquireUnstableContentProviderClient(uri)?.use { client ->
+                    val args = queryArgs ?: Bundle()
+                    if (limit != null) {
+                        args.putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
+                    }
                     while (true) {
                         // TODO(b/512281882): A CancellationSignal should cancel this call when the
                         // coroutine is cancelled, but it's not propagated to the provider right
                         // now.
-                        client
-                            .query(
-                                uri,
-                                projection,
-                                /*selection=*/ null,
-                                /*selectionArgs=*/ null,
-                                /*sortOrder=*/ null,
-                                /*cancellationSignal=*/ null,
-                            )
-                            ?.use { cursor ->
-                                // Start tracking content changes from this cursor immediately.
-                                val contentChanged = MutableStateFlow(false)
-                                val observer =
-                                    object : ContentObserver(Handler(Looper.getMainLooper())) {
-                                        override fun onChange(selfChange: Boolean) {
-                                            super.onChange(selfChange)
-                                            // Guard against multiple consecutive notifications that
-                                            // get queued
-                                            // to the handler.
-                                            if (contentChanged.value) {
-                                                return
-                                            }
-                                            contentChanged.value = true
-                                            cursor.unregisterContentObserver(this)
+                        client.query(uri, projection, args, /* cancellationSignal= */ null)?.use {
+                            cursor ->
+                            // Start tracking content changes from this cursor immediately.
+                            val contentChanged = MutableStateFlow(false)
+                            val observer =
+                                object : ContentObserver(Handler(Looper.getMainLooper())) {
+                                    override fun onChange(selfChange: Boolean) {
+                                        super.onChange(selfChange)
+                                        // Guard against multiple consecutive notifications that
+                                        // get queued
+                                        // to the handler.
+                                        if (contentChanged.value) {
+                                            return
                                         }
-                                    }
-                                cursor.registerContentObserver(observer)
-                                val allItems = sequence {
-                                    while (cursor.moveToNext() && !contentChanged.value) {
-                                        yield(handler(cursor))
+                                        contentChanged.value = true
+                                        cursor.unregisterContentObserver(this)
                                     }
                                 }
-                                if (contentChanged.value) {
-                                    continue
+                            cursor.registerContentObserver(observer)
+                            val allItems = sequence {
+                                while (cursor.moveToNext() && !contentChanged.value) {
+                                    yield(handler(cursor))
                                 }
-                                val items =
-                                    if (limit != null) {
-                                            allItems.take(limit)
-                                        } else {
-                                            allItems
-                                        }
-                                        .toList()
-                                send(LoadingResponse.Success(items))
-                                // Wait for a notification change on the cursor.
-                                contentChanged.first { it }
                             }
+                            if (contentChanged.value) {
+                                continue
+                            }
+                            val items =
+                                if (limit != null) {
+                                        allItems.take(limit)
+                                    } else {
+                                        allItems
+                                    }
+                                    .toList()
+                            send(LoadingResponse.Success(items))
+                            // Wait for a notification change on the cursor.
+                            contentChanged.first { it }
+                        }
                             ?: run {
                                 send(LoadingResponse.Error(IOException("query: null cursor")))
                                 break

@@ -120,13 +120,7 @@ constructor(
         directoryItem
             .map { loadResult ->
                 val item = (loadResult as? LoadingResponse.Success)?.data ?: return@map emptyList()
-                val path = mutableListOf<Item>()
-                var current: Item? = item
-                while (current != null) {
-                    path.add(0, current)
-                    current = current.capabilities.parentQueryable?.parent()
-                }
-                path
+                item.capabilities.pathQueryable?.path()?.getOrNull()?.toList() ?: listOf(item)
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

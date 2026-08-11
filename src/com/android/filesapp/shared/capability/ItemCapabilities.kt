@@ -39,6 +39,7 @@ data class ItemCapabilities(
     val childCreatable: ChildCreatable?,
     val exifMetadataRetrievable: ExifMetadataRetrievable?,
     val pathQueryable: PathQueryable?,
+    val searchable: Searchable?,
 ) {
     companion object {
         /**
@@ -55,6 +56,7 @@ data class ItemCapabilities(
             childCreatable: ChildCreatable? = null,
             exifMetadataRetrievable: ExifMetadataRetrievable? = null,
             pathQueryable: PathQueryable? = null,
+            searchable: Searchable? = null,
         ) =
             ItemCapabilities(
                 deletable,
@@ -66,6 +68,7 @@ data class ItemCapabilities(
                 childCreatable,
                 exifMetadataRetrievable,
                 pathQueryable,
+                searchable,
             )
 
         /** Empty capability set. */
@@ -84,5 +87,6 @@ data class ItemCapabilities(
             childCreatable?.let { Capability.CHILD_CREATABLE },
             exifMetadataRetrievable?.let { Capability.EXIF_METADATA_RETRIEVABLE },
             pathQueryable?.let { Capability.PATH_QUERYABLE },
+            searchable?.let { Capability.SEARCHABLE },
         )
 }
