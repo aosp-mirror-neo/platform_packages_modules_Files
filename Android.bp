@@ -80,7 +80,6 @@ java_defaults {
     ],
     lint: {
         extra_check_modules: ["FilesAppLintChecks"],
-        baseline_filename: "lint-baseline.xml",
     },
 }
 
@@ -139,6 +138,9 @@ android_library {
     static_libs: [
         "FilesAppGlobalShared",
     ],
+    lint: {
+        baseline_filename: "lint-baseline.xml",
+    },
 }
 
 android_library {
@@ -276,4 +278,7 @@ android_app {
         "com.android.files",
         "//apex_available:platform",
     ],
+    lint: {
+        baseline_filename: "lint-baseline.xml",
+    },
 }
