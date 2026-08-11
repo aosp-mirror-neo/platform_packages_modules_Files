@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.compact
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +46,7 @@ import com.android.filesapp.clients.shared.composables.fileview.formatSize
 import com.android.filesapp.clients.shared.composables.fileview.formatType
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
 import com.android.filesapp.clients.shared.composables.fileview.interaction.thumbnailInteraction
+import com.android.filesapp.clients.shared.composables.fileview.rowItemBackground
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.shared.Root
 
@@ -76,26 +75,17 @@ fun ListItemScope.CompactRow() {
             .joinToString(" • ")
             .ifEmpty { null }
 
-    val isWindowFocused = LocalWindowInfo.current.isWindowFocused
-    val backgroundColor =
-        when (selectionState.value) {
-            ItemSelectionState.Highlighted,
-            ItemSelectionState.CheckSelect ->
-                if (isWindowFocused) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f)
-                }
-            ItemSelectionState.None -> MaterialTheme.colorScheme.surfaceBright
-        }
-
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             Modifier.fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 1.dp)
                 .clip(RectangleShape)
-                .background(backgroundColor)
+                .rowItemBackground(
+                    isSelected = selectionState.value != ItemSelectionState.None,
+                    selectedColor = MaterialTheme.colorScheme.secondaryContainer,
+                    unselectedColor = MaterialTheme.colorScheme.surfaceBright,
+                )
                 .itemInteraction(
                     inputModeManager,
                     focusRequester,
