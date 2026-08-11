@@ -19,6 +19,7 @@ package com.android.filesapp.clients.plugins.preview.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.isAudio
 import com.android.filesapp.shared.isImage
@@ -33,17 +34,13 @@ import com.android.filesapp.shared.isVideo
  * @param file The [File] to render.
  */
 @Composable
-fun UniversalMediaRenderer(
-    file: File,
-) {
-    Box(
-        contentAlignment = Alignment.Center
-    ) {
+fun UniversalMediaRenderer(file: File, modifier: Modifier = Modifier) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
         if (file.capabilities.openable != null) {
             val mimeType = file.mimeType
             when {
                 mimeType.isImage() -> {
-                    // TODO: Implement Glide image rendering using openable.
+                    ImagePreview(file = file)
                 }
                 mimeType.isVideo() -> {
                     // TODO: Implement Media3 video playback using openable.
