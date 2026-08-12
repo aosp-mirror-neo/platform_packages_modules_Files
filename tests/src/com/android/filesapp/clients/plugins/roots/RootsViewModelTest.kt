@@ -18,6 +18,8 @@ package com.android.filesapp.clients.plugins.roots
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.localservice.LoadingResponse
@@ -46,6 +48,7 @@ class RootsViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
     private val localService = mock<LocalServiceForActiveUser>()
+    private val session = Session()
     private val rootsFlow = MutableStateFlow<LoadingResponse<List<Root>>>(LoadingResponse.Loading())
 
     @Before
@@ -60,7 +63,7 @@ class RootsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = RootsViewModel(localServiceConnector, mock())
+    private fun createViewModel() = RootsViewModel(localServiceConnector, mock(), session)
 
     @Test
     fun roots_initiallyLoading() = runTest {
@@ -79,6 +82,21 @@ class RootsViewModelTest {
 
         assertThat(viewModel.roots.value).isInstanceOf(LoadingResponse.Success::class.java)
         assertThat((viewModel.roots.value as LoadingResponse.Success).data).isEqualTo(testRoots)
+    }
+
+    @Test
+    fun roots_filtersNonLocalWhenLocalOnly() = runTest {
+        session.initialize(RuntimeConfiguration(localOnly = true))
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.roots.collect {} }
+
+        val nonLocalRoot = createTestRoot(id = "1", displayName = "Non-local", isLocalOnly = false)
+        val localRoot = createTestRoot(id = "2", displayName = "Local", isLocalOnly = true)
+        rootsFlow.value = LoadingResponse.Success(listOf(nonLocalRoot, localRoot))
+
+        assertThat(viewModel.roots.value).isInstanceOf(LoadingResponse.Success::class.java)
+        assertThat((viewModel.roots.value as LoadingResponse.Success).data)
+            .containsExactly(localRoot)
     }
 
     @Test

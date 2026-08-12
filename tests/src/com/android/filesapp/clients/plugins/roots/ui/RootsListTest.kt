@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.plugins.roots.RootsViewModel
 import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
@@ -63,7 +64,7 @@ class RootsListTest {
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(localService))
         whenever(localService.observeRoots()).doReturn(rootsFlow)
 
-        viewModel = RootsViewModel(localServiceConnector, navigator)
+        viewModel = RootsViewModel(localServiceConnector, navigator, Session())
         hiltRule.inject()
     }
 

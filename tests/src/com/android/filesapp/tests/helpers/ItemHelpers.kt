@@ -102,6 +102,7 @@ fun createTestRoot(
     availableBytes: Long = 1024L * 1024 * 50,
     source: DataSourceName = DataSourceName("test"),
     userId: Int = 0,
+    isLocalOnly: Boolean = false,
 ) =
     Root(
         id = ItemId(source, id, userId),
@@ -110,6 +111,7 @@ fun createTestRoot(
         capabilities = capabilities,
         totalBytes = totalBytes,
         availableBytes = availableBytes,
+        isLocalOnly = isLocalOnly,
     )
 
 /** Helper to wrap a [LocalService] for testing. */

@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
+import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
@@ -48,6 +49,7 @@ class RootsViewModel
 constructor(
     private val localServiceForActiveUserConnector: LocalServiceForActiveUserConnector,
     private val navigator: Navigator,
+    private val session: Session,
 ) : ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -57,7 +59,15 @@ constructor(
                 if (service == null) {
                     flowOf(LoadingResponse.Loading())
                 } else {
-                    service.observeRoots()
+                    service.observeRoots().map { response ->
+                        response.map { roots ->
+                            if (session.state.localOnly) {
+                                roots.filter { it.isLocalOnly }
+                            } else {
+                                roots
+                            }
+                        }
+                    }
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), LoadingResponse.Loading())

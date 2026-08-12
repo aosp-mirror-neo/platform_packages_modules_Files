@@ -38,6 +38,9 @@ data class Root(
 
     /** The number of bytes available in this root. */
     val availableBytes: Long?,
+
+    /** Whether this root is hosted strictly on local on-device storage. */
+    val isLocalOnly: Boolean = false,
 ) : Container
 
 /**
