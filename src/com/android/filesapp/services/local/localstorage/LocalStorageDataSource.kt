@@ -211,6 +211,7 @@ class LocalStorageDataSource(
                                     Capability.CHILD_CREATABLE to (dir.exists() && dir.canWrite()),
                                     Capability.PATH_QUERYABLE to true,
                                 ),
+                            isLocalOnly = true,
                         )
                     }
                 }
@@ -328,6 +329,7 @@ class LocalStorageDataSource(
                         ),
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
+                    isLocalOnly = item.isLocalOnly,
                 )
             }
             is PackedItemType.Directory -> {

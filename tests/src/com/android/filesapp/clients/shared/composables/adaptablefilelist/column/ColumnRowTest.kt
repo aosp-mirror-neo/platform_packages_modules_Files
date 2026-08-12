@@ -289,6 +289,20 @@ class ColumnRowTest {
     }
 
     @Test
+    fun interactionOnThumbnail_mouseCtrlShiftClick_triggersRangeSelect() {
+        withColumnRow { onIntent ->
+            composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
+                key {
+                    keyDown(Key.CtrlLeft)
+                    keyDown(Key.ShiftLeft)
+                }
+                mouse { click() }
+            }
+            verify(onIntent).invoke(ItemIntent.RangeSelect)
+        }
+    }
+
+    @Test
     fun interactionOnThumbnail_mouseDoubleClick_triggersActivate() {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { doubleClick() }

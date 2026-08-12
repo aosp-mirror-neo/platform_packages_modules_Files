@@ -282,6 +282,7 @@ class DocumentsAuthority(
                         ),
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
+                    isLocalOnly = item.isLocalOnly,
                 )
             }
             is PackedItemType.Directory -> {
@@ -483,6 +484,7 @@ class DocumentsAuthority(
                     Capability.CHILD_CREATABLE to flags.supportsCreate,
                     Capability.SEARCHABLE to flags.supportsSearch,
                 ),
+            isLocalOnly = flags.isLocalOnly,
         )
     }
 
