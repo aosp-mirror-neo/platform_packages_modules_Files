@@ -60,13 +60,7 @@ constructor(
                     flowOf(LoadingResponse.Loading())
                 } else {
                     service.observeRoots().map { response ->
-                        response.map { roots ->
-                            if (session.state.localOnly) {
-                                roots.filter { it.isLocalOnly }
-                            } else {
-                                roots
-                            }
-                        }
+                        response.map { roots -> roots.filterForSession(session.state).orderRoots() }
                     }
                 }
             }
