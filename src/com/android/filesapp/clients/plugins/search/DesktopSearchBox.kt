@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.ui.obtainViewModel
@@ -56,6 +57,7 @@ fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
     val navigator = LocalNavigator.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    val searchScope by viewModel.searchScope.collectAsStateWithLifecycle()
 
     var isTextFieldFocused by remember { mutableStateOf(false) }
 
@@ -88,7 +90,7 @@ fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
                     Modifier.onFocusChanged { focusState ->
                         isTextFieldFocused = focusState.hasFocus
                     },
-                placeholder = { Text(stringResource(R.string.search_files_everywhere)) },
+                placeholder = { Text(searchScope.placeholderText()) },
                 leadingIcon = {
                     Icon(
                         Icons.Default.Search,

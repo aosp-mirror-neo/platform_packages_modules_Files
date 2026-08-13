@@ -105,4 +105,59 @@ class DesktopPickerFooterTest {
         composeTestRule.onNodeWithTag("Primary").assertIsDisplayed()
         composeTestRule.onNodeWithTag("Secondary").assertIsDisplayed()
     }
+
+    /**
+     * Verifies that content registered for [SingleSlot.PickerFooterMainContent] is displayed
+     * correctly within the footer.
+     */
+    @Test
+    fun mainContentIsDisplayed() {
+        val testPlugin =
+            object : Plugin {
+                override val id = "test_plugin"
+                override val slotRegistrations =
+                    listOf(
+                        SlotRegistration(
+                            type = SingleSlot.PickerFooterMainContent,
+                            content = {
+                                PluginContent(
+                                    id = "test_main_content",
+                                    priority = Order.FIRST,
+                                    content = {
+                                         Text(
+                                            "Main Content",
+                                            modifier = Modifier.testTag("MainContent"),
+                                        )
+                                    },
+                                )
+                            },
+                        ),
+                    )
+            }
+
+        val session = Session()
+        val pluginManager =
+            PluginManager(
+                pluginSpecs =
+                    setOf(
+                        PluginSpec(
+                            id = testPlugin.id,
+                            isEnabled = { true },
+                            lazyPlugin = Lazy { testPlugin },
+                        )
+                    ),
+                session = session,
+            )
+
+        composeTestRule.setContent {
+            FilesTheme {
+                CompositionLocalProvider(LocalSlotRenderer provides pluginManager) {
+                    DesktopPickerFooter()
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Main Content").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("MainContent").assertIsDisplayed()
+    }
 }

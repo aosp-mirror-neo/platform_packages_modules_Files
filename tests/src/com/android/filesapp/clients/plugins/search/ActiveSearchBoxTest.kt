@@ -27,11 +27,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.shared.capability.Searchable
 import com.android.filesapp.tests.HiltTestActivity
 import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -52,8 +54,10 @@ class ActiveSearchBoxTest {
     private fun setContent(
         mockNavigator: Navigator = mock(),
         mockSearchViewModel: SearchViewModel = mock(),
+        searchScope: SearchScope = SearchScope.Everywhere,
     ) {
         whenever(mockSearchViewModel.textFieldState).thenReturn(TextFieldState())
+        whenever(mockSearchViewModel.searchScope).thenReturn(MutableStateFlow(searchScope))
         composeTestRule.setContent {
             CompositionLocalProvider(LocalNavigator provides mockNavigator) {
                 ActiveSearchBox(viewModel = mockSearchViewModel)
@@ -109,5 +113,21 @@ class ActiveSearchBoxTest {
 
         // State should be empty
         assertEquals("", textFieldState.text.toString())
+    }
+
+    @Test
+    fun renders_scopedSearch_displaysDirectoryName() {
+        val mockNavigator = mock<Navigator>()
+        val mockSearchViewModel = mock<SearchViewModel>()
+        setContent(
+            mockNavigator = mockNavigator,
+            mockSearchViewModel = mockSearchViewModel,
+            searchScope = SearchScope.CurrentDirectory("Downloads", mock<Searchable>()),
+        )
+
+        composeTestRule.waitForIdle()
+        composeTestRule
+            .onNodeWithStringResId(R.string.search_in_directory, "Downloads")
+            .assertExists()
     }
 }

@@ -30,7 +30,9 @@ import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import androidx.paging.PagingData
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.testing.asPagingSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.core.shell.FilesTheme
@@ -50,7 +52,6 @@ import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
-import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -100,7 +101,15 @@ class AdaptableFileListTest {
         isDesktop: Boolean = false,
         block: (SelectionImpl<Item>) -> Unit,
     ) {
-        val state = ItemsState(items = flowOf(PagingData.from(items)))
+        val state =
+            ItemsState(
+                items =
+                    Pager(
+                            config = PagingConfig(pageSize = 20),
+                            pagingSourceFactory = items.asPagingSourceFactory(),
+                        )
+                        .flow
+            )
         composeTestRule.setContent {
             FilesTheme(isDesktopOverride = isDesktop) {
                 CompositionLocalProvider(
@@ -620,6 +629,15 @@ class AdaptableFileListTest {
 
             // Verify row is present
             composeTestRule.onNodeWithText("test_file_0.txt").assertExists()
+        }
+    }
+
+    @Test
+    fun adaptableFileList_empty_rendersEmptyDirectoryState() {
+        val layout = CompactLayout()
+
+        withAdaptableFileList(layout = layout, items = emptyList()) {
+            composeTestRule.onNodeWithStringResId(R.string.no_items).assertExists()
         }
     }
 }

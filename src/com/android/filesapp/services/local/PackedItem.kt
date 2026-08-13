@@ -18,6 +18,7 @@ package com.android.filesapp.services.local
 
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.RootCategory
 import com.android.filesapp.shared.capability.Capability
 import kotlin.collections.sumOf
 
@@ -64,6 +65,7 @@ data class PackedItem(
     val availableBytes: Long? = null,
     val itemCapabilities: Long = 0L,
     val isLocalOnly: Boolean = false,
+    val category: RootCategory = RootCategory.Other,
 ) {
     val itemId: ItemId
         get() = ItemId(DataSourceName(source), internalId, userId)
@@ -80,6 +82,7 @@ data class PackedItem(
             availableBytes: Long? = null,
             itemCapabilities: Long = 0L,
             isLocalOnly: Boolean = false,
+            category: RootCategory = RootCategory.Other,
         ): PackedItem =
             PackedItem(
                 type = type,
@@ -94,6 +97,7 @@ data class PackedItem(
                 availableBytes = availableBytes,
                 itemCapabilities = itemCapabilities,
                 isLocalOnly = isLocalOnly,
+                category = category,
             )
     }
 }

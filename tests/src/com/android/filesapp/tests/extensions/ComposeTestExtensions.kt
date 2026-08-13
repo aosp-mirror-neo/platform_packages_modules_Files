@@ -26,21 +26,26 @@ import androidx.test.core.app.ApplicationProvider
 
 /**
  * Extension function to find a node with a given string resource ID by resolving it to its actual
- * value.
+ * value, optionally formatting it with [formatArgs].
  */
-fun ComposeTestRule.onNodeWithStringResId(@StringRes resId: Int): SemanticsNodeInteraction {
+fun ComposeTestRule.onNodeWithStringResId(
+    @StringRes resId: Int,
+    vararg formatArgs: Any,
+): SemanticsNodeInteraction {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    return onNodeWithText(context.getString(resId))
+    return onNodeWithText(context.getString(resId, *formatArgs))
 }
 
 /**
  * Extension function to find a node with a given content description string resource ID by
- * resolving it to its actual content description value (using [onNodeWithContentDescription]). For
- * matching nodes by text, use [onNodeWithStringResId].
+ * resolving it to its actual content description value (using [onNodeWithContentDescription]),
+ * optionally formatting it with [formatArgs]. For matching nodes by text, use
+ * [onNodeWithStringResId].
  */
 fun ComposeTestRule.onNodeWithContentDescriptionResId(
-    @StringRes resId: Int
+    @StringRes resId: Int,
+    vararg formatArgs: Any,
 ): SemanticsNodeInteraction {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    return onNodeWithContentDescription(context.getString(resId))
+    return onNodeWithContentDescription(context.getString(resId, *formatArgs))
 }

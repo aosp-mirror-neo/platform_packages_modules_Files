@@ -115,6 +115,7 @@
 
   <!-- Search Plugin strings -->
   <string name="search_files_everywhere">Search files everywhere</string>
+  <string name="search_in_directory">Search \"<xliff:g id="directory_name" example="Downloads">%1$s</xliff:g>\"</string>
   <string name="filter_results">Filter results</string>
   <string name="clear_search_query">Clear search query</string>
   <string name="search_back">Back</string>
@@ -132,4 +133,5 @@
   <string name="file_name_label">File name</string>
   <string name="file_name_error_empty">File name cannot be empty</string>
   <string name="error_loading_image">Error loading image</string>
+  <string name="no_items">No items</string>
 </resources>

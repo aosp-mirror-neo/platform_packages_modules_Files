@@ -22,6 +22,7 @@ import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.RootCategory
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.tests.helpers.createTestRoot
 import com.google.common.truth.Truth.assertThat
@@ -97,6 +98,49 @@ class RootsViewModelTest {
         assertThat(viewModel.roots.value).isInstanceOf(LoadingResponse.Success::class.java)
         assertThat((viewModel.roots.value as LoadingResponse.Success).data)
             .containsExactly(localRoot)
+    }
+
+    @Test
+    fun roots_filtersAndOrdersEmittedRoots() = runTest {
+        session.initialize(RuntimeConfiguration(localOnly = true))
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.roots.collect {} }
+
+        val otherRoot =
+            createTestRoot(
+                id = "1",
+                displayName = "Other",
+                isLocalOnly = false,
+                category = RootCategory.Other,
+            )
+        val hiddenRoot =
+            createTestRoot(
+                id = "2",
+                displayName = "Hidden",
+                isLocalOnly = true,
+                category = RootCategory.Hidden,
+            )
+        val downloadsRoot =
+            createTestRoot(
+                id = "3",
+                displayName = "Downloads",
+                isLocalOnly = true,
+                category = RootCategory.Downloads,
+            )
+        val localRoot =
+            createTestRoot(
+                id = "4",
+                displayName = "Local",
+                isLocalOnly = true,
+                category = RootCategory.Local,
+            )
+        rootsFlow.value =
+            LoadingResponse.Success(listOf(otherRoot, hiddenRoot, downloadsRoot, localRoot))
+
+        assertThat(viewModel.roots.value).isInstanceOf(LoadingResponse.Success::class.java)
+        assertThat((viewModel.roots.value as LoadingResponse.Success).data)
+            .containsExactly(downloadsRoot, localRoot)
+            .inOrder()
     }
 
     @Test

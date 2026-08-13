@@ -28,6 +28,7 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.RootCategory
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.ParentQueryable
 import com.android.filesapp.shared.capability.SourceAttributable
@@ -103,6 +104,7 @@ fun createTestRoot(
     source: DataSourceName = DataSourceName("test"),
     userId: Int = 0,
     isLocalOnly: Boolean = false,
+    category: RootCategory = RootCategory.Other,
 ) =
     Root(
         id = ItemId(source, id, userId),
@@ -112,6 +114,7 @@ fun createTestRoot(
         totalBytes = totalBytes,
         availableBytes = availableBytes,
         isLocalOnly = isLocalOnly,
+        category = category,
     )
 
 /** Helper to wrap a [LocalService] for testing. */
