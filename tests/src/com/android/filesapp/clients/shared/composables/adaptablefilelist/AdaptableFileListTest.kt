@@ -16,8 +16,12 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
@@ -612,6 +616,159 @@ class AdaptableFileListTest {
 
             verify(onActivate).invoke(testFiles[0])
         }
+    }
+
+    @Test
+    fun arrowKeys_navigatesAndSingleSelects() {
+        val testFiles = createTestFiles(2)
+        withAdaptableFileList(layout = CompactLayout(), items = testFiles) { selection ->
+            val node0 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt")))
+                )
+            val node1 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt")))
+                )
+
+            // Select zeroth row first and press Down arrow to navigate to first row
+            performClick("test_file_0.txt")
+            node0.performKeyInput { pressKey(Key.DirectionDown) }
+            // First row should gain the focus and get selected.
+            node0.assertIsNotFocused()
+            node1.assertIsFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
+
+            // Press Up arrow on first row to navigate back to zeroth row
+            node1.performKeyInput { pressKey(Key.DirectionUp) }
+            // Zeroth row should gain back the focus and get selected
+            node0.assertIsFocused()
+            node1.assertIsNotFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
+        }
+    }
+
+    @Test
+    fun tabAndShiftTab_navigatesAndSingleSelects() {
+        val testFiles = createTestFiles(2)
+        withAdaptableFileList(layout = CompactLayout(), items = testFiles) { selection ->
+            val node0 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt")))
+                )
+            val node1 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt")))
+                )
+
+            // Select zeroth row first and press Tab to navigate to first row
+            performClick("test_file_0.txt")
+            node0.performKeyInput { pressKey(Key.Tab) }
+            // First row should gain the focus and get selected.
+            node0.assertIsNotFocused()
+            node1.assertIsFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
+
+            // Press Shift+Tab on first row to navigate back to zeroth row
+            node1.performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                key { keyDown(Key.Tab) }
+                key { keyUp(Key.Tab) }
+                key { keyUp(Key.ShiftLeft) }
+            }
+            // Zeroth row should gain back the focus and get selected
+            node0.assertIsFocused()
+            node1.assertIsNotFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
+        }
+    }
+
+    @Test
+    fun arrowKey_onlyNavigatesAndSelectsOnCurrentList() {
+        val files1 =
+            listOf<Item>(
+                createTestFile(id = "1_0", displayName = "list1_file0.txt"),
+                createTestFile(id = "1_1", displayName = "list1_file1.txt"),
+            )
+        val files2 =
+            listOf<Item>(
+                createTestFile(id = "2_0", displayName = "list2_file0.txt"),
+                createTestFile(id = "2_1", displayName = "list2_file1.txt"),
+            )
+        val selection1 = SelectionImpl<Item>()
+        val selection2 = SelectionImpl<Item>()
+
+        val state1 =
+            ItemsState(
+                items =
+                    Pager(
+                            config = PagingConfig(pageSize = 20),
+                            pagingSourceFactory = files1.asPagingSourceFactory(),
+                        )
+                        .flow
+            )
+        val state2 =
+            ItemsState(
+                items =
+                    Pager(
+                            config = PagingConfig(pageSize = 20),
+                            pagingSourceFactory = files2.asPagingSourceFactory(),
+                        )
+                        .flow
+            )
+
+        composeTestRule.setContent {
+            FilesTheme {
+                Row {
+                    CompositionLocalProvider(
+                        LocalSelection provides selection1,
+                        LocalClock provides systemClock,
+                    ) {
+                        AdaptableFileList(
+                            state = state1,
+                            layout = CompactLayout(),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    CompositionLocalProvider(
+                        LocalSelection provides selection2,
+                        LocalClock provides systemClock,
+                    ) {
+                        AdaptableFileList(
+                            state = state2,
+                            layout = CompactLayout(),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+
+        val nodeA0 =
+            composeTestRule.onNode(isFocusable().and(hasAnyDescendant(hasText("list1_file0.txt"))))
+        val nodeA1 =
+            composeTestRule.onNode(isFocusable().and(hasAnyDescendant(hasText("list1_file1.txt"))))
+        val nodeB0 =
+            composeTestRule.onNode(isFocusable().and(hasAnyDescendant(hasText("list2_file0.txt"))))
+        val nodeB1 =
+            composeTestRule.onNode(isFocusable().and(hasAnyDescendant(hasText("list2_file1.txt"))))
+
+        // Select zeroth item in List 1 and navigate down
+        performClick("list1_file0.txt")
+        nodeA0.performKeyInput { pressKey(Key.DirectionDown) }
+
+        // First item in List 1 should gain focus and get selected
+        nodeA1.assertIsFocused()
+        assertThat(selection1.selectedItems).containsExactly(files1[1])
+
+        // List 2 should be unaffected
+        nodeB0.assertIsNotFocused()
+        nodeB1.assertIsNotFocused()
+        assertThat(selection2.selectedItems).isEmpty()
     }
 
     @Test

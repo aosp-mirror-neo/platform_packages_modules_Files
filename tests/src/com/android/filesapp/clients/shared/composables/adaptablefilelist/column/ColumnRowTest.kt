@@ -58,8 +58,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -360,7 +360,7 @@ class ColumnRowTest {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMouseInput { click() }
 
-            verify(onIntent, atLeastOnce()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.SingleSelect)
         }
     }
 
@@ -371,6 +371,8 @@ class ColumnRowTest {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
@@ -382,6 +384,8 @@ class ColumnRowTest {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
@@ -393,6 +397,8 @@ class ColumnRowTest {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
@@ -404,6 +410,8 @@ class ColumnRowTest {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
         }
     }
@@ -415,6 +423,8 @@ class ColumnRowTest {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
         }
     }
@@ -426,6 +436,8 @@ class ColumnRowTest {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
         }
     }

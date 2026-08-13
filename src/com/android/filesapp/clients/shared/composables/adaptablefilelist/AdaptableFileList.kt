@@ -25,9 +25,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.res.stringResource
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -39,6 +43,8 @@ import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionSta
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
+import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKey
+import com.android.filesapp.clients.shared.composables.fileview.interaction.trackDownKey
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemSelectionState
 import com.android.filesapp.clients.shared.selection.LocalSelection
@@ -58,6 +64,7 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
     val lazyListState = rememberLazyListState()
     val selection = LocalSelection.current
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
+    val currentDownKey = remember { mutableStateOf<Key?>(null) }
     val pagingItems = state.items.collectAsLazyPagingItems()
 
     val handleIntent =
@@ -69,45 +76,48 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
             },
         )
 
-    Column(modifier = modifier.fillMaxSize()) {
-        when {
-            pagingItems.loadState.refresh is LoadState.Loading && pagingItems.itemCount == 0 -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+    CompositionLocalProvider(LocalCurrentDownKey provides currentDownKey) {
+        Column(modifier = modifier.fillMaxSize().trackDownKey(currentDownKey)) {
+            when {
+                pagingItems.loadState.refresh is LoadState.Loading &&
+                    pagingItems.itemCount == 0 -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
-            }
 
-            pagingItems.loadState.refresh is LoadState.Error -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.file_list_failed_loading_files))
+                pagingItems.loadState.refresh is LoadState.Error -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.file_list_failed_loading_files))
+                    }
                 }
-            }
 
-            pagingItems.itemCount == 0 -> {
-                EmptyDirectoryView()
-            }
+                pagingItems.itemCount == 0 -> {
+                    EmptyDirectoryView()
+                }
 
-            else -> {
-                LazyColumn(state = lazyListState, modifier = Modifier.fillMaxSize()) {
-                    with(layout) { Header() }
+                else -> {
+                    LazyColumn(state = lazyListState, modifier = Modifier.fillMaxSize()) {
+                        with(layout) { Header() }
 
-                    items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id }) {
-                        index ->
-                        val item = pagingItems[index] ?: return@items
+                        items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id }) {
+                            index ->
+                            val item = pagingItems[index] ?: return@items
 
-                        val itemSelectionState =
-                            rememberItemSelectionState(item.id, selection, isDesktop)
+                            val itemSelectionState =
+                                rememberItemSelectionState(item.id, selection, isDesktop)
 
-                        val scope =
-                            ListItemScopeImpl(
-                                item = item,
-                                selectionState = itemSelectionState,
-                                isFirst = index == 0,
-                                isLast = index == pagingItems.itemCount - 1,
-                                onIntent = { intent -> handleIntent(item, intent) },
-                            )
+                            val scope =
+                                ListItemScopeImpl(
+                                    item = item,
+                                    selectionState = itemSelectionState,
+                                    isFirst = index == 0,
+                                    isLast = index == pagingItems.itemCount - 1,
+                                    onIntent = { intent -> handleIntent(item, intent) },
+                                )
 
-                        with(layout) { scope.ItemContent() }
+                            with(layout) { scope.ItemContent() }
+                        }
                     }
                 }
             }
