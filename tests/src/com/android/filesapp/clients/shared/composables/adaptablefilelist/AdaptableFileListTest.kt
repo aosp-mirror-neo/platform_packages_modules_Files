@@ -231,6 +231,56 @@ class AdaptableFileListTest {
     }
 
     @Test
+    fun rowClick_triggersSelection_whenNoSelection() {
+        val testFiles = createTestFiles(2)
+        val layout = CompactLayout()
+
+        withAdaptableFileList(layout = layout, items = testFiles) { selection ->
+            // Click text_file_0 when nothing is selected (triggers selection)
+            performClick("test_file_0.txt")
+
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
+        }
+    }
+
+    @Test
+    fun rowClick_triggersSelection_whenSingleSelectActive() {
+        val testFiles = createTestFiles(2)
+        val layout = CompactLayout()
+
+        withAdaptableFileList(layout = layout, items = testFiles) { selection ->
+            // Single select test_file_1
+            selection.toggle(testFiles[1], mode = SelectionMode.Single)
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
+
+            // Click text_file_0 (triggers single selection, clearing previous selection)
+            performClick("test_file_0.txt")
+
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
+        }
+    }
+
+    @Test
+    fun rowClick_triggersSelection_whenMultiSelectActive() {
+        val testFiles = createTestFiles(2)
+        val layout = CompactLayout()
+
+        withAdaptableFileList(layout = layout, items = testFiles) { selection ->
+            // Multi select test_file_1
+            selection.toggle(testFiles[1], mode = SelectionMode.Multi)
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
+
+            // Click text_file_0 (triggers single selection, clearing previous selection)
+            performClick("test_file_0.txt")
+
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
+        }
+    }
+
+    @Test
     fun rowCtrlClick_togglesSelection_preservesPreviousSelectionOnTransitions() {
         val testFiles = createTestFiles(2)
         val layout = CompactLayout()
@@ -244,12 +294,12 @@ class AdaptableFileListTest {
             }
 
             assertThat(selection.state.value.items).containsExactly(testFiles[0])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
 
             // Select single item
             selection.toggle(testFiles[0], mode = SelectionMode.Single)
             assertThat(selection.state.value.items).containsExactly(testFiles[0])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Single)
 
             // Ctrl+Click test_file_1 (preserves previous selection and transitions to multi-select
             // mode)
@@ -260,7 +310,7 @@ class AdaptableFileListTest {
             }
 
             assertThat(selection.state.value.items).containsExactly(testFiles[0], testFiles[1])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
 
             // Ctrl+Click test_file_0 after a delay to ensure double click not activated (toggles
             // selection off)
@@ -282,7 +332,7 @@ class AdaptableFileListTest {
             }
 
             assertThat(selection.state.value.items).isEmpty()
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
@@ -302,7 +352,7 @@ class AdaptableFileListTest {
             // Range from test_file_0 to test_file_2 is selected in multi-select mode.
             assertThat(selection.state.value.items)
                 .containsExactly(testFiles[0], testFiles[1], testFiles[2])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
@@ -330,7 +380,7 @@ class AdaptableFileListTest {
 
             assertThat(selection.state.value.items)
                 .containsExactly(testFiles[1], testFiles[2], testFiles[3])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
@@ -360,7 +410,7 @@ class AdaptableFileListTest {
 
             assertThat(selection.state.value.items)
                 .containsExactly(testFiles[0], testFiles[1], testFiles[2])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
@@ -385,7 +435,7 @@ class AdaptableFileListTest {
 
             assertThat(selection.state.value.items)
                 .containsExactly(testFiles[2], testFiles[3], testFiles[4])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
@@ -408,7 +458,7 @@ class AdaptableFileListTest {
 
             assertThat(selection.state.value.items)
                 .containsExactly(testFiles[1], testFiles[2], testFiles[3])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
@@ -423,14 +473,14 @@ class AdaptableFileListTest {
 
             // Range from test_file_0 to test_file_1 is selected in multi-select mode.
             assertThat(selection.state.value.items).containsExactly(testFiles[0], testFiles[1])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
 
             // Shift+Click test_file_3 -> selects 1..3 (since 1 became the anchor)
             performClick("test_file_3.txt", Key.ShiftLeft)
 
             assertThat(selection.state.value.items)
                 .containsExactly(testFiles[1], testFiles[2], testFiles[3])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
@@ -457,14 +507,14 @@ class AdaptableFileListTest {
 
             // Range from test_file_0 to test_file_1 is selected in multi-select mode.
             assertThat(selection.state.value.items).containsExactly(testFiles[0], testFiles[1])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
 
             // Shift+Click test_file_3 -> selects 1..3 (since 1 became the anchor)
             performClick("test_file_3.txt", Key.ShiftLeft)
 
             assertThat(selection.state.value.items)
                 .containsExactly(testFiles[1], testFiles[2], testFiles[3])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
@@ -493,7 +543,7 @@ class AdaptableFileListTest {
             // preserved
             performClick("test_file_0.txt", Key.ShiftLeft)
             assertThat(selection.state.value.items).containsExactly(testFiles[0], testFiles[1])
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
@@ -541,7 +591,7 @@ class AdaptableFileListTest {
                     testFiles[3],
                     testFiles[4],
                 )
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
@@ -582,7 +632,7 @@ class AdaptableFileListTest {
                     testFiles[4],
                     testFiles[5],
                 )
-            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Multi)
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
 
