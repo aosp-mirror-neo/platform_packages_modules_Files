@@ -28,6 +28,8 @@ import com.android.filesapp.clients.shared.ui.obtainViewModel
  *
  * This component uses [AdaptableFileList] powered by [RootsViewModel] to render the roots list and
  * handles item activation by navigating to the selected root's directory route.
+ *
+ * Note: this is only used in Mobile layout for now.
  */
 @Composable
 fun RootsMainContent(modifier: Modifier = Modifier, viewModel: RootsViewModel = obtainViewModel()) {

@@ -111,8 +111,6 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
                                 ListItemScopeImpl(
                                     item = item,
                                     selectionState = itemSelectionState,
-                                    isFirst = index == 0,
-                                    isLast = index == pagingItems.itemCount - 1,
                                     onIntent = { intent -> handleIntent(item, intent) },
                                 )
 
@@ -129,7 +127,5 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
 private data class ListItemScopeImpl(
     override val item: Item,
     override val selectionState: State<ItemSelectionState>,
-    override val isFirst: Boolean,
-    override val isLast: Boolean,
     override val onIntent: (ItemIntent) -> Unit,
 ) : ListItemScope

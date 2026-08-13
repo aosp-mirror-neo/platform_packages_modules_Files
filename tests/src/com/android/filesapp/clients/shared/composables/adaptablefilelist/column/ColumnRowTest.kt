@@ -85,15 +85,11 @@ class ColumnRowTest {
     private fun createTestScope(
         item: Item = testItem,
         selectionState: ItemSelectionState = ItemSelectionState.None,
-        isFirst: Boolean = false,
-        isLast: Boolean = false,
         onIntentHandler: (ItemIntent) -> Unit = {},
     ): ListItemScope =
         object : ListItemScope {
             override val item: Item = item
             override val selectionState = mutableStateOf(selectionState)
-            override val isFirst: Boolean = isFirst
-            override val isLast: Boolean = isLast
             override val onIntent = onIntentHandler
         }
 

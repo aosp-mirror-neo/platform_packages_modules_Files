@@ -20,6 +20,7 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -254,5 +255,21 @@ class DirectoryScreenTest {
         setDirectoryContent(DpSize(400.dp, 800.dp))
 
         composeTestRule.onNodeWithStringResId(R.string.no_items).assertExists()
+    }
+
+    @Test
+    fun directoryScreen_isDesktop_showsBreadcrumb() {
+        setDirectoryContent(DpSize(900.dp, 800.dp), isDesktop = true)
+
+        // Breadcrumb composable has a test tag on it.
+        composeTestRule.onNodeWithTag("Breadcrumb").assertExists()
+    }
+
+    @Test
+    fun directoryScreen_notDesktop_hidesBreadcrumb() {
+        setDirectoryContent(DpSize(900.dp, 800.dp), isDesktop = false)
+
+        // Breadcrumb composable has a test tag on it.
+        composeTestRule.onNodeWithTag("Breadcrumb").assertDoesNotExist()
     }
 }

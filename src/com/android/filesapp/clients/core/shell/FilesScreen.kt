@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
@@ -38,6 +39,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -49,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -73,6 +76,7 @@ import com.android.filesapp.clients.shared.navigation.routeTypeMap
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
+import com.android.filesapp.clients.shared.theme.radii
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalClock
 import java.time.Clock
@@ -334,11 +338,17 @@ private fun NavGraphBuilder.addRoutes(
             }
         } else {
             composable(routeClass, typeMap = routeTypeMap) {
-                pluginManager.contentForSlot(
-                    SingleSlot.MainContent,
-                    maxItems = 1,
-                    primaryRoute = it.toRoute(routeClass),
-                )
+                Box(
+                    modifier =
+                        Modifier.clip(RoundedCornerShape(MaterialTheme.radii.large1))
+                            .background(MaterialTheme.colorScheme.surfaceBright)
+                ) {
+                    pluginManager.contentForSlot(
+                        SingleSlot.MainContent,
+                        maxItems = 1,
+                        primaryRoute = it.toRoute(routeClass),
+                    )
+                }
             }
         }
     }
