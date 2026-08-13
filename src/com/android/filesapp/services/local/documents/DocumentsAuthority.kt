@@ -43,8 +43,10 @@ import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.ChildCreatable
 import com.android.filesapp.shared.capability.ExifMetadataRetrievable
 import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.shared.capability.ItemPath
 import com.android.filesapp.shared.capability.Openable
 import com.android.filesapp.shared.capability.ParentQueryable
+import com.android.filesapp.shared.capability.PathQueryable
 import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.shared.localservice.FlowResult
@@ -253,6 +255,12 @@ class DocumentsAuthority(
             } else {
                 null
             }
+        val pathQueryable =
+            if ((item.itemCapabilities and Capability.PATH_QUERYABLE.mask) != 0L) {
+                DocumentsPathQueryable(id)
+            } else {
+                null
+            }
         return when (item.type) {
             is PackedItemType.Root -> {
                 Root(
@@ -265,6 +273,7 @@ class DocumentsAuthority(
                             childCreatable = childCreatable,
                             queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
                             searchable = searchable,
+                            pathQueryable = pathQueryable,
                         ),
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
@@ -284,6 +293,7 @@ class DocumentsAuthority(
                             childCreatable = childCreatable,
                             queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
                             searchable = searchable,
+                            pathQueryable = pathQueryable,
                         ),
                 )
             }
@@ -311,6 +321,7 @@ class DocumentsAuthority(
                             sourceAttributable = sourceIconHandler,
                             uriResolvable = resolvable,
                             exifMetadataRetrievable = exifRetrievable,
+                            pathQueryable = pathQueryable,
                         ),
                     mimeType = MimeType.File(item.mimeType),
                     // TODO(b/505174337): File.size should be nullable.
@@ -454,6 +465,58 @@ class DocumentsAuthority(
         runCatching { iconConstantStateDeferred.await() }
     }
 
+    private inner class DocumentsPathQueryable(private val entryId: EntryId) : PathQueryable {
+        override suspend fun path(): Result<ItemPath> = runCatching {
+            val roots = observeRootsInternal().asResultFlow().first().getOrThrow()
+            when (entryId) {
+                is EntryId.Root -> {
+                    val root =
+                        roots.firstOrNull { it.rootId == entryId }
+                            ?: throw FileNotFoundException("root not found: $entryId")
+                    val rootItem = hydrate(root.toPackedItem()) as Root
+                    ItemPath(root = rootItem, dirs = emptyList(), self = rootItem)
+                }
+
+                is EntryId.Document -> {
+                    val path =
+                        withContext(backgroundDispatcher) {
+                            DocumentsContract.findDocumentPath(
+                                userContext.contentResolver,
+                                // Tree URI can be of two forms:
+                                // 1) /tree/[parent doc ID]
+                                // 2) /tree/[parent doc ID]/document/[child doc ID]
+                                // findDocumentPath expects format (2) from regular apps.An app
+                                // holding MANAGE_DOCUMENTS permission is allowed to pass a
+                                // plain document URI (/document/[doc ID]) and find the path
+                                // from the root.
+                                entryId.toUri(),
+                            )
+                        } ?: throw IllegalStateException("path not found for ${entryId.toUri()}")
+                    // size of 1 means only root, which should have been handled by the root case.
+                    if (path.path.size < 2) {
+                        throw IllegalStateException("expected path.size>=2 for ${entryId.toUri()}")
+                    }
+                    val root =
+                        roots.firstOrNull {
+                            (it.rootId.value == path.rootId) &&
+                                (path.path.first() == it.documentId.value)
+                        } ?: throw FileNotFoundException("root not found for $entryId")
+                    val rootItem = hydrate(root.toPackedItem()) as Root
+                    val dirs =
+                        path.path.drop(1).dropLast(1).map { dirDocId ->
+                            val dirItemId = EntryId.Document(dirDocId).toItemId()
+                            resolveAndHydrate(dirItemId).getOrThrow() as? Directory
+                                ?: throw IllegalStateException(
+                                    "expected intermediate items to be directories"
+                                )
+                        }
+                    val selfItem = resolveAndHydrate(entryId.toItemId()).getOrThrow()
+                    ItemPath(root = rootItem, dirs = dirs, self = selfItem)
+                }
+            }
+        }
+    }
+
     private fun DocumentsRoot.toPackedItem(): PackedItem {
         return PackedItem(
             type = PackedItemType.Root,
@@ -468,6 +531,7 @@ class DocumentsAuthority(
                 capabilityBitField(
                     Capability.CHILD_CREATABLE to flags.supportsCreate,
                     Capability.SEARCHABLE to flags.supportsSearch,
+                    Capability.PATH_QUERYABLE to true,
                 ),
         )
     }
@@ -488,6 +552,7 @@ class DocumentsAuthority(
                     Capability.EXIF_METADATA_RETRIEVABLE to flags.hasMetadata,
                     Capability.SEARCHABLE to
                         (mimeType is MimeType.Dir && flags.supportsSubtreeSearch),
+                    Capability.PATH_QUERYABLE to true,
                 ),
         )
     }

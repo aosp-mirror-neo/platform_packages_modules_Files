@@ -243,7 +243,7 @@ class DocumentsAuthorityTest {
             .thenAnswer { invocation ->
                 val uri = invocation.getArgument<Uri>(0)
                 val answer = fakeDocumentPaths[uri] ?: return@thenAnswer null
-                answer()?.let { Bundle().apply { putParcelable("result", it) } }
+                answer().let { Bundle().apply { putParcelable("result", it) } }
             }
         whenever(
                 mockContentResolver.call(
@@ -257,7 +257,7 @@ class DocumentsAuthorityTest {
                 val extras = invocation.getArgument<Bundle>(3)
                 val uri = extras.getParcelable("uri", Uri::class.java)!!
                 val answer = fakeDocumentPaths[uri] ?: return@thenAnswer null
-                answer()?.let { Bundle().apply { putParcelable("result", it) } }
+                answer().let { Bundle().apply { putParcelable("result", it) } }
             }
     }
 
@@ -394,6 +394,7 @@ class DocumentsAuthorityTest {
                         mimeType = null,
                         availableBytes = 123L,
                         totalBytes = 1000L,
+                        itemCapabilities = 256L,
                     )
                 )
         }
@@ -681,7 +682,34 @@ class DocumentsAuthorityTest {
                 checkUriResolvable(item = this, expectedUri = uri)
                 checkOpenable(item = this)
                 assertThat(capabilities.parentQueryable).isNotNull()
+                assertThat(capabilities.pathQueryable).isNull()
             }
+        }
+
+    @Test
+    fun testHydrate_file_withPathQueryable() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, "doc1")
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = uri)
+
+            val item =
+                dataSource.hydrate(
+                    PackedItem(
+                        PackedItemType.File,
+                        itemId = itemId,
+                        displayName = "Document 1",
+                        size = 500L,
+                        lastModifiedMs = 987654321L,
+                        mimeType = "text/plain",
+                        totalBytes = null,
+                        availableBytes = null,
+                        itemCapabilities = Capability.PATH_QUERYABLE.mask,
+                    )
+                )
+
+            assertThat(item).isInstanceOf(File::class.java)
+            with(item as File) { assertThat(capabilities.pathQueryable).isNotNull() }
         }
 
     @Test
@@ -715,6 +743,7 @@ class DocumentsAuthorityTest {
                 assertThat(capabilities.openable).isNull()
                 assertThat(capabilities.parentQueryable).isNotNull()
                 assertThat(capabilities.searchable).isNull()
+                assertThat(capabilities.pathQueryable).isNull()
             }
         }
 
@@ -742,6 +771,32 @@ class DocumentsAuthorityTest {
 
             assertThat(item).isInstanceOf(Directory::class.java)
             with(item as Directory) { assertThat(capabilities.searchable).isNotNull() }
+        }
+
+    @Test
+    fun testHydrate_directory_withPathQueryable() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, "dir1")
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = uri)
+
+            val item =
+                dataSource.hydrate(
+                    PackedItem(
+                        PackedItemType.Directory,
+                        itemId = itemId,
+                        displayName = "Directory 1",
+                        size = null,
+                        lastModifiedMs = 123456789L,
+                        mimeType = MimeType.Dir.value,
+                        totalBytes = null,
+                        availableBytes = null,
+                        itemCapabilities = Capability.PATH_QUERYABLE.mask,
+                    )
+                )
+
+            assertThat(item).isInstanceOf(Directory::class.java)
+            with(item as Directory) { assertThat(capabilities.pathQueryable).isNotNull() }
         }
 
     @Test
@@ -778,6 +833,7 @@ class DocumentsAuthorityTest {
                     assertThat(openable).isNull()
                     assertThat(parentQueryable).isNull()
                     assertThat(searchable).isNull()
+                    assertThat(pathQueryable).isNull()
                 }
             }
         }
@@ -806,6 +862,32 @@ class DocumentsAuthorityTest {
 
             assertThat(item).isInstanceOf(Root::class.java)
             with(item as Root) { assertThat(capabilities.searchable).isNotNull() }
+        }
+
+    @Test
+    fun testHydrate_root_withPathQueryable() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val uri = DocumentsContract.buildRootUri(AUTHORITY, "root-a1")
+            val itemId = createTestItemId(authority = AUTHORITY, internalId = uri)
+
+            val item =
+                dataSource.hydrate(
+                    PackedItem(
+                        PackedItemType.Root,
+                        itemId = itemId,
+                        displayName = "Root 1",
+                        size = null,
+                        lastModifiedMs = null,
+                        mimeType = null,
+                        totalBytes = 1000L,
+                        availableBytes = 123L,
+                        itemCapabilities = Capability.PATH_QUERYABLE.mask,
+                    )
+                )
+
+            assertThat(item).isInstanceOf(Root::class.java)
+            with(item as Root) { assertThat(capabilities.pathQueryable).isNotNull() }
         }
 
     @Test
@@ -1176,6 +1258,194 @@ class DocumentsAuthorityTest {
             val parent = parentQueryable!!.parent()
 
             assertThat(parent).isNull()
+        }
+
+    @Test
+    fun testResolveRoot_hasPathQueryableCapability() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val rootUri = DocumentsContract.buildRootUri(AUTHORITY, "root-a1")
+            val rootItemId = createTestItemId(AUTHORITY, rootUri)
+
+            val item = resolveAndHydrate(dataSource, rootItemId)
+            assertThat(item).isInstanceOf(Root::class.java)
+            val pathQueryable = item.capabilities.pathQueryable
+            assertThat(pathQueryable).isNotNull()
+
+            val result = pathQueryable!!.path()
+            assertThat(result.isSuccess).isTrue()
+            with(result.getOrThrow()) {
+                assertThat(root.id).isEqualTo(rootItemId)
+                assertThat(dirs).isEmpty()
+                assertThat(self.id).isEqualTo(rootItemId)
+            }
+        }
+
+    @Test
+    fun testResolveFile_directChildOfRoot_pathQueryable() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val docId = "doc1"
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val docItemId = createTestItemId(AUTHORITY, docUri)
+            val rootUri = DocumentsContract.buildRootUri(AUTHORITY, "root-a1")
+            val rootItemId = createTestItemId(AUTHORITY, rootUri)
+
+            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Document 1"))
+            fakeDocumentPaths[docUri] = {
+                DocumentsContract.Path("root-a1", listOf("doc_root-a1", docId))
+            }
+
+            val item = resolveAndHydrate(dataSource, docItemId)
+            assertThat(item).isInstanceOf(File::class.java)
+            val pathQueryable = item.capabilities.pathQueryable
+            assertThat(pathQueryable).isNotNull()
+
+            val result = pathQueryable!!.path()
+            assertThat(result.isSuccess).isTrue()
+            with(result.getOrThrow()) {
+                assertThat(root.id).isEqualTo(rootItemId)
+                assertThat(dirs).isEmpty()
+                assertThat(self.id).isEqualTo(docItemId)
+            }
+        }
+
+    @Test
+    fun testResolveNestedFile_pathQueryable() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val dir1Id = "dir1"
+            val dir2Id = "dir2"
+            val docId = "nested_file"
+            val dir1Uri = DocumentsContract.buildDocumentUri(AUTHORITY, dir1Id)
+            val dir2Uri = DocumentsContract.buildDocumentUri(AUTHORITY, dir2Id)
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val dir1ItemId = createTestItemId(AUTHORITY, dir1Uri)
+            val dir2ItemId = createTestItemId(AUTHORITY, dir2Uri)
+            val docItemId = createTestItemId(AUTHORITY, docUri)
+            val rootUri = DocumentsContract.buildRootUri(AUTHORITY, "root-a1")
+            val rootItemId = createTestItemId(AUTHORITY, rootUri)
+
+            fakeDocuments[dir1Uri] =
+                listOf(FakeDocument(dir1Id, "Dir 1", mimeType = MimeType.Dir.value))
+            fakeDocuments[dir2Uri] =
+                listOf(FakeDocument(dir2Id, "Dir 2", mimeType = MimeType.Dir.value))
+            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Nested File"))
+            fakeDocumentPaths[docUri] = {
+                DocumentsContract.Path("root-a1", listOf("doc_root-a1", dir1Id, dir2Id, docId))
+            }
+
+            val item = resolveAndHydrate(dataSource, docItemId)
+            val pathQueryable = item.capabilities.pathQueryable
+            assertThat(pathQueryable).isNotNull()
+
+            val result = pathQueryable!!.path()
+            assertThat(result.isSuccess).isTrue()
+            with(result.getOrThrow()) {
+                assertThat(root.id).isEqualTo(rootItemId)
+                assertThat(dirs.map { it.id }).containsExactly(dir1ItemId, dir2ItemId).inOrder()
+                assertThat(self.id).isEqualTo(docItemId)
+            }
+        }
+
+    @Test
+    fun testPathQueryable_noPath_returnsFailure() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val docId = "doc1"
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val docItemId = createTestItemId(AUTHORITY, docUri)
+            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Document 1"))
+            fakeDocumentPaths[docUri] = { null }
+
+            val item = resolveAndHydrate(dataSource, docItemId)
+            val pathQueryable = requireNotNull(item.capabilities.pathQueryable)
+
+            val result = pathQueryable.path()
+            assertThat(result.isFailure).isTrue()
+            assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+        }
+
+    @Test
+    fun testPathQueryable_exception_returnsFailure() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val docId = "doc1"
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val docItemId = createTestItemId(AUTHORITY, docUri)
+            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Document 1"))
+            fakeDocumentPaths[docUri] = { throw Exception("simulated error") }
+
+            val item = resolveAndHydrate(dataSource, docItemId)
+            val pathQueryable = requireNotNull(item.capabilities.pathQueryable)
+
+            val result = pathQueryable.path()
+            assertThat(result.isFailure).isTrue()
+            assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+        }
+
+    @Test
+    fun testPathQueryable_error_returnsFailure() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val docId = "doc1"
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val docItemId = createTestItemId(AUTHORITY, docUri)
+            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Document 1"))
+            fakeDocumentPaths[docUri] = { throw UnsupportedOperationException("Not supported") }
+
+            val item = resolveAndHydrate(dataSource, docItemId)
+            val pathQueryable = requireNotNull(item.capabilities.pathQueryable)
+
+            val result = pathQueryable.path()
+            assertThat(result.isFailure).isTrue()
+            assertThat(result.exceptionOrNull())
+                .isInstanceOf(UnsupportedOperationException::class.java)
+        }
+
+    @Test
+    fun testPathQueryable_rootNotFound_returnsFailure() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val docId = "doc1"
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val docItemId = createTestItemId(AUTHORITY, docUri)
+            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Document 1"))
+            fakeDocumentPaths[docUri] = {
+                DocumentsContract.Path("unknown-root", listOf("unknown-root-doc", docId))
+            }
+
+            val item = resolveAndHydrate(dataSource, docItemId)
+            val pathQueryable = requireNotNull(item.capabilities.pathQueryable)
+
+            val result = pathQueryable.path()
+            assertThat(result.isFailure).isTrue()
+            assertThat(result.exceptionOrNull()).isInstanceOf(FileNotFoundException::class.java)
+        }
+
+    @Test
+    fun testPathQueryable_intermediateNotDirectory_returnsFailure() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val file1Id = "file1"
+            val docId = "doc2"
+            val file1Uri = DocumentsContract.buildDocumentUri(AUTHORITY, file1Id)
+            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val docItemId = createTestItemId(AUTHORITY, docUri)
+
+            fakeDocuments[file1Uri] =
+                listOf(FakeDocument(file1Id, "File 1", mimeType = "text/plain"))
+            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Doc 2"))
+            fakeDocumentPaths[docUri] = {
+                DocumentsContract.Path("root-a1", listOf("doc_root-a1", file1Id, docId))
+            }
+
+            val item = resolveAndHydrate(dataSource, docItemId)
+            val pathQueryable = requireNotNull(item.capabilities.pathQueryable)
+
+            val result = pathQueryable.path()
+            assertThat(result.isFailure).isTrue()
+            assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
         }
 
     private suspend fun resolveAndHydrate(dataSource: DocumentsAuthority, itemId: ItemId): Item {
