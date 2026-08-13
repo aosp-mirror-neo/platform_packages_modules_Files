@@ -31,8 +31,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.shared.capability.Searchable
 import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -46,12 +48,16 @@ class DesktopSearchBoxTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
-    private fun withDesktopSearchBox(block: DesktopSearchBoxTestContext.() -> Unit) {
+    private fun withDesktopSearchBox(
+        searchScope: SearchScope = SearchScope.Everywhere,
+        block: DesktopSearchBoxTestContext.() -> Unit,
+    ) {
         val navigator = mock<Navigator>()
         val keyboardController = mock<SoftwareKeyboardController>()
         val textFieldState = TextFieldState()
         val mockSearchViewModel = mock<SearchViewModel>()
         whenever(mockSearchViewModel.textFieldState).thenReturn(textFieldState)
+        whenever(mockSearchViewModel.searchScope).thenReturn(MutableStateFlow(searchScope))
 
         composeTestRule.setContent {
             CompositionLocalProvider(
@@ -82,6 +88,17 @@ class DesktopSearchBoxTest {
     fun renders() = withDesktopSearchBox {
         composeTestRule.onNodeWithStringResId(R.string.search_files_everywhere).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescriptionResId(R.string.search_icon).assertIsDisplayed()
+    }
+
+    @Test
+    fun renders_scopedSearch_displaysDirectoryName() {
+        withDesktopSearchBox(
+            searchScope = SearchScope.CurrentDirectory("Downloads", mock<Searchable>())
+        ) {
+            composeTestRule
+                .onNodeWithStringResId(R.string.search_in_directory, "Downloads")
+                .assertIsDisplayed()
+        }
     }
 
     @Test

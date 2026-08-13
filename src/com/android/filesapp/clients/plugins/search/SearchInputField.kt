@@ -53,6 +53,7 @@ fun SearchInputField(
     onClearClick: () -> Unit,
     onToggleClick: () -> Unit,
     modifier: Modifier = Modifier,
+    searchScope: SearchScope = SearchScope.Everywhere,
 ) {
     val expanded = searchBarState.currentValue == SearchBarValue.Expanded
 
@@ -62,7 +63,7 @@ fun SearchInputField(
         onSearch = onSearch,
         textStyle = MaterialTheme.typography.bodyLarge,
         modifier = modifier,
-        placeholder = { Text(stringResource(R.string.search_files_everywhere)) },
+        placeholder = { Text(searchScope.placeholderText()) },
         leadingIcon = {
             if (expanded) {
                 IconButton(onClick = onBackClick) {

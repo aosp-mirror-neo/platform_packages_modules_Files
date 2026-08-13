@@ -28,14 +28,23 @@ import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUse
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.shared.capability.Searchable
+import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.shared.localservice.Query
+import com.android.filesapp.shared.localservice.ResolveTarget
+import com.android.filesapp.tests.helpers.createTestDirectory
+import com.google.common.truth.Truth.assertThat
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -174,5 +183,227 @@ class SearchViewModelTest {
 
             // Verify textFieldState is empty
             assertEquals("", viewModel.textFieldState.text.toString())
+        }
+
+    @Test
+    fun searchScope_onHomeRoute_defaultsToEverywhere() =
+        runTest(testDispatcher) {
+            activeRoute.value = Route.Home
+            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            backgroundScope.launch { viewModel.searchScope.collect() }
+            backgroundScope.launch { viewModel.availableScopes.collect() }
+            testDispatcher.scheduler.runCurrent()
+
+            assertThat(viewModel.searchScope.value).isEqualTo(SearchScope.Everywhere)
+            assertThat(viewModel.availableScopes.value).containsExactly(SearchScope.Everywhere)
+        }
+
+    @Test
+    fun searchScope_onDirectoryRoute_withSearchableCapability_setsCurrentDirectoryScope() =
+        runTest(testDispatcher) {
+            val mockSearchable = mock<Searchable>()
+            val directoryItem =
+                createTestDirectory(
+                    displayName = "Downloads",
+                    capabilities = ItemCapabilities.with(searchable = mockSearchable),
+                )
+            whenever(localService.resolve(ResolveTarget.ItemId(directoryItem.id)))
+                .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
+
+            activeRoute.value = Route.Directory(directoryItem.id)
+            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            backgroundScope.launch { viewModel.searchScope.collect() }
+            backgroundScope.launch { viewModel.availableScopes.collect() }
+            testDispatcher.scheduler.runCurrent()
+
+            assertThat(viewModel.searchScope.value)
+                .isEqualTo(SearchScope.CurrentDirectory(directoryItem.displayName, mockSearchable))
+            assertThat(viewModel.availableScopes.value)
+                .containsExactly(
+                    SearchScope.CurrentDirectory(directoryItem.displayName, mockSearchable),
+                    SearchScope.Everywhere,
+                )
+                .inOrder()
+        }
+
+    @Test
+    fun searchScope_onDirectoryRoute_withoutSearchableCapability_setsEverywhereScope() =
+        runTest(testDispatcher) {
+            val directoryItem =
+                createTestDirectory(
+                    displayName = "Downloads",
+                    capabilities = ItemCapabilities.with(searchable = null),
+                )
+            whenever(localService.resolve(ResolveTarget.ItemId(directoryItem.id)))
+                .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
+
+            activeRoute.value = Route.Directory(directoryItem.id)
+            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            backgroundScope.launch { viewModel.searchScope.collect() }
+            backgroundScope.launch { viewModel.availableScopes.collect() }
+            testDispatcher.scheduler.runCurrent()
+
+            assertThat(viewModel.searchScope.value).isEqualTo(SearchScope.Everywhere)
+            assertThat(viewModel.availableScopes.value).containsExactly(SearchScope.Everywhere)
+        }
+
+    @Test
+    fun searchScope_transitionToSearchRoute_preservesDirectoryScope() =
+        runTest(testDispatcher) {
+            val mockSearchable = mock<Searchable>()
+            val directoryItem =
+                createTestDirectory(
+                    displayName = "Pictures",
+                    capabilities = ItemCapabilities.with(searchable = mockSearchable),
+                )
+            whenever(localService.resolve(ResolveTarget.ItemId(directoryItem.id)))
+                .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
+
+            activeRoute.value = Route.Directory(directoryItem.id)
+            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            backgroundScope.launch { viewModel.searchScope.collect() }
+            testDispatcher.scheduler.runCurrent()
+
+            assertThat(viewModel.searchScope.value)
+                .isEqualTo(SearchScope.CurrentDirectory(directoryItem.displayName, mockSearchable))
+
+            // Transition from Directory to Search route.
+            activeRoute.value = Route.Search
+            testDispatcher.scheduler.runCurrent()
+
+            // Preserves the directory search scope while on Search route.
+            assertThat(viewModel.searchScope.value)
+                .isEqualTo(SearchScope.CurrentDirectory(directoryItem.displayName, mockSearchable))
+        }
+
+    @Test
+    fun searchScope_whenServiceReEmitsOnSearchRoute_retainsDirectoryScope() =
+        runTest(testDispatcher) {
+            val mockSearchable = mock<Searchable>()
+            val directoryItem =
+                createTestDirectory(
+                    displayName = "Pictures",
+                    capabilities = ItemCapabilities.with(searchable = mockSearchable),
+                )
+            whenever(localService.resolve(ResolveTarget.ItemId(directoryItem.id)))
+                .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
+
+            activeRoute.value = Route.Directory(directoryItem.id)
+            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            backgroundScope.launch { viewModel.searchScope.collect() }
+            testDispatcher.scheduler.runCurrent()
+
+            assertThat(viewModel.searchScope.value)
+                .isEqualTo(SearchScope.CurrentDirectory(directoryItem.displayName, mockSearchable))
+
+            // Transition from Directory to Search route.
+            activeRoute.value = Route.Search
+            testDispatcher.scheduler.runCurrent()
+
+            // Service re-emits while on Search route.
+            serviceFlow.value = localService
+            testDispatcher.scheduler.runCurrent()
+
+            // Directory search scope is retained even after service re-emission.
+            assertThat(viewModel.searchScope.value)
+                .isEqualTo(SearchScope.CurrentDirectory(directoryItem.displayName, mockSearchable))
+        }
+
+    @Test
+    fun searchResults_withSearchableCapability_executesSearchableSearch() =
+        runTest(testDispatcher) {
+            val fakeResult = mock<Item>()
+            val mockSearchable = mock<Searchable>()
+            val queryResult =
+                PagedQueryResult(
+                    Pager(
+                            config = PagingConfig(pageSize = 20),
+                            pagingSourceFactory = listOf(fakeResult).asPagingSourceFactory(),
+                        )
+                        .flow
+                )
+            whenever(mockSearchable.search(eq("sunset"), anyOrNull())).thenReturn(queryResult)
+
+            val directoryItem =
+                createTestDirectory(
+                    displayName = "Pictures",
+                    capabilities = ItemCapabilities.with(searchable = mockSearchable),
+                )
+            whenever(localService.resolve(ResolveTarget.ItemId(directoryItem.id)))
+                .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
+
+            activeRoute.value = Route.Directory(directoryItem.id)
+            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            backgroundScope.launch { viewModel.searchScope.collect() }
+            testDispatcher.scheduler.runCurrent()
+
+            activeRoute.value = Route.Search
+            testDispatcher.scheduler.runCurrent()
+
+            val itemsDeferred = async { viewModel.searchResults.asSnapshot() }
+            testScheduler.runCurrent()
+
+            typeAndNotify(viewModel.textFieldState, "sunset", 350)
+            val items = itemsDeferred.await()
+
+            verify(mockSearchable, times(1)).search(eq("sunset"), argThat { pageSize == 20 })
+            verify(localService, never()).query(anyOrNull(), anyOrNull())
+            assertThat(items).containsExactly(fakeResult)
+        }
+
+    @Test
+    fun selectScope_overridesSearchScope() =
+        runTest(testDispatcher) {
+            val mockSearchable = mock<Searchable>()
+            val directoryItem =
+                createTestDirectory(
+                    displayName = "Docs",
+                    capabilities = ItemCapabilities.with(searchable = mockSearchable),
+                )
+            whenever(localService.resolve(ResolveTarget.ItemId(directoryItem.id)))
+                .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
+
+            activeRoute.value = Route.Directory(directoryItem.id)
+            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            backgroundScope.launch { viewModel.searchScope.collect() }
+            testDispatcher.scheduler.runCurrent()
+
+            assertThat(viewModel.searchScope.value)
+                .isEqualTo(SearchScope.CurrentDirectory(directoryItem.displayName, mockSearchable))
+
+            viewModel.selectScope(SearchScope.Everywhere)
+            testDispatcher.scheduler.runCurrent()
+
+            assertThat(viewModel.searchScope.value).isEqualTo(SearchScope.Everywhere)
+        }
+
+    @Test
+    fun searchScope_whenOverrideNotInAvailableScopes_fallsBackToFirstScope() =
+        runTest(testDispatcher) {
+            val mockSearchable = mock<Searchable>()
+            val directoryItem =
+                createTestDirectory(
+                    displayName = "Docs",
+                    capabilities = ItemCapabilities.with(searchable = mockSearchable),
+                )
+            whenever(localService.resolve(ResolveTarget.ItemId(directoryItem.id)))
+                .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
+
+            activeRoute.value = Route.Directory(directoryItem.id)
+            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            backgroundScope.launch { viewModel.searchScope.collect() }
+            testDispatcher.scheduler.runCurrent()
+
+            assertThat(viewModel.searchScope.value)
+                .isEqualTo(SearchScope.CurrentDirectory(directoryItem.displayName, mockSearchable))
+
+            // Set an override that is not present in availableScopes
+            val staleScope = SearchScope.CurrentDirectory("Other", mock<Searchable>())
+            viewModel.selectScope(staleScope)
+            testDispatcher.scheduler.runCurrent()
+
+            // Falls back to availableScopes.first()
+            assertThat(viewModel.searchScope.value)
+                .isEqualTo(SearchScope.CurrentDirectory(directoryItem.displayName, mockSearchable))
         }
 }
