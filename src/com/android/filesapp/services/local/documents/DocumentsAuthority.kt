@@ -182,21 +182,7 @@ class DocumentsAuthority(
             { docId: EntryId.Document ->
                 val dq = DocumentsQuery.Children(authority.authorityName, docId.value)
                 observeDocumentsInternal(dq).map { response ->
-                    response.map { docs ->
-                        docs.map { doc ->
-                            PackedItem(
-                                if (doc.mimeType is MimeType.Dir) PackedItemType.Directory
-                                else PackedItemType.File,
-                                doc.id.toItemId(),
-                                doc.displayName,
-                                doc.size,
-                                doc.lastModifiedMs,
-                                doc.mimeType.value,
-                                totalBytes = null,
-                                availableBytes = null,
-                            )
-                        }
-                    }
+                    response.map { docs -> docs.map { it.toPackedItem() } }
                 }
             }
 
@@ -491,7 +477,7 @@ class DocumentsAuthority(
             type = if (mimeType is MimeType.Dir) PackedItemType.Directory else PackedItemType.File,
             itemId = id.toItemId(),
             displayName = displayName,
-            size = null,
+            size = size,
             lastModifiedMs = lastModifiedMs,
             mimeType = mimeType.value,
             totalBytes = null,
