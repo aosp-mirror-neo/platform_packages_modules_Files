@@ -283,6 +283,7 @@ class DocumentsAuthority(
                     totalBytes = item.totalBytes,
                     availableBytes = item.availableBytes,
                     isLocalOnly = item.isLocalOnly,
+                    category = item.category,
                 )
             }
             is PackedItemType.Directory -> {
@@ -470,6 +471,12 @@ class DocumentsAuthority(
     }
 
     private fun DocumentsRoot.toPackedItem(): PackedItem {
+        val category =
+            matchDocumentsRootCategory(
+                authority = authority,
+                rootId = rootId.value,
+                isLocalOnly = flags.isLocalOnly,
+            )
         return PackedItem(
             type = PackedItemType.Root,
             itemId = rootId.toItemId(),
@@ -485,6 +492,7 @@ class DocumentsAuthority(
                     Capability.SEARCHABLE to flags.supportsSearch,
                 ),
             isLocalOnly = flags.isLocalOnly,
+            category = category,
         )
     }
 
