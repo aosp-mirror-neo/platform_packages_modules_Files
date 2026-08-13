@@ -18,11 +18,13 @@ package com.android.filesapp.clients.core.shell
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,8 +62,7 @@ fun DesktopPickerFooter(modifier: Modifier = Modifier) {
                     .padding(
                         start = spacing.small1,
                         end = spacing.extraSmall4,
-                        top = spacing.extraSmall2,
-                        bottom = spacing.extraSmall2,
+                        top = spacing.extraSmall4,
                     ),
             horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall4, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
@@ -69,8 +70,11 @@ fun DesktopPickerFooter(modifier: Modifier = Modifier) {
             Row(modifier = Modifier.weight(1f)) {
                 slotRenderer.contentForSlot(SingleSlot.PickerFooterMainContent, 1)
             }
-            slotRenderer.contentForSlot(SingleSlot.PickerFooterSecondaryAction, 1)
-            slotRenderer.contentForSlot(SingleSlot.PickerFooterPrimaryAction, 1)
+            Row(modifier = Modifier.padding(vertical = spacing.extraSmall2)) {
+                slotRenderer.contentForSlot(SingleSlot.PickerFooterSecondaryAction, 1)
+                Spacer(Modifier.width(spacing.extraSmall4))
+                slotRenderer.contentForSlot(SingleSlot.PickerFooterPrimaryAction, 1)
+            }
         }
     }
 }

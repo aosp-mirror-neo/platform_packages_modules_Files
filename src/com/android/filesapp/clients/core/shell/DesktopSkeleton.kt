@@ -88,10 +88,23 @@ fun DesktopSkeleton(
                 ) {
                     SkeletonScaffold(
                         topBar = { topBar(true) { scope.launch { drawerState.open() } } },
-                        content = content,
-                        bottomBar = {
-                            AdaptiveBottomBar(isPicker = isPicker, bottomBar = bottomBar)
+                        content = {
+                            Box(
+                                modifier =
+                                    Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall6)
+                            ) {
+                                content()
+                            }
                         },
+                        bottomBar = {
+                            Box(
+                                modifier =
+                                    Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall6)
+                            ) {
+                                AdaptiveBottomBar(isPicker = isPicker, bottomBar = bottomBar)
+                            }
+                        },
+                        modifier = Modifier.padding(bottom = MaterialTheme.spacing.extraSmall6),
                     )
                 }
             }
@@ -115,12 +128,29 @@ fun DesktopSkeleton(
                     }
                 ) {
                     SkeletonScaffold(
-                        topBar = { topBar(false) {} },
-                        content = content,
+                        topBar = {
+                            Box(
+                                modifier =
+                                    Modifier.padding(
+                                        top = MaterialTheme.spacing.extraSmall2,
+                                        bottom = MaterialTheme.spacing.extraSmall4,
+                                    )
+                            ) {
+                                topBar(false) {}
+                            }
+                        },
+                        content = {
+                            Box(
+                                modifier =
+                                    Modifier.padding(bottom = MaterialTheme.spacing.extraSmall6)
+                            ) {
+                                content()
+                            }
+                        },
                         bottomBar = {
                             AdaptiveBottomBar(isPicker = isPicker, bottomBar = bottomBar)
                         },
-                        modifier = Modifier.padding(top = 16.dp, bottom = 16.dp, end = 16.dp),
+                        modifier = Modifier.padding(end = MaterialTheme.spacing.extraSmall6),
                         topBarShape =
                             RoundedCornerShape(
                                 topStart = MaterialTheme.radii.large1,

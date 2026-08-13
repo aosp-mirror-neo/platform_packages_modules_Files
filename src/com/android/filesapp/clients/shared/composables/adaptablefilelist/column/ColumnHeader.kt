@@ -18,12 +18,14 @@ package com.android.filesapp.clients.shared.composables.adaptablefilelist.column
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +38,7 @@ import com.android.filesapp.R
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
+import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.shared.Column
 
 /**
@@ -44,39 +47,41 @@ import com.android.filesapp.shared.Column
  */
 @Composable
 fun ColumnHeader(onColumnHeaderClicked: (Column) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp)
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        // Space for the thumbnail/checkbox alignment.
-        Spacer(modifier = Modifier.size(32.dp))
-        Spacer(modifier = Modifier.width(8.dp))
+    Column {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .background(MaterialTheme.colorScheme.surfaceBright),
+        ) {
+            Row(modifier = Modifier.weight(2f), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.width(MaterialTheme.spacing.small1))
 
-        HeaderCell(
-            text = stringResource(R.string.column_name),
-            onSortClick = { onColumnHeaderClicked(Column.NAME) },
-            modifier = Modifier.weight(2f),
-        )
-        HeaderCell(
-            text = stringResource(R.string.column_type),
-            onSortClick = { onColumnHeaderClicked(Column.TYPE) },
-            modifier = Modifier.weight(1f),
-        )
-        HeaderCell(
-            text = stringResource(R.string.column_size),
-            onSortClick = { onColumnHeaderClicked(Column.SIZE) },
-            modifier = Modifier.weight(1f),
-        )
-        HeaderCell(
-            text = stringResource(R.string.column_modified),
-            onSortClick = { onColumnHeaderClicked(Column.MODIFIED) },
-            modifier = Modifier.weight(1f),
-        )
+                HeaderCell(
+                    text = stringResource(R.string.column_name),
+                    onSortClick = { onColumnHeaderClicked(Column.NAME) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            HeaderCell(
+                text = stringResource(R.string.column_type),
+                onSortClick = { onColumnHeaderClicked(Column.TYPE) },
+                modifier = Modifier.weight(1f),
+            )
+            HeaderCell(
+                text = stringResource(R.string.column_size),
+                onSortClick = { onColumnHeaderClicked(Column.SIZE) },
+                modifier = Modifier.weight(1f),
+            )
+            HeaderCell(
+                text = stringResource(R.string.column_modified),
+                onSortClick = { onColumnHeaderClicked(Column.MODIFIED) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.surfaceContainer)
     }
 }
 
@@ -89,7 +94,7 @@ private fun HeaderCell(text: String, onSortClick: () -> Unit, modifier: Modifier
                     touch = TouchInputHandler(onTap = onSortClick),
                     mouse = MouseInputHandler(onSingleClick = onSortClick),
                 )
-                .padding(vertical = 4.dp)
+                .padding(vertical = MaterialTheme.spacing.extraSmall4)
     ) {
         Text(
             text = text,
