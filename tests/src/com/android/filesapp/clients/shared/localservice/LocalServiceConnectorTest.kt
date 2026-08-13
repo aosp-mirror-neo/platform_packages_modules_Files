@@ -19,10 +19,13 @@ package com.android.filesapp.clients.shared.localservice
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import androidx.lifecycle.LifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import dagger.hilt.android.ActivityRetainedLifecycle
+import dagger.hilt.android.lifecycle.RetainedLifecycle
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -34,55 +37,55 @@ import org.mockito.kotlin.whenever
 class LocalServiceConnectorTest {
 
     private val context: Context = mock { on { packageName }.thenReturn("com.android.filesapp") }
-    private val lifecycleOwner: LifecycleOwner = mock()
-
-    private val connector = LocalServiceConnector(context)
+    private val activityRetainedLifecycle: ActivityRetainedLifecycle = mock()
 
     @Test
-    fun testBind_bindsService() {
-        connector.onCreate(lifecycleOwner)
+    fun testInit_bindsService() {
+        LocalServiceConnector(context, activityRetainedLifecycle)
 
         verify(context).packageName
         verify(context)
             .bindService(any<Intent>(), any<ServiceConnection>(), eq(Context.BIND_AUTO_CREATE))
+        verify(activityRetainedLifecycle).addOnClearedListener(any())
     }
 
     @Test
-    fun testUnbind_unbindsService() {
-        connector.onCreate(lifecycleOwner)
-        connector.onDestroy(lifecycleOwner)
+    fun testOnCleared_unbindsService() {
+        val listenerCaptor =
+            ArgumentCaptor.forClass(RetainedLifecycle.OnClearedListener::class.java)
+        LocalServiceConnector(context, activityRetainedLifecycle)
 
-        verify(context).packageName
-        verify(context)
-            .bindService(any<Intent>(), any<ServiceConnection>(), eq(Context.BIND_AUTO_CREATE))
+        verify(activityRetainedLifecycle).addOnClearedListener(listenerCaptor.capture())
+        listenerCaptor.value.onCleared()
+
         verify(context).unbindService(any<ServiceConnection>())
     }
 
     @Test
-    fun testBindMultipleTimes_bindsEveryTime() {
-        connector.onCreate(lifecycleOwner)
-        connector.onCreate(lifecycleOwner)
-        connector.onCreate(lifecycleOwner)
+    fun testMultipleInstances_haveDistinctConnections() {
+        val captor = ArgumentCaptor.forClass(ServiceConnection::class.java)
+        val lifecycle1: ActivityRetainedLifecycle = mock()
+        val lifecycle2: ActivityRetainedLifecycle = mock()
 
-        verify(context, times(3)).packageName
-        verify(context, times(3))
-            .bindService(any<Intent>(), any<ServiceConnection>(), eq(Context.BIND_AUTO_CREATE))
+        LocalServiceConnector(context, lifecycle1)
+        LocalServiceConnector(context, lifecycle2)
+
+        verify(context, times(2))
+            .bindService(any<Intent>(), captor.capture(), eq(Context.BIND_AUTO_CREATE))
+        val connections = captor.allValues
+        assertThat(connections[0]).isNotSameInstanceAs(connections[1])
     }
 
     @Test
-    fun testUnbindMultipleTimes_unbindsEveryTime() {
-        connector.onDestroy(lifecycleOwner)
-        connector.onDestroy(lifecycleOwner)
-
-        verify(context, times(2)).unbindService(any<ServiceConnection>())
-    }
-
-    @Test
-    fun testUnbind_handlesNotRegisteredException() {
+    fun testOnCleared_handlesNotRegisteredException() {
+        val listenerCaptor =
+            ArgumentCaptor.forClass(RetainedLifecycle.OnClearedListener::class.java)
         whenever(context.unbindService(any<ServiceConnection>()))
             .thenThrow(IllegalArgumentException("Service not registered"))
 
-        connector.onDestroy(lifecycleOwner)
+        LocalServiceConnector(context, activityRetainedLifecycle)
+        verify(activityRetainedLifecycle).addOnClearedListener(listenerCaptor.capture())
+        listenerCaptor.value.onCleared()
 
         verify(context).unbindService(any<ServiceConnection>())
     }
