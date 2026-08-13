@@ -92,6 +92,7 @@ class CompactRowTest {
         object : ListItemScope {
             override val item: Item = item
             override val selectionState = mutableStateOf(selectionState)
+            override val hideBottomDivider = false
             override val onIntent = onIntentHandler
         }
 

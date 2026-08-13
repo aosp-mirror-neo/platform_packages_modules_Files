@@ -41,7 +41,11 @@ fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
 
     Column {
-        Box(modifier = Modifier.weight(1f)) {
+        // On Desktop breadcrumb sits at the bottom, we need `weight=1f` for the list to fill the
+        // remaining vertical space above the breadcrumb. On Mobile, breadcrumb is not displayed,
+        // we just need the list to wrap its content.
+        val boxModifier = if (isDesktop) Modifier.weight(1f) else Modifier
+        Box(modifier = boxModifier) {
             when {
                 uiState.viewMode == Grid && isDesktop -> {
                     FileGrid(state = uiState.itemsState, viewModel::onActivate)

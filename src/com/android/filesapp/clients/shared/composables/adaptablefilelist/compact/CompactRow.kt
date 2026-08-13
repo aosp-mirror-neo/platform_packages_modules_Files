@@ -124,6 +124,8 @@ fun ListItemScope.CompactRow() {
                 }
             }
         }
-        HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.surfaceContainer)
+        if (!hideBottomDivider) {
+            HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.surfaceContainer)
+        }
     }
 }
