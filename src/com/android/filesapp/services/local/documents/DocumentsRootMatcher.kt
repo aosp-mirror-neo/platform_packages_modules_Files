@@ -29,11 +29,6 @@ object WellKnownDocumentsProviders {
 
     // MediaDocumentsProvider.
     const val AUTHORITY_MEDIA = "com.android.providers.media.documents"
-    const val ROOT_ID_IMAGES = "images_root"
-    const val ROOT_ID_VIDEOS = "videos_root"
-    const val ROOT_ID_AUDIO = "audio_root"
-    const val ROOT_ID_DOCUMENTS = "documents_root"
-    const val ROOT_ID_FILES = "files_root"
 
     // MtpDocumentsProvider.
     const val AUTHORITY_MTP = "com.android.mtp.documents"
@@ -59,16 +54,7 @@ fun matchDocumentsRootCategory(
 ): RootCategory =
     when {
         // MediaDocumentsProvider roots.
-        authority == WellKnownDocumentsProviders.AUTHORITY_MEDIA -> {
-            when (rootId) {
-                WellKnownDocumentsProviders.ROOT_ID_IMAGES -> RootCategory.Images
-                WellKnownDocumentsProviders.ROOT_ID_VIDEOS -> RootCategory.Video
-                WellKnownDocumentsProviders.ROOT_ID_AUDIO -> RootCategory.Audio
-                WellKnownDocumentsProviders.ROOT_ID_DOCUMENTS -> RootCategory.Documents
-                WellKnownDocumentsProviders.ROOT_ID_FILES -> RootCategory.Files
-                else -> RootCategory.Other
-            }
-        }
+        authority == WellKnownDocumentsProviders.AUTHORITY_MEDIA -> RootCategory.Hidden
         // DownloadStorageProvider roots.
         authority == WellKnownDocumentsProviders.AUTHORITY_DOWNLOADS -> RootCategory.Downloads
         // ExternalStorageProvider roots.
