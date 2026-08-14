@@ -42,7 +42,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -75,71 +74,9 @@ constructor(
     }
 
     override fun observeRoots(userHandle: UserHandle): FlowResult<List<Root>> =
-        channelFlow<LoadingResponse<List<Root>>> {
-                val rootUpdates = Channel<Pair<DataSourceName, List<Root>>>()
-                var dataSources = VersionedMap<DataSourceName, DataSource>()
-
-                launch {
-                    val rootMonitorJobs = mutableMapOf<DataSourceName, Job>()
-                    dataSourceProvider.observeDataSources(userHandle).collect { newDataSources ->
-                        val diff = newDataSources.diff(dataSources)
-                        dataSources = newDataSources
-                        for (sourceName in (diff.added + diff.changed)) {
-                            val source = dataSources[sourceName]!!
-                            rootMonitorJobs[sourceName]?.cancel()
-                            rootMonitorJobs[sourceName] = launch {
-                                source
-                                    .observeRoots()
-                                    .catch { e ->
-                                        Log.e(TAG, "Error observing roots for $sourceName", e)
-                                        emit(emptyList())
-                                    }
-                                    .collect { roots ->
-                                        rootUpdates.send(
-                                            Pair(
-                                                sourceName,
-                                                roots.map {
-                                                    // TODO: avoid cast?
-                                                    source.hydrate(it) as Root
-                                                },
-                                            )
-                                        )
-                                    }
-                            }
-                        }
-                        for (sourceName in diff.removed) {
-                            rootMonitorJobs.remove(sourceName)?.cancel()
-                            rootUpdates.send(Pair(sourceName, emptyList()))
-                        }
-                    }
-                }
-
-                launch {
-                    // Loading state will get cleared the moment the first source reports a set
-                    // of roots.
-                    send(LoadingResponse.Loading(null))
-
-                    val currentRoots = mutableMapOf<DataSourceName, List<Root>>()
-                    for ((sourceName, response) in rootUpdates) {
-                        if (response.isEmpty()) {
-                            currentRoots.remove(sourceName)
-                        } else {
-                            // Apply protection here! e.g., cap at 50 per source
-                            currentRoots[sourceName] = response.take(50)
-                        }
-                        send(
-                            LoadingResponse.Success(
-                                currentRoots.values.flatten().distinctBy { it.id }
-                            )
-                        )
-                    }
-                }
-
-                awaitClose {
-                    // Coroutines are automatically cancelled.
-                }
-            }
-            .catch { e -> emit(LoadingResponse.Error(e)) }
+        observeRootsInternal(userHandle).map { response ->
+            response.map { rootSets -> rootSets.flatMap { it.roots }.distinctBy { it.id } }
+        }
 
     /**
      * Executes a unified query against the backend.
@@ -211,4 +148,66 @@ constructor(
     override suspend fun enqueueDelete(deletables: List<Deletable>): Result<OperationId> {
         return fileOperationManager.enqueueDelete(deletables)
     }
+
+    /** Represents the current set of roots for a single data source. */
+    private data class RootSet(val dataSource: DataSource, val roots: List<Root>)
+
+    private fun observeRootsInternal(userHandle: UserHandle): FlowResult<List<RootSet>> =
+        channelFlow<LoadingResponse<List<RootSet>>> {
+                val rootUpdates = Channel<Triple<DataSourceName, DataSource?, List<Root>>>()
+                var dataSources = VersionedMap<DataSourceName, DataSource>()
+
+                launch {
+                    val rootMonitorJobs = mutableMapOf<DataSourceName, Job>()
+                    dataSourceProvider.observeDataSources(userHandle).collect { newDataSources ->
+                        val diff = newDataSources.diff(dataSources)
+                        dataSources = newDataSources
+                        for (sourceName in (diff.added + diff.changed)) {
+                            val source = dataSources[sourceName]!!
+                            rootMonitorJobs[sourceName]?.cancel()
+                            rootMonitorJobs[sourceName] = launch {
+                                source
+                                    .observeRoots()
+                                    .catch { e ->
+                                        Log.e(TAG, "Error observing roots for $sourceName", e)
+                                        emit(emptyList())
+                                    }
+                                    .collect { roots ->
+                                        rootUpdates.send(
+                                            Triple(
+                                                sourceName,
+                                                source,
+                                                // TODO: avoid cast?
+                                                roots.map { source.hydrate(it) as Root },
+                                            )
+                                        )
+                                    }
+                            }
+                        }
+                        for (sourceName in diff.removed) {
+                            rootMonitorJobs.remove(sourceName)?.cancel()
+                            rootUpdates.send(
+                                Triple(sourceName, /* dataSource= */ null, emptyList())
+                            )
+                        }
+                    }
+                }
+
+                // Loading state will get cleared the moment the first source reports a set
+                // of roots.
+                send(LoadingResponse.Loading(null))
+
+                val currentRoots = mutableMapOf<DataSourceName, RootSet>()
+                for ((sourceName, source, response) in rootUpdates) {
+                    if (response.isEmpty() || source == null) {
+                        currentRoots.remove(sourceName)
+                    } else {
+                        // Apply protection here! e.g., cap at 50 per source
+                        currentRoots[sourceName] =
+                            RootSet(dataSource = source, roots = response.take(50))
+                    }
+                    send(LoadingResponse.Success(currentRoots.values.toList()))
+                }
+            }
+            .catch { e -> emit(LoadingResponse.Error(e)) }
 }
