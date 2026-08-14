@@ -14,11 +14,17 @@
  * limitations under the License.
  */
 
-package com.android.filesapp.shared.capability
+package com.android.filesapp.clients.plugins.preview.data
 
-import com.android.filesapp.shared.Container
+import androidx.media3.common.Player
 
-/** The logic for querying the parent of an item. */
-fun interface ParentQueryable {
-    suspend fun parent(): Container?
-}
+/**
+ * The active [Player] paired with the pager page it was built for.
+ *
+ * The page tag lets the UI bind a player to a surface only when it belongs to that page, preventing
+ * an incoming page from briefly binding the outgoing page's player (which renders a stale frame).
+ *
+ * @property player The active media player.
+ * @property page The pager page this player was created for.
+ */
+data class ActivePlayer(val player: Player, val page: Int)

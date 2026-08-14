@@ -43,28 +43,25 @@ class Capability<T> private constructor(val mask: Long, val extract: (ItemCapabi
         /** Requirement that an item must be queryable (i.e. have children). */
         val QUERYABLE = Capability(1L shl 1) { it.queryable }
 
-        /** Requirement that an item must be queryable for its parent. */
-        val PARENT_QUERYABLE = Capability(1L shl 2) { it.parentQueryable }
-
         /** Requirement that an item must be openable. */
-        val OPENABLE = Capability(1L shl 3) { it.openable }
+        val OPENABLE = Capability(1L shl 2) { it.openable }
 
         /** Requirement that an item must have a source icon. */
-        val SOURCE_ATTRIBUTABLE = Capability(1L shl 4) { it.sourceAttributable }
+        val SOURCE_ATTRIBUTABLE = Capability(1L shl 3) { it.sourceAttributable }
 
         /** Requirement that an item can be resolved to a URI. */
-        val URI_RESOLVABLE = Capability(1L shl 5) { it.uriResolvable }
+        val URI_RESOLVABLE = Capability(1L shl 4) { it.uriResolvable }
 
         /** Requirement that an item can create children within it. */
-        val CHILD_CREATABLE = Capability(1L shl 6) { it.childCreatable }
+        val CHILD_CREATABLE = Capability(1L shl 5) { it.childCreatable }
 
         /** Requirement that an item must support EXIF metadata retrieval. */
-        val EXIF_METADATA_RETRIEVABLE = Capability(1L shl 7) { it.exifMetadataRetrievable }
+        val EXIF_METADATA_RETRIEVABLE = Capability(1L shl 6) { it.exifMetadataRetrievable }
 
         /** Requirement that an item must support querying its path. */
-        val PATH_QUERYABLE = Capability(1L shl 8) { it.pathQueryable }
+        val PATH_QUERYABLE = Capability(1L shl 7) { it.pathQueryable }
 
         /** Requirement that an item supports searching its contents. */
-        val SEARCHABLE = Capability(1L shl 9) { it.searchable }
+        val SEARCHABLE = Capability(1L shl 8) { it.searchable }
     }
 }

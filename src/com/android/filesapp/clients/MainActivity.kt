@@ -30,6 +30,8 @@ import com.android.filesapp.clients.core.PluginManager
 import com.android.filesapp.clients.core.SelectionNavigationCoordinator
 import com.android.filesapp.clients.core.configuration.ResultEvent
 import com.android.filesapp.clients.core.configuration.SessionResultDeferred
+import com.android.filesapp.clients.core.configuration.getPhotopickerGetContentComponentNameForType
+import com.android.filesapp.clients.core.configuration.shouldForwardIntentToPhotopicker
 import com.android.filesapp.clients.core.configuration.toRuntimeConfiguration
 import com.android.filesapp.clients.core.shell.FilesScreen
 import com.android.filesapp.clients.core.shell.FilesTheme
@@ -96,7 +98,9 @@ open class MainActivity : Hilt_MainActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lifecycle.addObserver(localServiceConnector)
+        if (maybeForwardToPhotopicker(intent)) {
+            return
+        }
         session.initialize(intent.toRuntimeConfiguration())
         enableEdgeToEdge()
 
@@ -124,6 +128,37 @@ open class MainActivity : Hilt_MainActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Checks whether an incoming ACTION_GET_CONTENT intent should be routed to Photopicker instead
+     * of being handled by FilesApp.
+     */
+    private fun maybeForwardToPhotopicker(intent: Intent): Boolean {
+        if (intent.action != Intent.ACTION_GET_CONTENT) {
+            return false
+        }
+
+        val photopickerComponentName =
+            getPhotopickerGetContentComponentNameForType(packageManager, intent.type)
+                ?: return false
+
+        // Photopicker has an entry point to navigate back to FilesApp.
+        // In the event the user originated from Photopicker, we do not want to send them back.
+        val referredFromPhotopicker = referrer?.host == photopickerComponentName.packageName
+        if (referredFromPhotopicker || !shouldForwardIntentToPhotopicker(intent)) {
+            return false
+        }
+
+        // Forward intent to Photopicker.
+        intent.apply {
+            addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+            addFlags(Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP)
+            setComponent(photopickerComponentName)
+        }
+        startActivity(intent)
+        finish()
+        return true
     }
 
     private fun finishSession() {

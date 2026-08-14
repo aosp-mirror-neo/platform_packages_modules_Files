@@ -21,7 +21,6 @@ import android.graphics.drawable.ColorDrawable
 import android.os.UserHandle
 import com.android.filesapp.clients.core.localservice.LocalServiceForActiveUserImpl
 import com.android.filesapp.clients.shared.LocalServiceForActiveUser
-import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
@@ -30,7 +29,6 @@ import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
 import com.android.filesapp.shared.RootCategory
 import com.android.filesapp.shared.capability.ItemCapabilities
-import com.android.filesapp.shared.capability.ParentQueryable
 import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.shared.localservice.LocalService
 
@@ -56,7 +54,6 @@ fun createTestFile(
     lastModifiedMs: Long = 0L,
     capabilities: ItemCapabilities =
         ItemCapabilities.with(sourceAttributable = fakeSourceAttributable),
-    parent: Container = DEFAULT_TEST_ROOT,
     mimeType: MimeType.File = MimeType.File.Type("text", "plain"),
     size: Long = 1024L,
     source: DataSourceName = DataSourceName("test"),
@@ -76,12 +73,8 @@ fun createTestDirectory(
     id: String = "2",
     displayName: String = "Test Directory",
     lastModifiedMs: Long = 0L,
-    parent: Container = DEFAULT_TEST_ROOT,
     capabilities: ItemCapabilities =
-        ItemCapabilities.with(
-            parentQueryable = ParentQueryable { parent },
-            sourceAttributable = fakeSourceAttributable,
-        ),
+        ItemCapabilities.with(sourceAttributable = fakeSourceAttributable),
     source: DataSourceName = DataSourceName("test"),
     userId: Int = 0,
 ) =

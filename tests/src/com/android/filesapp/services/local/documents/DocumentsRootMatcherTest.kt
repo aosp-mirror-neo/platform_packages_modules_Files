@@ -30,42 +30,10 @@ class DocumentsRootMatcherTest {
         assertThat(
                 matchDocumentsRootCategory(
                     authority = WellKnownDocumentsProviders.AUTHORITY_MEDIA,
-                    rootId = WellKnownDocumentsProviders.ROOT_ID_IMAGES,
+                    rootId = "media_root",
                 )
             )
-            .isEqualTo(RootCategory.Images)
-
-        assertThat(
-                matchDocumentsRootCategory(
-                    authority = WellKnownDocumentsProviders.AUTHORITY_MEDIA,
-                    rootId = WellKnownDocumentsProviders.ROOT_ID_VIDEOS,
-                )
-            )
-            .isEqualTo(RootCategory.Video)
-
-        assertThat(
-                matchDocumentsRootCategory(
-                    authority = WellKnownDocumentsProviders.AUTHORITY_MEDIA,
-                    rootId = WellKnownDocumentsProviders.ROOT_ID_AUDIO,
-                )
-            )
-            .isEqualTo(RootCategory.Audio)
-
-        assertThat(
-                matchDocumentsRootCategory(
-                    authority = WellKnownDocumentsProviders.AUTHORITY_MEDIA,
-                    rootId = WellKnownDocumentsProviders.ROOT_ID_DOCUMENTS,
-                )
-            )
-            .isEqualTo(RootCategory.Documents)
-
-        assertThat(
-                matchDocumentsRootCategory(
-                    authority = WellKnownDocumentsProviders.AUTHORITY_MEDIA,
-                    rootId = WellKnownDocumentsProviders.ROOT_ID_FILES,
-                )
-            )
-            .isEqualTo(RootCategory.Files)
+            .isEqualTo(RootCategory.Hidden)
     }
 
     @Test

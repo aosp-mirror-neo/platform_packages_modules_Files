@@ -32,7 +32,6 @@ package com.android.filesapp.shared.capability
 data class ItemCapabilities(
     val deletable: Deletable?,
     val queryable: Queryable?,
-    val parentQueryable: ParentQueryable?,
     val openable: Openable?,
     val sourceAttributable: SourceAttributable?,
     val uriResolvable: UriResolvable?,
@@ -49,7 +48,6 @@ data class ItemCapabilities(
         fun with(
             deletable: Deletable? = null,
             queryable: Queryable? = null,
-            parentQueryable: ParentQueryable? = null,
             openable: Openable? = null,
             sourceAttributable: SourceAttributable? = null,
             uriResolvable: UriResolvable? = null,
@@ -61,7 +59,6 @@ data class ItemCapabilities(
             ItemCapabilities(
                 deletable,
                 queryable,
-                parentQueryable,
                 openable,
                 sourceAttributable,
                 uriResolvable,
@@ -80,7 +77,6 @@ data class ItemCapabilities(
         listOfNotNull(
             deletable?.let { Capability.DELETABLE },
             queryable?.let { Capability.QUERYABLE },
-            parentQueryable?.let { Capability.PARENT_QUERYABLE },
             openable?.let { Capability.OPENABLE },
             sourceAttributable?.let { Capability.SOURCE_ATTRIBUTABLE },
             uriResolvable?.let { Capability.URI_RESOLVABLE },

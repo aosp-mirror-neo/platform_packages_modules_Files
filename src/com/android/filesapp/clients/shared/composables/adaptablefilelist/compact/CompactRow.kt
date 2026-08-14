@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,6 +43,7 @@ import com.android.filesapp.clients.shared.composables.fileview.displaySizeBytes
 import com.android.filesapp.clients.shared.composables.fileview.formatDate
 import com.android.filesapp.clients.shared.composables.fileview.formatSize
 import com.android.filesapp.clients.shared.composables.fileview.formatType
+import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKey
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
 import com.android.filesapp.clients.shared.composables.fileview.interaction.thumbnailInteraction
 import com.android.filesapp.clients.shared.composables.fileview.rowItemBackground
@@ -58,8 +58,8 @@ import com.android.filesapp.shared.Root
 @Composable
 fun ListItemScope.CompactRow() {
     val focusRequester = remember { FocusRequester() }
-    val inputModeManager = LocalInputModeManager.current
     val selection = LocalSelection.current
+    val currentDownKey = LocalCurrentDownKey.current
 
     val currentItem = item
     val mimeType = currentItem.displayMimeType
@@ -87,7 +87,7 @@ fun ListItemScope.CompactRow() {
                     unselectedColor = MaterialTheme.colorScheme.surfaceBright,
                 )
                 .itemInteraction(
-                    inputModeManager,
+                    currentDownKey,
                     focusRequester,
                     isSelectionActive = { selection.state.value.items.isNotEmpty() },
                     onIntent,

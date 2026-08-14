@@ -48,7 +48,6 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
-import com.android.filesapp.shared.capability.ParentQueryable
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -58,8 +57,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -80,7 +79,7 @@ class ColumnRowTest {
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
             mimeType = MimeType.File.Type("text", "plain"),
-            capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
+            capabilities = ItemCapabilities.NONE,
         )
 
     private fun createTestScope(
@@ -360,7 +359,7 @@ class ColumnRowTest {
         withColumnRow { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMouseInput { click() }
 
-            verify(onIntent, atLeastOnce()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.SingleSelect)
         }
     }
 
@@ -371,6 +370,8 @@ class ColumnRowTest {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
@@ -382,6 +383,8 @@ class ColumnRowTest {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
@@ -393,6 +396,8 @@ class ColumnRowTest {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
@@ -404,6 +409,8 @@ class ColumnRowTest {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
         }
     }
@@ -415,6 +422,8 @@ class ColumnRowTest {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
         }
     }
@@ -426,6 +435,8 @@ class ColumnRowTest {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
             }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
             verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
         }
     }

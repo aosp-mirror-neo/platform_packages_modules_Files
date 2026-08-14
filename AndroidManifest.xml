@@ -35,11 +35,19 @@
     <activity
         android:name=".clients.MainActivity"
         android:exported="true"
+        android:resizeableActivity="true"
+        android:launchMode="standard"
+        android:documentLaunchMode="always"
+        android:taskAffinity=""
         android:theme="@style/Theme.FilesApp">
       <!-- Property that allows for freeform window resizing to avoid showing
            the splash screen whilst resizing the window. -->
       <property
           android:name="android.window.PROPERTY_WM_SHELL_ALLOW_FLUID_RESIZE"
+          android:value="true" />
+      <!-- Property that declares multi-instance support to Android System UI and Desktop Mode. -->
+      <property
+          android:name="android.window.PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI"
           android:value="true" />
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />

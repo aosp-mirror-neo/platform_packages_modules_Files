@@ -34,7 +34,6 @@ import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.services.local.PagedQueryManager
 import com.android.filesapp.services.local.capabilityBitField
-import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.ExifData
@@ -51,7 +50,6 @@ import com.android.filesapp.shared.capability.ExifMetadataRetrievable
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.ItemPath
 import com.android.filesapp.shared.capability.Openable
-import com.android.filesapp.shared.capability.ParentQueryable
 import com.android.filesapp.shared.capability.PathQueryable
 import com.android.filesapp.shared.capability.SourceAttributable
 import com.android.filesapp.shared.isImage
@@ -351,7 +349,6 @@ class LocalStorageDataSource(
                     capabilities =
                         ItemCapabilities.with(
                             deletable = deletable,
-                            parentQueryable = LocalStorageParentQueryable(path),
                             sourceAttributable = sourceIconHandler,
                             childCreatable = childCreatable,
                             queryable = ChildrenQueryable(pagedQueryManager, this, item.itemId),
@@ -378,7 +375,6 @@ class LocalStorageDataSource(
                         ItemCapabilities.with(
                             deletable = deletable,
                             openable = openable,
-                            parentQueryable = LocalStorageParentQueryable(path),
                             sourceAttributable = sourceIconHandler,
                             exifMetadataRetrievable = exifRetriever,
                             pathQueryable = pathQueryable,
@@ -463,14 +459,6 @@ class LocalStorageDataSource(
             return Result.failure(IllegalArgumentException("not found: $path"))
         }
         return Result.success(path)
-    }
-
-    private inner class LocalStorageParentQueryable(private val path: Path) : ParentQueryable {
-        override suspend fun parent(): Container? {
-            val parentPath = path.parent ?: return null
-            val packedItem = getRoot(parentPath) ?: getItem(parentPath).getOrNull()
-            return packedItem?.let { hydrate(it) as? Container }
-        }
     }
 
     private inner class LocalStoragePathQueryable(private val itemPath: Path) : PathQueryable {

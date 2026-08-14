@@ -37,10 +37,7 @@ class BreadcrumbTest {
     private val placeholderRoot = createTestRoot(displayName = "Home")
 
     private val testItems =
-        listOf(
-            placeholderRoot,
-            createTestDirectory(id = "folder1", displayName = "Documents", parent = placeholderRoot),
-        )
+        listOf(placeholderRoot, createTestDirectory(id = "folder1", displayName = "Documents"))
 
     @Test
     fun items_areDisplayed() {

@@ -25,8 +25,12 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -36,6 +40,8 @@ import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
+import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKey
+import com.android.filesapp.clients.shared.composables.fileview.interaction.trackDownKey
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemSelectionState
 import com.android.filesapp.clients.shared.selection.LocalSelection
@@ -50,6 +56,7 @@ import com.android.filesapp.shared.Item
 fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier = Modifier) {
     val lazyGridState = rememberLazyGridState()
     val selection = LocalSelection.current
+    val currentDownKey = remember { mutableStateOf<Key?>(null) }
     val pagingItems = state.items.collectAsLazyPagingItems()
 
     val handleIntent =
@@ -61,37 +68,42 @@ fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier =
             },
         )
 
-    Column(modifier = modifier.fillMaxSize()) {
-        when {
-            pagingItems.loadState.refresh is LoadState.Loading && pagingItems.itemCount == 0 -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+    CompositionLocalProvider(LocalCurrentDownKey provides currentDownKey) {
+        Column(modifier = modifier.fillMaxSize().trackDownKey(currentDownKey)) {
+            when {
+                pagingItems.loadState.refresh is LoadState.Loading &&
+                    pagingItems.itemCount == 0 -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
-            }
 
-            pagingItems.loadState.refresh is LoadState.Error -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.file_list_failed_loading_files))
+                pagingItems.loadState.refresh is LoadState.Error -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.file_list_failed_loading_files))
+                    }
                 }
-            }
 
-            pagingItems.itemCount == 0 -> {
-                EmptyDirectoryView()
-            }
+                pagingItems.itemCount == 0 -> {
+                    EmptyDirectoryView()
+                }
 
-            else -> {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 160.dp),
-                    state = lazyGridState,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id }) {
-                        index ->
-                        val item = pagingItems[index] ?: return@items
+                else -> {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 160.dp),
+                        state = lazyGridState,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id }) {
+                            index ->
+                            val item = pagingItems[index] ?: return@items
 
-                        val itemSelectionState = rememberItemSelectionState(item.id, selection)
+                            val itemSelectionState = rememberItemSelectionState(item.id, selection)
 
-                        GridItem(item, itemSelectionState) { intent -> handleIntent(item, intent) }
+                            GridItem(item, itemSelectionState) { intent ->
+                                handleIntent(item, intent)
+                            }
+                        }
                     }
                 }
             }

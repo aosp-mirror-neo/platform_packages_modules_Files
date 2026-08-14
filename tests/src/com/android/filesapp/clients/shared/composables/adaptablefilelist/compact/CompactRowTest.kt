@@ -50,7 +50,6 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
-import com.android.filesapp.shared.capability.ParentQueryable
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
 import java.time.Instant
@@ -62,6 +61,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -80,7 +81,7 @@ class CompactRowTest {
             mimeType = MimeType.File.Type("text", "plain"),
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
-            capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
+            capabilities = ItemCapabilities.NONE,
         )
 
     private fun createTestScope(
@@ -174,7 +175,7 @@ class CompactRowTest {
                 id = ItemId(DataSourceName("source"), "2", 0),
                 displayName = "test_dir",
                 lastModifiedMs = fixedClock.millis(),
-                capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
+                capabilities = ItemCapabilities.NONE,
             )
 
         withCompactRow(item = directoryItem) {
@@ -415,95 +416,101 @@ class CompactRowTest {
 
     @Test
     fun mouseClickOnRow_triggersSingleSelect() {
-        var receivedIntent: ItemIntent? = null
+        val onIntent: (ItemIntent) -> Unit = mock()
 
-        withCompactRow(onIntent = { receivedIntent = it }) {
+        withCompactRow(onIntent = onIntent) {
             composeTestRule.onNodeWithText("test_file.txt").performMouseInput { click() }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.SingleSelect)
         }
     }
 
     @Test
     fun mouseCtrlClickOnRow_whenNoSelection_triggersToggle() {
-        var receivedIntent: ItemIntent? = null
+        val onIntent: (ItemIntent) -> Unit = mock()
 
-        withCompactRow(
-            selectionState = ItemSelectionState.None,
-            onIntent = { receivedIntent = it },
-        ) {
+        withCompactRow(selectionState = ItemSelectionState.None, onIntent = onIntent) {
             composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
             }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
 
     @Test
     fun mouseCtrlClickOnRow_whenSingleSelectActive_triggersToggle() {
-        var receivedIntent: ItemIntent? = null
+        val onIntent: (ItemIntent) -> Unit = mock()
 
-        withCompactRow(selectionMode = SelectionMode.Single, onIntent = { receivedIntent = it }) {
+        withCompactRow(selectionMode = SelectionMode.Single, onIntent = onIntent) {
             composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
             }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
 
     @Test
     fun mouseCtrlClickOnRow_whenMultiSelectActive_triggersToggle() {
-        var receivedIntent: ItemIntent? = null
+        val onIntent: (ItemIntent) -> Unit = mock()
 
-        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = { receivedIntent = it }) {
+        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = onIntent) {
             composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
             }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
 
     @Test
     fun mouseShiftClickOnRow_whenNoSelection_triggersRangeSelect() {
-        var receivedIntent: ItemIntent? = null
+        val onIntent: (ItemIntent) -> Unit = mock()
 
-        withCompactRow(
-            selectionState = ItemSelectionState.None,
-            onIntent = { receivedIntent = it },
-        ) {
+        withCompactRow(selectionState = ItemSelectionState.None, onIntent = onIntent) {
             composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
             }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.ClearAndRangeSelect)
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
         }
     }
 
     @Test
     fun mouseShiftClickOnRow_whenSingleSelectActive_triggersRangeSelect() {
-        var receivedIntent: ItemIntent? = null
+        val onIntent: (ItemIntent) -> Unit = mock()
 
-        withCompactRow(selectionMode = SelectionMode.Single, onIntent = { receivedIntent = it }) {
+        withCompactRow(selectionMode = SelectionMode.Single, onIntent = onIntent) {
             composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
             }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.ClearAndRangeSelect)
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
         }
     }
 
     @Test
     fun mouseShiftClickOnRow_whenMultiSelectActive_triggersRangeSelect() {
-        var receivedIntent: ItemIntent? = null
+        val onIntent: (ItemIntent) -> Unit = mock()
 
-        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = { receivedIntent = it }) {
+        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = onIntent) {
             composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
             }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.ClearAndRangeSelect)
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
         }
     }
 
