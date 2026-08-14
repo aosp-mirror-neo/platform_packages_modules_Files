@@ -394,7 +394,7 @@ class DocumentsAuthorityTest {
                         mimeType = null,
                         availableBytes = 123L,
                         totalBytes = 1000L,
-                        itemCapabilities = 256L,
+                        itemCapabilities = Capability.PATH_QUERYABLE.mask,
                     )
                 )
         }
@@ -685,7 +685,6 @@ class DocumentsAuthorityTest {
                 checkSourceAttributable(item = this)
                 checkUriResolvable(item = this, expectedUri = uri)
                 checkOpenable(item = this)
-                assertThat(capabilities.parentQueryable).isNotNull()
                 assertThat(capabilities.pathQueryable).isNull()
             }
         }
@@ -745,7 +744,6 @@ class DocumentsAuthorityTest {
                 checkSourceAttributable(item = this)
                 checkUriResolvable(item = this, expectedUri = uri)
                 assertThat(capabilities.openable).isNull()
-                assertThat(capabilities.parentQueryable).isNotNull()
                 assertThat(capabilities.searchable).isNull()
                 assertThat(capabilities.pathQueryable).isNull()
             }
@@ -835,7 +833,6 @@ class DocumentsAuthorityTest {
                     assertThat(uriResolvable).isNull()
                     assertThat(sourceAttributable).isNotNull()
                     assertThat(openable).isNull()
-                    assertThat(parentQueryable).isNull()
                     assertThat(searchable).isNull()
                     assertThat(pathQueryable).isNull()
                 }
@@ -1154,117 +1151,6 @@ class DocumentsAuthorityTest {
 
             val item = resolveAndHydrate(dataSource, rootItemId)
             assertThat(item.capabilities.childCreatable).isNull()
-        }
-
-    @Test
-    fun testParentQueryableCapability_rootParent() =
-        runTest(testDispatcher) {
-            val dataSource = createDataSource()
-            val docId = "doc1"
-            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
-            val docItemId = createTestItemId(AUTHORITY, docUri)
-            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Document 1"))
-            fakeDocumentPaths[docUri] = {
-                DocumentsContract.Path("root-a1", listOf("doc_root-a1", docId))
-            }
-
-            val item = resolveAndHydrate(dataSource, docItemId)
-            val parentQueryable = item.capabilities.parentQueryable
-            assertThat(parentQueryable).isNotNull()
-
-            val parent = parentQueryable!!.parent()
-
-            assertThat(parent).isNotNull()
-            assertThat(parent!!.id)
-                .isEqualTo(
-                    createTestItemId(
-                        AUTHORITY,
-                        DocumentsContract.buildRootUri(AUTHORITY, "root-a1"),
-                    )
-                )
-        }
-
-    @Test
-    fun testParentQueryableCapability_directoryParent() =
-        runTest(testDispatcher) {
-            val dataSource = createDataSource()
-            val dirId = "dir1"
-            val dirUri = DocumentsContract.buildDocumentUri(AUTHORITY, dirId)
-            val docId = "doc1"
-            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
-            val docItemId = createTestItemId(AUTHORITY, docUri)
-            fakeDocuments[dirUri] =
-                listOf(FakeDocument(dirId, "Directory 1", mimeType = MimeType.Dir.value))
-            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Document 1"))
-            fakeDocumentPaths[docUri] = {
-                DocumentsContract.Path("root-a1", listOf("doc_root-a1", dirId, docId))
-            }
-
-            val item = resolveAndHydrate(dataSource, docItemId)
-            val parentQueryable = item.capabilities.parentQueryable
-            assertThat(parentQueryable).isNotNull()
-
-            val parent = parentQueryable!!.parent()
-
-            assertThat(parent).isNotNull()
-            assertThat(parent!!.id).isEqualTo(createTestItemId(AUTHORITY, dirUri))
-        }
-
-    @Test
-    fun testParentQueryableCapability_rootDocument_noParent() =
-        runTest(testDispatcher) {
-            val dataSource = createDataSource()
-            val docId = "doc_root-a1"
-            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
-            val docItemId = createTestItemId(AUTHORITY, docUri)
-            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Root A1 Document"))
-            fakeDocumentPaths[docUri] = { DocumentsContract.Path("root-a1", listOf("doc_root-a1")) }
-
-            val item = resolveAndHydrate(dataSource, docItemId)
-            val parentQueryable = item.capabilities.parentQueryable
-            assertThat(parentQueryable).isNotNull()
-
-            val parent = parentQueryable!!.parent()
-
-            assertThat(parent).isNull()
-        }
-
-    @Test
-    fun testParentQueryableCapability_noPath() =
-        runTest(testDispatcher) {
-            val dataSource = createDataSource()
-            val docId = "doc1"
-            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
-            val docItemId = createTestItemId(AUTHORITY, docUri)
-            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Document 1"))
-            fakeDocumentPaths[docUri] = { null }
-
-            val item = resolveAndHydrate(dataSource, docItemId)
-            val parentQueryable = item.capabilities.parentQueryable
-            assertThat(parentQueryable).isNotNull()
-
-            val parent = parentQueryable!!.parent()
-
-            assertThat(parent).isNull()
-        }
-
-    @Test
-    fun testParentQueryableCapability_error() =
-        runTest(testDispatcher) {
-            val dataSource = createDataSource()
-            val docId = "doc1"
-            val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
-            val docItemId = createTestItemId(AUTHORITY, docUri)
-            fakeDocuments[docUri] = listOf(FakeDocument(docId, "Document 1"))
-            fakeDocumentPaths[docUri] = { throw UnsupportedOperationException("Not supported") }
-
-            val item = resolveAndHydrate(dataSource, docItemId)
-            val parentQueryable = item.capabilities.parentQueryable
-            assertThat(parentQueryable).isNotNull()
-
-            val parent = parentQueryable!!.parent()
-
-            assertThat(parent).isNull()
         }
 
     @Test

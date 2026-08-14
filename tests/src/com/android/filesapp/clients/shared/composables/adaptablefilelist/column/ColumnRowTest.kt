@@ -48,7 +48,6 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
-import com.android.filesapp.shared.capability.ParentQueryable
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -80,7 +79,7 @@ class ColumnRowTest {
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
             mimeType = MimeType.File.Type("text", "plain"),
-            capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
+            capabilities = ItemCapabilities.NONE,
         )
 
     private fun createTestScope(
