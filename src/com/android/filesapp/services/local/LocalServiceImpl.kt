@@ -42,7 +42,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -114,29 +113,21 @@ constructor(
                     }
                 }
 
-                launch {
-                    // Loading state will get cleared the moment the first source reports a set
-                    // of roots.
-                    send(LoadingResponse.Loading(null))
+                // Loading state will get cleared the moment the first source reports a set
+                // of roots.
+                send(LoadingResponse.Loading(null))
 
-                    val currentRoots = mutableMapOf<DataSourceName, List<Root>>()
-                    for ((sourceName, response) in rootUpdates) {
-                        if (response.isEmpty()) {
-                            currentRoots.remove(sourceName)
-                        } else {
-                            // Apply protection here! e.g., cap at 50 per source
-                            currentRoots[sourceName] = response.take(50)
-                        }
-                        send(
-                            LoadingResponse.Success(
-                                currentRoots.values.flatten().distinctBy { it.id }
-                            )
-                        )
+                val currentRoots = mutableMapOf<DataSourceName, List<Root>>()
+                for ((sourceName, response) in rootUpdates) {
+                    if (response.isEmpty()) {
+                        currentRoots.remove(sourceName)
+                    } else {
+                        // Apply protection here! e.g., cap at 50 per source
+                        currentRoots[sourceName] = response.take(50)
                     }
-                }
-
-                awaitClose {
-                    // Coroutines are automatically cancelled.
+                    send(
+                        LoadingResponse.Success(currentRoots.values.flatten().distinctBy { it.id })
+                    )
                 }
             }
             .catch { e -> emit(LoadingResponse.Error(e)) }
