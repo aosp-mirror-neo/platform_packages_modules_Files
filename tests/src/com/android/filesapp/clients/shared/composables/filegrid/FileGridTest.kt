@@ -222,6 +222,53 @@ class FileGridTest {
     }
 
     @Test
+    fun gridItemClick_triggersSelection_whenNoSelection() {
+        val testFiles = createTestFiles(2)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Click text_file_0 when nothing is selected (triggers selection)
+            performClick("test_file_0.txt")
+
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
+        }
+    }
+
+    @Test
+    fun gridItemClick_triggersSelection_whenSingleSelectActive() {
+        val testFiles = createTestFiles(2)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Single select test_file_1
+            selection.toggle(testFiles[1], mode = SelectionMode.Single)
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
+
+            // Click text_file_0 (triggers single selection, clearing previous selection)
+            performClick("test_file_0.txt")
+
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
+        }
+    }
+
+    @Test
+    fun gridItemClick_triggersSelection_whenMultiSelectActive() {
+        val testFiles = createTestFiles(2)
+
+        withFileGrid(items = testFiles) { selection ->
+            // Multi select test_file_1
+            selection.toggle(testFiles[1], mode = SelectionMode.Multi)
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
+
+            // Click text_file_0 (triggers single selection, clearing previous selection)
+            performClick("test_file_0.txt")
+
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+            assertThat(selection.state.value.selectionMode).isEqualTo(SelectionMode.Single)
+        }
+    }
+
+    @Test
     fun gridItemCtrlClick_togglesSelection_preservesPreviousSelectionOnTransitions() {
         val testFiles = createTestFiles(2)
 
