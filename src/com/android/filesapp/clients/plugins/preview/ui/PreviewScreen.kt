@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.plugins.preview.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -25,7 +26,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,8 +52,9 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
     val pagerState = rememberPagerState(pageCount = { items.size })
     val coroutineScope = rememberCoroutineScope()
     val localSelection by viewModel.localSelection.collectAsStateWithLifecycle()
-
-    val currentTitle = items.getOrNull(pagerState.currentPage)?.displayName.orEmpty()
+    val activeItem = items.getOrNull(pagerState.currentPage)
+    val currentTitle = activeItem?.displayName.orEmpty()
+    var metadataExpanded by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -57,6 +62,13 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
         },
         bottomBar = {
             Column(modifier = Modifier.navigationBarsPadding()) {
+                if (activeItem != null) {
+                    MetadataOverlay(
+                        activeItem = activeItem,
+                        expanded = metadataExpanded,
+                        onExpandedChange = { metadataExpanded = it }
+                    )
+                }
                 PreviewPaginationComponent(
                     pageCount = pagerState.pageCount,
                     pageIndex = pagerState.currentPage,
@@ -73,18 +85,23 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
     ) { innerPadding ->
-        PreviewMediaPager(
-            items = items,
-            pagerState = pagerState,
-            modifier = Modifier.padding(innerPadding),
-            itemOverlay = { item ->
-                MediaSelectionCheckbox(
-                    isChecked = localSelection.contains(item),
-                    onCheckedChange = { viewModel.toggleSelection(item) },
-                    modifier =
-                        Modifier.align(Alignment.TopStart).padding(MaterialTheme.sizes.extraSmall3),
-                )
-            },
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            PreviewMediaPager(
+                items = items,
+                pagerState = pagerState,
+                itemOverlay = { item ->
+                    MediaSelectionCheckbox(
+                        isChecked = localSelection.contains(item),
+                        onCheckedChange = { viewModel.toggleSelection(item) },
+                        modifier =
+                            Modifier.align(Alignment.TopStart).padding(MaterialTheme.sizes.extraSmall3),
+                    )
+                }
+            )
+        }
     }
 }
