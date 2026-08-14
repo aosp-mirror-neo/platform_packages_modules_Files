@@ -18,16 +18,18 @@ package com.android.filesapp.clients.shared.composables.fileview.interaction
 
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.focusable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import com.android.filesapp.clients.shared.input.KeyModifier
 import com.android.filesapp.clients.shared.input.MouseInputHandler
@@ -35,21 +37,43 @@ import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
 
 /**
+ * CompositionLocal holding the key currently pressed down during keyboard events. Scoped per
+ * composition hierarchy to prevent key state leakage across multiple window or list instances.
+ */
+val LocalCurrentDownKey = compositionLocalOf { mutableStateOf<Key?>(null) }
+
+private val NavigationKeys =
+    setOf(Key.DirectionDown, Key.DirectionUp, Key.DirectionLeft, Key.DirectionRight, Key.Tab)
+
+/**
+ * Tracks the key currently held down on the container so descendant items can determine if focus
+ * was acquired via keyboard navigation.
+ */
+fun Modifier.trackDownKey(currentDownKey: MutableState<Key?>): Modifier = onPreviewKeyEvent {
+    if (it.type == KeyEventType.KeyDown) {
+        currentDownKey.value = it.key
+    } else if (it.type == KeyEventType.KeyUp) {
+        currentDownKey.value = null
+    }
+    false
+}
+
+/**
  * Shared modifier for item interactions, including focus management, keyboard navigation, and
  * pointer gestures.
  */
 fun Modifier.itemInteraction(
-    inputModeManager: InputModeManager,
+    currentDownKey: MutableState<Key?>,
     focusRequester: FocusRequester,
     isSelectionActive: () -> Boolean,
     onIntent: (ItemIntent) -> Unit,
 ): Modifier {
     return this.onFocusChanged {
-            // Only trigger selection updates if focus was acquired via keyboard navigation.
-            // InputMode is stateful and tracks the last interaction type within the window;
-            // checking for Keyboard ensures programmatic focus shifts from touch or mouse
-            // don't unintentionally update the highlight.
-            if (it.isFocused && inputModeManager.inputMode == InputMode.Keyboard) {
+            if (it.isFocused && currentDownKey.value in NavigationKeys) {
+                // Only update selection if focus was acquired via intentional directional
+                // navigation keys. Checking for a valid navigation key prevents modifier keys
+                // (like Ctrl or Shift), mouse clicks, or programmatic focus shifts from
+                // unintentionally altering the selection.
                 onIntent(ItemIntent.SingleSelect)
             }
         }

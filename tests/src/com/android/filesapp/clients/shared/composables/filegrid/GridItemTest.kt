@@ -21,12 +21,14 @@ import android.text.format.Formatter
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -56,6 +58,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -191,6 +194,84 @@ class GridItemTest {
         withGridItem { onIntent ->
             composeTestRule.onNodeWithText(TEST_FILE_NAME).performMouseInput { click() }
             verify(onIntent).invoke(ItemIntent.SingleSelect)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnItem_whenNoSelection_triggersToggle() {
+        withGridItem(selectionState = ItemSelectionState.None) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnItem_whenSingleSelectActive_triggersToggle() {
+        withGridItem(selectionMode = SelectionMode.Single) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseCtrlClickOnItem_whenMultiSelectActive_triggersToggle() {
+        withGridItem(selectionMode = SelectionMode.Multi) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }
+                mouse { click() }
+            }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.Toggle)
+        }
+    }
+
+    @Test
+    fun mouseShiftClickOnItem_whenNoSelection_triggersRangeSelect() {
+        withGridItem(selectionState = ItemSelectionState.None) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
+    fun mouseShiftClickOnItem_whenSingleSelectActive_triggersRangeSelect() {
+        withGridItem(selectionMode = SelectionMode.Single) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
+        }
+    }
+
+    @Test
+    fun mouseShiftClickOnItem_whenMultiSelectActive_triggersRangeSelect() {
+        withGridItem(selectionMode = SelectionMode.Multi) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse { click() }
+            }
+            // Only 1 select intent should be invoked
+            verify(onIntent, never()).invoke(ItemIntent.SingleSelect)
+            verify(onIntent).invoke(ItemIntent.ClearAndRangeSelect)
         }
     }
 

@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +42,7 @@ import com.android.filesapp.clients.shared.composables.fileview.displaySizeBytes
 import com.android.filesapp.clients.shared.composables.fileview.formatDate
 import com.android.filesapp.clients.shared.composables.fileview.formatSize
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
+import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKey
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.theme.radii
@@ -57,8 +57,8 @@ fun GridItem(
     onIntent: (ItemIntent) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
-    val inputModeManager = LocalInputModeManager.current
     val selection = LocalSelection.current
+    val currentDownKey = LocalCurrentDownKey.current
 
     val mimeType = item.displayMimeType
     val sizeBytes = item.displaySizeBytes
@@ -76,7 +76,7 @@ fun GridItem(
             Modifier.fillMaxWidth()
                 .padding(MaterialTheme.spacing.small4)
                 .itemInteraction(
-                    inputModeManager,
+                    currentDownKey,
                     focusRequester,
                     isSelectionActive = { selection.state.value.items.isNotEmpty() },
                     onIntent,
