@@ -17,8 +17,14 @@
 package com.android.filesapp.clients
 
 import android.app.Activity
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import android.content.pm.PackageManager.ComponentInfoFlags
 import android.net.Uri
+import android.view.WindowManager.PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI
 import androidx.core.net.toUri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -90,6 +96,26 @@ class MainActivityTest {
             cancelSession()
             assertResultIsCancelled()
         }
+    }
+
+    @Test
+    fun mainActivity_hasMultiInstanceConfiguration() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val componentName = ComponentName(context, MainActivity::class.java)
+        val packageManager = context.packageManager
+        val activityInfo =
+            packageManager.getActivityInfo(
+                componentName,
+                ComponentInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
+            )
+
+        assertThat(activityInfo.documentLaunchMode).isEqualTo(ActivityInfo.DOCUMENT_LAUNCH_ALWAYS)
+        assertThat(activityInfo.taskAffinity).isNull()
+
+        val property =
+            packageManager.getProperty(PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI, componentName)
+        assertThat(property.isBoolean).isTrue()
+        assertThat(property.boolean).isTrue()
     }
 
     private suspend fun testSession(action: String, block: suspend SessionTestContext.() -> Unit) {

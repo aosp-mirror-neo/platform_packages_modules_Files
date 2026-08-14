@@ -96,7 +96,6 @@ open class MainActivity : Hilt_MainActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lifecycle.addObserver(localServiceConnector)
         session.initialize(intent.toRuntimeConfiguration())
         enableEdgeToEdge()
 
