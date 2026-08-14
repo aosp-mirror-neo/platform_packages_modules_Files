@@ -30,7 +30,6 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
-import com.android.filesapp.shared.capability.ParentQueryable
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.shared.localservice.Query
 import com.google.common.truth.Truth.assertThat
@@ -81,7 +80,7 @@ class RecentsViewModelTest {
                 lastModifiedMs = 123456789L,
                 mimeType = MimeType.File.Type("text", "plain"),
                 size = 1024L,
-                capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
+                capabilities = ItemCapabilities.NONE,
             )
         val mockService = mock<LocalServiceForActiveUser>()
         whenever(mockService.query(eq(Query.Recents), any()))

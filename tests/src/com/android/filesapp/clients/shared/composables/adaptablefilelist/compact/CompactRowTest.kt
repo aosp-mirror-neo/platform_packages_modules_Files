@@ -50,7 +50,6 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
-import com.android.filesapp.shared.capability.ParentQueryable
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
 import java.time.Instant
@@ -82,7 +81,7 @@ class CompactRowTest {
             mimeType = MimeType.File.Type("text", "plain"),
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
-            capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
+            capabilities = ItemCapabilities.NONE,
         )
 
     private fun createTestScope(
@@ -176,7 +175,7 @@ class CompactRowTest {
                 id = ItemId(DataSourceName("source"), "2", 0),
                 displayName = "test_dir",
                 lastModifiedMs = fixedClock.millis(),
-                capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
+                capabilities = ItemCapabilities.NONE,
             )
 
         withCompactRow(item = directoryItem) {

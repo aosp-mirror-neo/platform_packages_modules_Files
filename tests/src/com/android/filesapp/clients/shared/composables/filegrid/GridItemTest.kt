@@ -47,7 +47,6 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
-import com.android.filesapp.shared.capability.ParentQueryable
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -78,7 +77,7 @@ class GridItemTest {
             size = 1024L,
             lastModifiedMs = fixedClock.millis(),
             mimeType = MimeType.File.Type("text", "plain"),
-            capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
+            capabilities = ItemCapabilities.NONE,
         )
 
     private fun withGridItem(
@@ -133,7 +132,7 @@ class GridItemTest {
                 id = ItemId(DataSourceName("source"), "2", 0),
                 displayName = TEST_DIR_NAME,
                 lastModifiedMs = fixedClock.millis(),
-                capabilities = ItemCapabilities.with(parentQueryable = ParentQueryable { mock() }),
+                capabilities = ItemCapabilities.NONE,
             )
 
         val timePattern = context.getString(R.string.last_modified_time)
