@@ -406,7 +406,8 @@ class DocumentsAuthorityTest {
             val docId = "doc1"
             val uri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
             val itemId = createTestItemId(authority = AUTHORITY, internalId = uri)
-            fakeDocuments[uri] = listOf(FakeDocument(docId, "Document 1"))
+            fakeDocuments[uri] =
+                listOf(FakeDocument(docId, "Document 1", size = 250L, lastModified = 98765L))
 
             val item =
                 dataSource
@@ -418,6 +419,9 @@ class DocumentsAuthorityTest {
             assertThat(item.displayName).isEqualTo("Document 1")
             assertThat(item.itemId).isEqualTo(itemId)
             assertThat(item.mimeType).isEqualTo("text/plain")
+            assertThat(item.size).isEqualTo(250L)
+            assertThat(item.lastModifiedMs).isEqualTo(98765L)
+            assertThat(item.type).isEqualTo(PackedItemType.File)
         }
 
     @Test
@@ -901,7 +905,7 @@ class DocumentsAuthorityTest {
                 DocumentsContract.buildSearchDocumentsUri(AUTHORITY, "root-a1", "query_term")
             val docUri = DocumentsContract.buildDocumentUri(AUTHORITY, "doc1")
             val expectedDocItemId = createTestItemId(authority = AUTHORITY, internalId = docUri)
-            fakeDocuments[searchUri] = listOf(FakeDocument("doc1", "Document 1"))
+            fakeDocuments[searchUri] = listOf(FakeDocument("doc1", "Document 1", size = 500L))
 
             val result =
                 dataSource.search(rootItemId, "query_term").first() as LoadingResponse.Success
@@ -909,6 +913,9 @@ class DocumentsAuthorityTest {
             with(result.data.single()) {
                 assertThat(displayName).isEqualTo("Document 1")
                 assertThat(this.itemId).isEqualTo(expectedDocItemId)
+                assertThat(size).isEqualTo(500L)
+                assertThat(type).isEqualTo(PackedItemType.File)
+                assertThat(mimeType).isEqualTo("text/plain")
             }
         }
 
