@@ -52,7 +52,10 @@ android_test {
         "kotlin-serialize-compiler-plugin",
     ],
 
-    test_suites: ["general-tests"],
+    test_suites: [
+        "general-tests",
+        "mts-files",
+    ],
     test_config: "AndroidTest.xml",
 
     jni_libs: [

@@ -15,7 +15,9 @@
 -->
 <configuration description="Runs FilesAppTests.">
   <option name="test-suite-tag" value="general-tests" />
+  <option name="test-suite-tag" value="mts" />
   <option name="test-tag" value="FilesAppTests" />
+  <option name="config-descriptor:metadata" key="component" value="files" />
 
   <target_preparer
       class="com.android.tradefed.targetprep.suite.SuiteApkInstaller">
@@ -27,4 +29,8 @@
     <option name="package" value="com.android.filesapp.tests" />
     <option name="runner" value="com.android.filesapp.tests.HiltTestRunner" />
   </test>
+
+  <object type="module_controller" class="com.android.tradefed.testtype.suite.module.MainlineTestModuleController">
+    <option name="mainline-module-package-name" value="com.google.android.files" />
+  </object>
 </configuration>
