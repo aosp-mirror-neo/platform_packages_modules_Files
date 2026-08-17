@@ -17,6 +17,7 @@
 package com.android.filesapp.clients.plugins.preview.ui
 
 import android.os.ParcelFileDescriptor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -36,6 +37,7 @@ import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionState
+import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -44,6 +46,10 @@ import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Openable
 import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
+import com.android.filesapp.tests.extensions.onNodeWithStringResId
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Ignore
@@ -65,11 +71,20 @@ class PreviewScreenTest {
     private val navigator = mock<Navigator>()
     private val selectionStateFlow = MutableStateFlow(SelectionState<Item>())
     private val activeRouteFlow = MutableStateFlow<Route?>(Route.OverlayRoute.Preview)
+    private val testClock = Clock.fixed(Instant.parse("2026-06-19T10:00:00Z"), ZoneId.of("UTC"))
 
     @Before
     fun setup() {
         whenever(selection.state).thenReturn(selectionStateFlow)
         whenever(navigator.activeRoute).thenReturn(activeRouteFlow)
+    }
+
+    private fun setPreviewScreenContent(viewModel: PreviewViewModel) {
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalClock provides testClock) {
+                PreviewScreen(viewModel = viewModel)
+            }
+        }
     }
 
     private fun createViewModel() = PreviewViewModel(selection = selection, navigator = navigator)
@@ -89,33 +104,24 @@ class PreviewScreenTest {
 
     @Test
     fun previewScreen_rendersActivePage() {
-        val mockPfd = mock<ParcelFileDescriptor>()
-        val mockOpenable = mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd) }
-        val mockItem = createMockItem("item1", mockOpenable)
+        val mockItem = createMockOpenableItem("item1")
         selectionStateFlow.value = SelectionState(items = setOf(mockItem))
         val viewModel = createViewModel()
 
-        composeTestRule.setContent { PreviewScreen(viewModel = viewModel) }
+        setPreviewScreenContent(viewModel)
         composeTestRule.onRoot().assertExists()
     }
 
     @Test
     @Ignore("Re-enable in Task 2 when fallback UI or renderers are implemented")
     fun previewScreen_allowsSwipingBetweenPages() {
-        val mockPfd1 = mock<ParcelFileDescriptor>()
-        val mockOpenable1 =
-            mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd1) }
-        val mockItem1 = createMockItem("item1", mockOpenable1)
-
-        val mockPfd2 = mock<ParcelFileDescriptor>()
-        val mockOpenable2 =
-            mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd2) }
-        val mockItem2 = createMockItem("item2", mockOpenable2)
+        val mockItem1 = createMockOpenableItem("item1")
+        val mockItem2 = createMockOpenableItem("item2")
 
         selectionStateFlow.value = SelectionState(items = setOf(mockItem1, mockItem2))
         val viewModel = createViewModel()
 
-        composeTestRule.setContent { PreviewScreen(viewModel = viewModel) }
+        setPreviewScreenContent(viewModel)
 
         // Note: The following assertions will fail because we removed the fallback Text.
         // They are kept here for when we implement the actual UI in Task 2.
@@ -129,9 +135,7 @@ class PreviewScreenTest {
 
     @Test
     fun previewScreen_checkboxTogglesWhenClicked() {
-        val mockPfd = mock<ParcelFileDescriptor>()
-        val mockOpenable = mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd) }
-        val mockItem = createMockItem("item1", mockOpenable)
+        val mockItem = createMockOpenableItem("item1")
         selectionStateFlow.value = SelectionState(items = setOf(mockItem))
 
         val viewModel = createViewModel()
@@ -139,7 +143,7 @@ class PreviewScreenTest {
             selectionStateFlow.value = SelectionState(items = emptySet())
         }
 
-        composeTestRule.setContent { PreviewScreen(viewModel = viewModel) }
+        setPreviewScreenContent(viewModel)
 
         val checkboxNode =
             composeTestRule.onNode(
@@ -156,13 +160,11 @@ class PreviewScreenTest {
 
     @Test
     fun previewScreen_displaysTopAppBarWithActiveItemTitle_andNavigatesUpOnClick() {
-        val mockPfd = mock<ParcelFileDescriptor>()
-        val mockOpenable = mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd) }
-        val mockItem = createMockItem("test_file.png", mockOpenable)
+        val mockItem = createMockOpenableItem("test_file.png")
         selectionStateFlow.value = SelectionState(items = setOf(mockItem))
         val viewModel = createViewModel()
 
-        composeTestRule.setContent { PreviewScreen(viewModel = viewModel) }
+        setPreviewScreenContent(viewModel)
 
         composeTestRule.onNodeWithText("test_file.png").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescriptionResId(R.string.back).performClick()
@@ -171,21 +173,62 @@ class PreviewScreenTest {
 
     @Test
     fun previewScreen_multipleItems_displaysPaginationControls() {
-        val mockPfd1 = mock<ParcelFileDescriptor>()
-        val mockOpenable1 =
-            mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd1) }
-        val mockItem1 = createMockItem("file1.png", mockOpenable1)
-
-        val mockPfd2 = mock<ParcelFileDescriptor>()
-        val mockOpenable2 =
-            mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd2) }
-        val mockItem2 = createMockItem("file2.png", mockOpenable2)
+        val mockItem1 = createMockOpenableItem("file1.png")
+        val mockItem2 = createMockOpenableItem("file2.png")
 
         selectionStateFlow.value = SelectionState(items = setOf(mockItem1, mockItem2))
         val viewModel = createViewModel()
-        composeTestRule.setContent { PreviewScreen(viewModel = viewModel) }
+        setPreviewScreenContent(viewModel)
 
         composeTestRule.onNodeWithContentDescriptionResId(R.string.previous_page).assertExists()
         composeTestRule.onNodeWithContentDescriptionResId(R.string.next_page).assertExists()
+    }
+
+    @Test
+    fun previewScreen_displaysMetadataOverlay_forActiveItem() {
+        val mockItem = createMockOpenableItem("file_info.txt")
+        selectionStateFlow.value = SelectionState(items = setOf(mockItem))
+        val viewModel = createViewModel()
+
+        setPreviewScreenContent(viewModel)
+
+        composeTestRule
+            .onNodeWithStringResId(R.string.preview_metadata_header_title)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun previewScreen_clicksMetadataOverlayHeader_expandsDetailsOverMedia() {
+        val mockItem = createMockOpenableItem("file_info.txt")
+        selectionStateFlow.value = SelectionState(items = setOf(mockItem))
+        val viewModel = createViewModel()
+
+        setPreviewScreenContent(viewModel)
+
+        composeTestRule.onNodeWithStringResId(R.string.column_name).assertDoesNotExist()
+
+        composeTestRule.onNodeWithContentDescriptionResId(R.string.expand).performClick()
+
+        composeTestRule.onNodeWithStringResId(R.string.column_name).assertIsDisplayed()
+        composeTestRule.onNodeWithStringResId(R.string.column_type).assertIsDisplayed()
+        composeTestRule.onNodeWithStringResId(R.string.column_size).assertIsDisplayed()
+    }
+
+    @Test
+    fun previewScreen_emptyItems_doesNotDisplayMetadataOverlay() {
+        selectionStateFlow.value = SelectionState(items = emptySet())
+        val viewModel = createViewModel()
+
+        setPreviewScreenContent(viewModel)
+
+        composeTestRule
+            .onNodeWithStringResId(R.string.preview_metadata_header_title)
+            .assertDoesNotExist()
+    }
+
+    private fun createMockOpenableItem(id: String): File {
+        val mockPfd = mock<ParcelFileDescriptor>()
+        val mockOpenable = mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd) }
+        return createMockItem(id, mockOpenable)
     }
 }
