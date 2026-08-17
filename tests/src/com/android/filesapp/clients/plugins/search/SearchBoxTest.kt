@@ -24,6 +24,7 @@ import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import org.junit.Rule
 import org.junit.Test
@@ -41,13 +42,36 @@ class SearchBoxTest {
     @Test
     fun searchBox_click_navigatesToSearchRoute() {
         val navigator = mock<Navigator>()
+        val mockSearchViewModel = mock<SearchViewModel>()
 
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalNavigator provides navigator) { HomeSearchBox() }
+            CompositionLocalProvider(LocalNavigator provides navigator) {
+                HomeSearchBox(viewModel = mockSearchViewModel)
+            }
         }
 
         // Click the Search Box dummy field
         composeTestRule.onNodeWithStringResId(R.string.search_files_everywhere).performClick()
+
+        composeTestRule.waitForIdle()
+
+        // Verify navigator.navigate was called with Route.Search
+        verify(navigator).navigate(eq(Route.Search), any())
+    }
+
+    @Test
+    fun directorySearchActionButton_click_navigatesToSearchRoute() {
+        val navigator = mock<Navigator>()
+        val mockSearchViewModel = mock<SearchViewModel>()
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalNavigator provides navigator) {
+                DirectorySearchActionButton(viewModel = mockSearchViewModel)
+            }
+        }
+
+        // Click the Search action button
+        composeTestRule.onNodeWithContentDescriptionResId(R.string.search_icon).performClick()
 
         composeTestRule.waitForIdle()
 

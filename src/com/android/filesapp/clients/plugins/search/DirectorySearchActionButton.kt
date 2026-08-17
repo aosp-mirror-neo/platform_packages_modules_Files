@@ -25,13 +25,14 @@ import androidx.compose.ui.res.stringResource
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /**
  * A search button designed for the Top App Bar when on the Directory route. Clicking this button
  * navigates to the Search route.
  */
 @Composable
-fun DirectorySearchActionButton() {
+fun DirectorySearchActionButton(viewModel: SearchViewModel = obtainViewModel()) {
     val navigator = LocalNavigator.current
     IconButton(onClick = { navigator.navigate(Route.Search) }) {
         Icon(
