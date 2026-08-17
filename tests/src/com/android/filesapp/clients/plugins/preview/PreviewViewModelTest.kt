@@ -18,12 +18,15 @@ package com.android.filesapp.clients.plugins.preview
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionState
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Assert.assertEquals
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,79 +43,92 @@ class PreviewViewModelTest {
     private val selection = mock<Selection<Item>>()
     private val navigator = mock<Navigator>()
     private val selectionStateFlow = MutableStateFlow(SelectionState<Item>())
+    private val activeRouteFlow = MutableStateFlow<Route?>(null)
 
     @Before
     fun setup() {
         whenever(selection.state).thenReturn(selectionStateFlow)
+        whenever(navigator.activeRoute).thenReturn(activeRouteFlow)
     }
 
     private fun createViewModel() = PreviewViewModel(selection = selection, navigator = navigator)
 
     @Test
-    fun previewItems_initiallyEmpty_whenSelectionIsEmpty() {
+    fun previewItems_initiallyEmpty_whenNotOnPreviewRoute() = runTest {
         val viewModel = createViewModel()
-        assertEquals(emptyList<File>(), viewModel.previewItems)
+        assertThat(viewModel.previewItems.value).isEmpty()
     }
 
     @Test
-    fun previewItems_capturesAllSelectedFilesAtInit() {
+    fun previewItems_capturesSnapshot_whenRouteActivates() = runTest {
         val file1 = mock<File>()
-        val file2 = mock<File>()
-        selectionStateFlow.value = SelectionState(items = setOf(file1, file2))
+
+        selectionStateFlow.value = SelectionState(items = setOf(file1))
 
         val viewModel = createViewModel()
-        assertEquals(listOf(file1, file2), viewModel.previewItems)
+        activeRouteFlow.value = Route.OverlayRoute.Preview
+
+        // Wait for the onEnterActiveRoute to collect
+        val items = viewModel.previewItems.first { it.isNotEmpty() }
+        assertThat(items).containsExactly(file1)
     }
 
     @Test
-    fun previewItems_remainsStable_whenSelectionChangesAfterInit() {
-        val file = mock<File>()
-        selectionStateFlow.value = SelectionState(items = setOf(file))
+    fun onEnterRoute_filtersOutNonFileItems() = runTest {
+        val fileItem = mock<File>()
+        val folderItem = mock<Item>() // Non-file item
+
+        selectionStateFlow.value = SelectionState(items = setOf(fileItem, folderItem))
+
         val viewModel = createViewModel()
+        activeRouteFlow.value = Route.OverlayRoute.Preview
 
-        // Modify selection after VM init
-        selectionStateFlow.value = SelectionState(items = emptySet())
+        viewModel.activeSelection.first { it.isNotEmpty() }
 
-        // Verify snapshot still contains the file
-        assertEquals(listOf(file), viewModel.previewItems)
+        // Verify both previewItems and activeSelection only contain the file
+        assertThat(viewModel.previewItems.value).containsExactly(fileItem)
+        assertThat(viewModel.activeSelection.value).containsExactly(fileItem)
     }
 
     @Test
-    fun toggleSelection_updatesLocalState_doesNotModifyGlobalSelection() {
+    fun toggleSelection_updatesLocalSelection_doesNotModifyGlobalDirectly() = runTest {
         val file1 = mock<File>()
-        val file2 = mock<File>()
-        selectionStateFlow.value = SelectionState(items = setOf(file1, file2))
+        selectionStateFlow.value = SelectionState(items = setOf(file1))
 
         val viewModel = createViewModel()
+        activeRouteFlow.value = Route.OverlayRoute.Preview
 
-        assertEquals(setOf(file1, file2), viewModel.localSelection.value)
+        viewModel.activeSelection.first { it.isNotEmpty() } // wait for init
 
+        // Toggle file1 off
         viewModel.toggleSelection(file1)
 
-        assertEquals(setOf(file2), viewModel.localSelection.value)
+        assertThat(viewModel.activeSelection.value).isEmpty()
 
-        verify(selection, never()).toggle(any(), any())
+        // Global selection untouched
+        verify(selection, never()).update(any(), any(), any())
     }
 
     @Test
-    fun dismiss_syncsDiffToGlobalSelection_andNavigatesUp() {
+    fun dismiss_flushesDiffToGlobalSelection() = runTest {
         val file1 = mock<File>()
         val file2 = mock<File>()
 
-        selectionStateFlow.value = SelectionState(items = setOf(file1, file2))
-
-        whenever(selection.isSelected(file1)).thenReturn(true)
-        whenever(selection.isSelected(file2)).thenReturn(true)
-
+        selectionStateFlow.value = SelectionState(items = setOf(file1))
         val viewModel = createViewModel()
 
-        viewModel.toggleSelection(file2)
-        assertEquals(setOf(file1), viewModel.localSelection.value)
+        // Enter
+        activeRouteFlow.value = Route.OverlayRoute.Preview
+        viewModel.activeSelection.first { it.isNotEmpty() } // wait for init
 
+        // Toggle
+        viewModel.toggleSelection(file1) // deselect file1
+        viewModel.toggleSelection(file2) // select file2
+
+        // Dismiss
         viewModel.dismiss()
 
-        verify(selection, never()).toggle(file1)
-        verify(selection).toggle(file2)
+        verify(selection).update(toAdd = setOf(file2), toRemove = setOf(file1))
         verify(navigator).navigateUp()
     }
 }
