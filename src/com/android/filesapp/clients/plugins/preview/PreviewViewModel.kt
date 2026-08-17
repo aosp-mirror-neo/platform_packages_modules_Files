@@ -17,7 +17,10 @@
 package com.android.filesapp.clients.plugins.preview
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.android.filesapp.clients.shared.navigation.Navigator
+import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.navigation.onEnterActiveRoute
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -26,6 +29,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Manages the state for the media preview screen.
@@ -41,29 +45,41 @@ class PreviewViewModel
 constructor(private val selection: Selection<Item>, private val navigator: Navigator) :
     ViewModel() {
 
-    /** Stable snapshot of all selected files. */
-    val previewItems: List<File> = selection.state.value.items.filterIsInstance<File>()
-    private val _localSelection = MutableStateFlow<Set<Item>>(previewItems.toSet())
-    val localSelection: StateFlow<Set<Item>> = _localSelection.asStateFlow()
+    private val _previewItems = MutableStateFlow<List<File>>(emptyList())
+    /** Stable snapshot of all selected files for preview. */
+    val previewItems: StateFlow<List<File>> = _previewItems.asStateFlow()
 
+    private val _localSelection = MutableStateFlow<Set<Item>>(emptySet())
+    /** Local selection state, tracking checkbox toggles dynamically while inside the preview. */
+    val activeSelection: StateFlow<Set<Item>> = _localSelection.asStateFlow()
+
+    init {
+        // Capture a stable snapshot exactly once when entering the Preview route
+        navigator.onEnterActiveRoute(Route.OverlayRoute.Preview::class, scope = viewModelScope) {
+            val items = selection.state.value.items
+            val files = items.filterIsInstance<File>()
+
+            _previewItems.value = files
+            _localSelection.value = files.toSet()
+        }
+    }
+
+    /** Toggles selection state of an item within the preview session locally. */
     fun toggleSelection(item: Item) {
-        val currentSet = _localSelection.value
-        if (currentSet.contains(item)) {
-            _localSelection.value = currentSet - item
-        } else {
-            _localSelection.value = currentSet + item
+        _localSelection.update { current ->
+            if (item in current) current - item else current + item
         }
     }
 
     /** Dismisses the preview overlay by navigating up in the backstack. */
     fun dismiss() {
-        val originalSet = previewItems.toSet()
-        val finalSet = _localSelection.value
-        val itemsToDeselect = originalSet - finalSet
-        val itemsToSelect = finalSet - originalSet
+        val originalItems = _previewItems.value.toSet()
+        val currentSelected = _localSelection.value
 
-        itemsToDeselect.forEach { item -> if (selection.isSelected(item)) selection.toggle(item) }
-        itemsToSelect.forEach { item -> if (!selection.isSelected(item)) selection.toggle(item) }
+        val itemsToDeselect = originalItems - currentSelected
+        val itemsToSelect = currentSelected - originalItems
+
+        selection.update(toAdd = itemsToSelect, toRemove = itemsToDeselect)
 
         navigator.navigateUp()
     }

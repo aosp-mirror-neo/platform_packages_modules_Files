@@ -48,10 +48,10 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Modifier = Modifier) {
-    val items = viewModel.previewItems
+    val items by viewModel.previewItems.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(pageCount = { items.size })
     val coroutineScope = rememberCoroutineScope()
-    val localSelection by viewModel.localSelection.collectAsStateWithLifecycle()
+    val activeSelection by viewModel.activeSelection.collectAsStateWithLifecycle()
     val activeItem = items.getOrNull(pagerState.currentPage)
     val currentTitle = activeItem?.displayName.orEmpty()
     var metadataExpanded by rememberSaveable { mutableStateOf(false) }
@@ -66,7 +66,7 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
                     MetadataOverlay(
                         activeItem = activeItem,
                         expanded = metadataExpanded,
-                        onExpandedChange = { metadataExpanded = it }
+                        onExpandedChange = { metadataExpanded = it },
                     )
                 }
                 PreviewPaginationComponent(
@@ -77,7 +77,7 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
                     },
                 )
                 ReactiveSelectionStatusBar(
-                    selectedCount = localSelection.size,
+                    selectedCount = activeSelection.size,
                     totalCount = items.size,
                 )
             }
@@ -85,22 +85,19 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             PreviewMediaPager(
                 items = items,
                 pagerState = pagerState,
                 itemOverlay = { item ->
                     MediaSelectionCheckbox(
-                        isChecked = localSelection.contains(item),
+                        isChecked = activeSelection.contains(item),
                         onCheckedChange = { viewModel.toggleSelection(item) },
                         modifier =
-                            Modifier.align(Alignment.TopStart).padding(MaterialTheme.sizes.extraSmall3),
+                            Modifier.align(Alignment.TopStart)
+                                .padding(MaterialTheme.sizes.extraSmall3),
                     )
-                }
+                },
             )
         }
     }
