@@ -29,6 +29,7 @@ import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.navigation.flowWhileOnRoute
 import com.android.filesapp.clients.shared.navigation.onLeavePrimaryRoute
+import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.Query
@@ -225,5 +226,12 @@ constructor(
     /** Toggles the visibility of search filter options. */
     fun toggleFilters() {
         _showFilters.value = !_showFilters.value
+    }
+
+    /** Handles activation of search result items (e.g. navigating to a directory). */
+    fun onActivate(item: Item) {
+        if (item is Directory) {
+            navigator.navigate(Route.Directory(item.id))
+        }
     }
 }

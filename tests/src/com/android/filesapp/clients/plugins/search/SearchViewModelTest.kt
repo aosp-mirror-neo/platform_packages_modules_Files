@@ -54,6 +54,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
@@ -405,5 +406,17 @@ class SearchViewModelTest {
             // Falls back to availableScopes.first()
             assertThat(viewModel.searchScope.value)
                 .isEqualTo(SearchScope.CurrentDirectory(directoryItem.displayName, mockSearchable))
+        }
+
+    @Test
+    fun onActivate_withDirectory_navigatesToDirectoryRoute() =
+        runTest(testDispatcher) {
+            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val directory = createTestDirectory(displayName = "Pictures")
+
+            viewModel.onActivate(directory)
+            testDispatcher.scheduler.runCurrent()
+
+            verify(navigator).navigate(eq(Route.Directory(directory.id)), any())
         }
 }
