@@ -22,6 +22,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -78,6 +79,7 @@ import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
 import com.android.filesapp.clients.shared.theme.radii
+import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalClock
 import java.time.Clock
@@ -98,6 +100,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
     )
 
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
+    val windowSizeClass = LocalAdaptiveProperties.current.windowSizeClass
 
     val startDestination =
         if (isDesktop) {
@@ -120,7 +123,26 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                             maxItems = Int.MAX_VALUE,
                             primaryRoute = primaryRoute.value,
                         )
-                    LazyColumn(modifier = Modifier.fillMaxHeight()) {
+                    // Use "contentPadding" directly on the list here, instead of putting the
+                    // padding at the Skeleton level ("padding" there equals to "margin), to make
+                    // sure there's no gap between the scrolling item and the window boundary.
+                    val isCompact = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Compact
+                    val paddingTop =
+                        when {
+                            !isDesktop -> MaterialTheme.spacing.extraSmall4
+                            isCompact -> MaterialTheme.spacing.small3
+                            else -> MaterialTheme.spacing.small1
+                        }
+                    val paddingBottom =
+                        if (!isDesktop) {
+                            MaterialTheme.spacing.extraSmall4
+                        } else {
+                            MaterialTheme.spacing.small1
+                        }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxHeight(),
+                        contentPadding = PaddingValues(top = paddingTop, bottom = paddingBottom),
+                    ) {
                         items(
                             items = sidebarItems,
                             key = { it.id },
