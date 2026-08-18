@@ -25,7 +25,10 @@ import android.os.storage.StorageManager
 import android.os.storage.StorageVolume
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.filesapp.R
+import com.android.filesapp.services.local.CacheDatabase
+import com.android.filesapp.services.local.DbTestUtils
 import com.android.filesapp.services.local.ObservationManager
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PagedQueryManager
@@ -41,11 +44,13 @@ import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -71,8 +76,13 @@ class LocalStorageDataSourceTest {
     private val mockObservationManager = mock<ObservationManager>()
     private val mockStorageManager = mock<StorageManager>()
 
+    private lateinit var database: CacheDatabase
+
     @Before
     fun setUp() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        database = DbTestUtils.createInMemoryDb(context, testDispatcher.asExecutor())
+
         whenever(mockContext.contentResolver).thenReturn(mockContentResolver)
         whenever(mockContext.getSystemService(StorageManager::class.java))
             .thenReturn(mockStorageManager)
@@ -89,6 +99,11 @@ class LocalStorageDataSourceTest {
         return mockVolume
     }
 
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
     private fun TestScope.createDataSource(): LocalStorageDataSource {
         return LocalStorageDataSource(
             mockContext,
@@ -96,7 +111,7 @@ class LocalStorageDataSourceTest {
             mockObservationManager,
             testScope.backgroundScope,
             testDispatcher,
-            PagedQueryManager(backgroundScope),
+            PagedQueryManager(backgroundScope, database.cacheDatabaseDao()),
         )
     }
 

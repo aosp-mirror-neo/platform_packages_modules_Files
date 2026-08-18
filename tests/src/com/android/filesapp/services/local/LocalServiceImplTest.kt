@@ -18,6 +18,7 @@ package com.android.filesapp.services.local
 
 import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.filesapp.services.local.operations.FileOperationManager
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
@@ -32,6 +33,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,10 +55,18 @@ class LocalServiceImplTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var dataSourceProvider: FakeDataSourceProvider
     private val fileOperationManager: FileOperationManager = mock()
+    private lateinit var database: CacheDatabase
 
     @Before
     fun setUp() {
         dataSourceProvider = FakeDataSourceProvider()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        database = DbTestUtils.createInMemoryDb(context, testDispatcher.asExecutor())
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
     }
 
     private fun createRoot(source: String, id: String, title: String): PackedItem {
@@ -89,7 +100,7 @@ class LocalServiceImplTest {
                     dataSourceProvider,
                     backgroundScope,
                     fileOperationManager,
-                    PagedQueryManager(backgroundScope),
+                    PagedQueryManager(backgroundScope, database.cacheDatabaseDao()),
                 )
             val rootsChannel = localService.observeRoots(userHandle).produceIn(backgroundScope)
 
@@ -202,7 +213,7 @@ class LocalServiceImplTest {
                     dataSourceProvider,
                     backgroundScope,
                     fileOperationManager,
-                    PagedQueryManager(backgroundScope),
+                    PagedQueryManager(backgroundScope, database.cacheDatabaseDao()),
                 )
             val rootsChannel = localService.observeRoots(userHandle).produceIn(backgroundScope)
 

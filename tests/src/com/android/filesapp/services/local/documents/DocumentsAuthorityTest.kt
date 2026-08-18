@@ -35,6 +35,9 @@ import android.system.OsConstants
 import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.android.filesapp.services.local.CacheDatabase
+import com.android.filesapp.services.local.DbTestUtils
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.services.local.PagedQueryManager
@@ -55,12 +58,14 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,8 +115,13 @@ class DocumentsAuthorityTest {
     // Fake document paths.
     private lateinit var fakeDocumentPaths: MutableMap<Uri, () -> DocumentsContract.Path?>
 
+    private lateinit var database: CacheDatabase
+
     @Before
     fun setUp() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        database = DbTestUtils.createInMemoryDb(context, testDispatcher.asExecutor())
+
         // Fake authorities.
         fakeRoots =
             mutableMapOf(
@@ -325,6 +335,11 @@ class DocumentsAuthorityTest {
         return cursor
     }
 
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
     private fun TestScope.createDataSource(): DocumentsAuthority {
         return DocumentsAuthority(
             mockContext,
@@ -333,7 +348,7 @@ class DocumentsAuthorityTest {
             AUTHORITY_ID,
             backgroundScope,
             testDispatcher,
-            PagedQueryManager(backgroundScope),
+            PagedQueryManager(backgroundScope, database.cacheDatabaseDao()),
         )
     }
 

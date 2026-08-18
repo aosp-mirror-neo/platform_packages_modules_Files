@@ -13,14 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.android.filesapp.services.local
 
 import androidx.paging.PagingConfig
 import androidx.paging.map
+import com.android.filesapp.services.local.database.QueryDescriptor
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.SortState
 import com.android.filesapp.shared.capability.Queryable
+import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.PagedQueryResult
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 
 class ChildrenQueryable(
@@ -34,8 +38,18 @@ class ChildrenQueryable(
     ): PagedQueryResult {
         val pagingDataFlow =
             pagedQueryManager
-                .query("children:$itemId", pagingConfig) { dataSource.children(itemId) }
+                .query(
+                    descriptor = QueryDescriptor.forFolder(itemId),
+                    queryLambda = {
+                        dataSource
+                            .children(itemId)
+                            .filterIsInstance<LoadingResponse.Success<List<PackedItem>>>()
+                            .map { response -> listOf(PerRootQueryResult(itemId, response.data)) }
+                    },
+                    pagingConfig = pagingConfig,
+                    sortState = sortState,
+                )
                 .map { pagingData -> pagingData.map { dataSource.hydrate(it) } }
-        return PagedQueryResult(pagingData = pagingDataFlow)
+        return PagedQueryResult(pagingDataFlow)
     }
 }
