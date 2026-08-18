@@ -18,10 +18,10 @@ package com.android.filesapp.clients.shared.composables.adaptablefilelist.compac
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +48,7 @@ import com.android.filesapp.clients.shared.composables.fileview.interaction.item
 import com.android.filesapp.clients.shared.composables.fileview.interaction.thumbnailInteraction
 import com.android.filesapp.clients.shared.composables.fileview.rowItemBackground
 import com.android.filesapp.clients.shared.selection.LocalSelection
+import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.shared.Root
 
 /**
@@ -75,48 +76,54 @@ fun ListItemScope.CompactRow() {
             .joinToString(" • ")
             .ifEmpty { null }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier.fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 1.dp)
-                .clip(RectangleShape)
-                .rowItemBackground(
-                    isSelected = selectionState.value != ItemSelectionState.None,
-                    selectedColor = MaterialTheme.colorScheme.secondaryContainer,
-                    unselectedColor = MaterialTheme.colorScheme.surfaceBright,
-                )
-                .itemInteraction(
-                    currentDownKey,
-                    focusRequester,
-                    isSelectionActive = { selection.state.value.items.isNotEmpty() },
-                    onIntent,
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        Thumbnail(
-            mimeType = mimeType,
-            selectionState = selectionState.value,
-            sourceAttributable =
-                currentItem.capabilities.sourceAttributable.takeIf { currentItem is Root },
-            modifier = Modifier.thumbnailInteraction(focusRequester, onIntent),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = item.displayName,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleSmall,
+    Column {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(56.dp)
+                    .clip(RectangleShape)
+                    .rowItemBackground(
+                        isSelected = selectionState.value != ItemSelectionState.None,
+                        selectedColor = MaterialTheme.colorScheme.secondaryContainer,
+                        unselectedColor = MaterialTheme.colorScheme.surfaceBright,
+                    )
+                    .itemInteraction(
+                        currentDownKey,
+                        focusRequester,
+                        isSelectionActive = { selection.state.value.items.isNotEmpty() },
+                        onIntent,
+                    ),
+        ) {
+            Thumbnail(
+                mimeType = mimeType,
+                selectionState = selectionState.value,
+                sourceAttributable =
+                    currentItem.capabilities.sourceAttributable.takeIf { currentItem is Root },
+                modifier =
+                    Modifier.padding(
+                            start = MaterialTheme.spacing.small1,
+                            end = MaterialTheme.spacing.small4,
+                        )
+                        .thumbnailInteraction(focusRequester, onIntent),
             )
-            if (subtitleText != null) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = subtitleText,
+                    text = item.displayName,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.titleSmall,
                 )
+                if (subtitleText != null) {
+                    Text(
+                        text = subtitleText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
             }
         }
+        HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.surfaceContainer)
     }
 }
