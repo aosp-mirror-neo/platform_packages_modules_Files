@@ -39,14 +39,12 @@ import com.google.common.truth.Truth.assertThat
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -102,20 +100,13 @@ class SearchViewModelTest {
 
             whenever(localService.query(anyOrNull(), anyOrNull())).thenReturn(queryResult)
             activeRoute.value = Route.Search
-            testDispatcher.scheduler.runCurrent()
             val viewModel = SearchViewModel(localServiceConnector, navigator)
 
-            // Subscribe to the cached flow, wait for the inputJob to trigger the emission, and
-            // captures the final loaded list.
-            val itemsDeferred = async { viewModel.searchResults.asSnapshot() }
-            testScheduler.runCurrent() // Start collection at t=0
-
-            // Type queries sequentially with delays (in milliseconds)
             typeAndNotify(viewModel.textFieldState, "a", 100)
             typeAndNotify(viewModel.textFieldState, "ab", 100)
             typeAndNotify(viewModel.textFieldState, "abc", 350)
 
-            val items = itemsDeferred.await()
+            val items = viewModel.searchResults.asSnapshot()
 
             // Verify exactly one call reached the service with the final query, despite 3 queries
             // happening during the timeframe (e.g. "a", "ab", "abc").
@@ -131,15 +122,16 @@ class SearchViewModelTest {
      *
      * Force the viewModel to process snapshot state changes before advancing virtual time.
      */
-    private suspend fun TestScope.typeAndNotify(
+    private suspend fun typeAndNotify(
         textFieldState: TextFieldState,
         text: String,
         delayAfterMs: Long,
     ) {
         textFieldState.edit { replace(0, length, text) }
         Snapshot.sendApplyNotifications()
-        testScheduler.runCurrent()
+        testDispatcher.scheduler.runCurrent()
         delay(delayAfterMs)
+        testDispatcher.scheduler.runCurrent()
     }
 
     @Test
@@ -338,13 +330,9 @@ class SearchViewModelTest {
             testDispatcher.scheduler.runCurrent()
 
             activeRoute.value = Route.Search
-            testDispatcher.scheduler.runCurrent()
-
-            val itemsDeferred = async { viewModel.searchResults.asSnapshot() }
-            testScheduler.runCurrent()
-
             typeAndNotify(viewModel.textFieldState, "sunset", 350)
-            val items = itemsDeferred.await()
+
+            val items = viewModel.searchResults.asSnapshot()
 
             verify(mockSearchable, times(1)).search(eq("sunset"), argThat { pageSize == 20 })
             verify(localService, never()).query(anyOrNull(), anyOrNull())
