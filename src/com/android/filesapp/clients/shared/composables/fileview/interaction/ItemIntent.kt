@@ -53,4 +53,10 @@ sealed interface ItemIntent {
      * items outside the range.
      */
     data object ClearAndRangeSelect : ItemIntent
+
+    /**
+     * Sets this newly focused item as the anchor for subsequent range selections without altering
+     * the selection state of any item (e.g. when navigating via Ctrl+Arrow).
+     */
+    data object MoveAnchorWithoutSelecting : ItemIntent
 }
