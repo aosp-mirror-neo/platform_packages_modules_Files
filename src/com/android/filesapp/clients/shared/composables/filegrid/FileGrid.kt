@@ -30,7 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -40,7 +40,7 @@ import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
-import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKey
+import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.trackDownKey
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemSelectionState
@@ -56,7 +56,7 @@ import com.android.filesapp.shared.Item
 fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier = Modifier) {
     val lazyGridState = rememberLazyGridState()
     val selection = LocalSelection.current
-    val currentDownKey = remember { mutableStateOf<Key?>(null) }
+    val currentDownKeyEvent = remember { mutableStateOf<KeyEvent?>(null) }
     val pagingItems = state.items.collectAsLazyPagingItems()
 
     val handleIntent =
@@ -68,8 +68,8 @@ fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier =
             },
         )
 
-    CompositionLocalProvider(LocalCurrentDownKey provides currentDownKey) {
-        Column(modifier = modifier.fillMaxSize().trackDownKey(currentDownKey)) {
+    CompositionLocalProvider(LocalCurrentDownKeyEvent provides currentDownKeyEvent) {
+        Column(modifier = modifier.fillMaxSize().trackDownKey(currentDownKeyEvent)) {
             when {
                 pagingItems.loadState.refresh is LoadState.Loading &&
                     pagingItems.itemCount == 0 -> {

@@ -43,7 +43,7 @@ import com.android.filesapp.clients.shared.composables.fileview.displaySizeBytes
 import com.android.filesapp.clients.shared.composables.fileview.formatDate
 import com.android.filesapp.clients.shared.composables.fileview.formatSize
 import com.android.filesapp.clients.shared.composables.fileview.formatType
-import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKey
+import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
 import com.android.filesapp.clients.shared.composables.fileview.interaction.thumbnailInteraction
 import com.android.filesapp.clients.shared.composables.fileview.itemBackground
@@ -60,7 +60,7 @@ import com.android.filesapp.shared.Root
 fun ListItemScope.ColumnRow() {
     val focusRequester = remember { FocusRequester() }
     val selection = LocalSelection.current
-    val currentDownKey = LocalCurrentDownKey.current
+    val currentDownKeyEvent = LocalCurrentDownKeyEvent.current
 
     val currentItem = item
     val mimeType = currentItem.displayMimeType
@@ -76,7 +76,7 @@ fun ListItemScope.ColumnRow() {
                     .clip(RectangleShape)
                     .itemBackground(isSelected = selectionState.value != ItemSelectionState.None)
                     .itemInteraction(
-                        currentDownKey,
+                        currentDownKeyEvent,
                         focusRequester,
                         isSelectionActive = { selection.state.value.items.isNotEmpty() },
                         onIntent,
