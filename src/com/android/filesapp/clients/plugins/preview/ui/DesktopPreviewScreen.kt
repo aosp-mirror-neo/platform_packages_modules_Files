@@ -16,64 +16,59 @@
 
 package com.android.filesapp.clients.plugins.preview.ui
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.plugins.preview.PreviewViewModel
+import com.android.filesapp.clients.shared.theme.radii
+import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.obtainViewModel
-import kotlinx.coroutines.launch
 
 /**
- * Renders a full-bleed [PreviewMediaPager] overlaid with a top app bar ([DesktopPreviewTopAppBar])
- * containing back navigation, current file title, page navigation controls, and action buttons.
+ * Renders a [DesktopPreviewTopAppBar] containing back navigation, current file title, and an action
+ * button, vertically stacked with a [PreviewMediaPager].
  *
  * @param viewModel The [PreviewViewModel] managing preview state and navigation.
  * @param modifier Optional [Modifier] for the container layout.
- * @param onOpenInNewClick Callback invoked when the open in new window action is triggered.
  * @param onInfoClick Callback invoked when the file info action is triggered.
  */
 @Composable
 fun DesktopPreviewScreen(
     viewModel: PreviewViewModel = obtainViewModel(),
     modifier: Modifier = Modifier,
-    onOpenInNewClick: () -> Unit = {},
     onInfoClick: () -> Unit = {},
 ) {
     val items by viewModel.previewItems.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(pageCount = { items.size })
-    val scope = rememberCoroutineScope()
 
     val currentTitle = items.getOrNull(pagerState.currentPage)?.displayName.orEmpty()
-    val isPreviousEnabled = pagerState.currentPage > 0
-    val isNextEnabled = pagerState.currentPage < items.size - 1
 
-    Box(modifier = modifier.fillMaxSize()) {
-        PreviewMediaPager(items = items, pagerState = pagerState)
-
+    Column(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(MaterialTheme.radii.large3))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.72f))
+    ) {
         DesktopPreviewTopAppBar(
             title = currentTitle,
             onNavigationClick = viewModel::dismiss,
-            onPreviousClick = {
-                if (pagerState.currentPage > 0) {
-                    scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
-                }
-            },
-            onNextClick = {
-                if (pagerState.currentPage < items.size - 1) {
-                    scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-                }
-            },
-            isPreviousEnabled = isPreviousEnabled,
-            isNextEnabled = isNextEnabled,
-            onOpenInNewClick = onOpenInNewClick,
             onInfoClick = onInfoClick,
-            modifier = Modifier.align(Alignment.TopCenter),
+        )
+
+        PreviewMediaPager(
+            items = items,
+            pagerState = pagerState,
+            modifier = Modifier.weight(1f).padding(MaterialTheme.spacing.extraSmall4),
         )
     }
 }

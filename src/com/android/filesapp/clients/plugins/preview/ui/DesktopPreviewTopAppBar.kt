@@ -25,9 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,30 +42,18 @@ import com.android.filesapp.clients.shared.theme.spacing
 /**
  * Top app bar component for the desktop media preview overlay.
  *
- * Displays back navigation, file title text, item pagination controls (previous/next), and action
- * buttons (open in new window, file info). All colors adhere strictly to
- * [MaterialTheme.colorScheme] tokens.
+ * Displays back navigation, file title text, and an action button (file info).
  *
  * @param title The file display name to show in the bar.
  * @param onNavigationClick Callback invoked when the back navigation button is clicked.
- * @param onPreviousClick Callback invoked to navigate to the previous media item.
- * @param onNextClick Callback invoked to navigate to the next media item.
- * @param isPreviousEnabled Whether the previous item button is enabled.
- * @param isNextEnabled Whether the next item button is enabled.
  * @param modifier Optional [Modifier] for the app bar layout container.
- * @param onOpenInNewClick Callback invoked when the open in new window button is clicked.
  * @param onInfoClick Callback invoked when the file info button is clicked.
  */
 @Composable
 fun DesktopPreviewTopAppBar(
     title: String,
     onNavigationClick: () -> Unit,
-    onPreviousClick: () -> Unit,
-    onNextClick: () -> Unit,
-    isPreviousEnabled: Boolean,
-    isNextEnabled: Boolean,
     modifier: Modifier = Modifier,
-    onOpenInNewClick: () -> Unit = {},
     onInfoClick: () -> Unit = {},
 ) {
     Row(
@@ -112,64 +97,14 @@ fun DesktopPreviewTopAppBar(
             )
         }
 
-        // Action Buttons: Previous, Next, Open in New, Info
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall2),
-        ) {
-            // Previous button
-            IconButton(
-                onClick = onPreviousClick,
-                enabled = isPreviousEnabled,
-                modifier = Modifier.size(MaterialTheme.sizes.medium4),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.preview_previous),
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(MaterialTheme.sizes.small3),
-                )
-            }
-
-            // Next button
-            IconButton(
-                onClick = onNextClick,
-                enabled = isNextEnabled,
-                modifier = Modifier.size(MaterialTheme.sizes.medium4),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.preview_next),
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(MaterialTheme.sizes.small3),
-                )
-            }
-
-            // Open in new window (Standard)
-            IconButton(
-                onClick = onOpenInNewClick,
-                modifier = Modifier.size(MaterialTheme.sizes.medium4),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                    contentDescription = stringResource(R.string.preview_open_in_new),
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(MaterialTheme.sizes.small3),
-                )
-            }
-
-            // Info (Standard)
-            IconButton(
-                onClick = onInfoClick,
-                modifier = Modifier.size(MaterialTheme.sizes.medium4),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
-                    contentDescription = stringResource(R.string.preview_info),
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(MaterialTheme.sizes.small3),
-                )
-            }
+        // Action Buttons: Info
+        IconButton(onClick = onInfoClick, modifier = Modifier.size(MaterialTheme.sizes.medium4)) {
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = stringResource(R.string.preview_info),
+                tint = MaterialTheme.colorScheme.inverseOnSurface,
+                modifier = Modifier.size(MaterialTheme.sizes.small3),
+            )
         }
     }
 }
