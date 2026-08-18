@@ -45,8 +45,16 @@ fun MobileSkeleton(
             WindowWidthSizeClass.Compact -> {
                 SkeletonScaffold(
                     topBar = { topBar(false) {} },
-                    content = content,
+                    content = {
+                        Box(
+                            modifier =
+                                Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall6)
+                        ) {
+                            content()
+                        }
+                    },
                     floatingSelectionBar = { FloatingSelectionBar() },
+                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.extraSmall6),
                 )
             }
             else -> {
@@ -69,11 +77,28 @@ fun MobileSkeleton(
                     }
                 ) {
                     SkeletonScaffold(
-                        topBar = { topBar(false) {} },
-                        content = content,
+                        topBar = {
+                            Box(
+                                modifier =
+                                    Modifier.padding(
+                                        top = MaterialTheme.spacing.extraSmall2,
+                                        bottom = MaterialTheme.spacing.extraSmall4,
+                                    )
+                            ) {
+                                topBar(false) {}
+                            }
+                        },
+                        content = {
+                            Box(
+                                modifier =
+                                    Modifier.padding(bottom = MaterialTheme.spacing.extraSmall6)
+                            ) {
+                                content()
+                            }
+                        },
                         bottomBar = bottomBar,
                         floatingSelectionBar = { FloatingSelectionBar() },
-                        modifier = Modifier.padding(top = 16.dp, bottom = 16.dp, end = 16.dp),
+                        modifier = Modifier.padding(end = MaterialTheme.spacing.extraSmall6),
                         topBarShape =
                             RoundedCornerShape(
                                 topStart = MaterialTheme.radii.large1,
