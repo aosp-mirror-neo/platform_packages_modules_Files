@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -80,9 +81,18 @@ fun Modifier.itemInteraction(
         .focusRequester(focusRequester)
         .focusable()
         .onKeyEvent {
-            if (it.key == Key.Enter && it.type == KeyEventType.KeyDown) {
-                onIntent(ItemIntent.Activate)
-                true
+            if (it.type == KeyEventType.KeyDown) {
+                when {
+                    it.key == Key.Enter -> {
+                        onIntent(ItemIntent.Activate)
+                        true
+                    }
+                    it.key == Key.Spacebar && it.isCtrlPressed -> {
+                        onIntent(ItemIntent.Toggle)
+                        true
+                    }
+                    else -> false
+                }
             } else {
                 // Return false to allow the event to propagate up to parent components.
                 false
