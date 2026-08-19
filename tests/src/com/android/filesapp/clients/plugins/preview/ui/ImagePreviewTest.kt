@@ -21,6 +21,7 @@ import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.core.app.ApplicationProvider
@@ -30,7 +31,7 @@ import com.android.filesapp.clients.shared.glide.OpenableFileLoader
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Openable
-import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
+import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.bumptech.glide.Glide
 import java.io.FileOutputStream
 import org.junit.After
@@ -102,7 +103,7 @@ class ImagePreviewTest {
     }
 
     @Test
-    fun imagePreview_showsError_onLoadFailure() {
+    fun imagePreview_showsUnsupportedPreview_onLoadFailure() {
         val mockOpenable =
             mock<Openable> {
                 onBlocking { open() } doReturn Result.failure(Exception("Load failed"))
@@ -111,15 +112,13 @@ class ImagePreviewTest {
 
         composeTestRule.setContent { ImagePreview(file = file) }
 
-        // Wait for error UI to appear
+        // Wait for unsupported preview UI to appear
         composeTestRule.waitUntil(5000) {
             composeTestRule
-                .onAllNodes(hasContentDescription(context.getString(R.string.error_loading_image)))
+                .onAllNodes(hasText(context.getString(R.string.no_preview_available)))
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        composeTestRule
-            .onNodeWithContentDescriptionResId(R.string.error_loading_image)
-            .assertIsDisplayed()
+        composeTestRule.onNodeWithStringResId(R.string.no_preview_available).assertIsDisplayed()
     }
 }

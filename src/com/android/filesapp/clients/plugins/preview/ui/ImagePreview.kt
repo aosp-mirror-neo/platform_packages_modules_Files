@@ -19,17 +19,11 @@ package com.android.filesapp.clients.plugins.preview.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
-import com.android.filesapp.R
 import com.android.filesapp.shared.File
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideSubcomposition
@@ -54,11 +48,7 @@ fun ImagePreview(file: File, modifier: Modifier = Modifier) {
                     )
                 }
                 is RequestState.Failure -> {
-                    Icon(
-                        imageVector = Icons.Default.Error,
-                        contentDescription = stringResource(R.string.error_loading_image),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
+                    UnsupportedPreview(file = file)
                 }
             }
         }

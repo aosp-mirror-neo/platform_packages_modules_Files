@@ -19,7 +19,7 @@ package com.android.filesapp.clients.plugins.preview.ui
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,15 +29,17 @@ import com.android.filesapp.shared.File
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Openable
-import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.bumptech.glide.Glide
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verifyBlocking
+import org.mockito.kotlin.verifyNoInteractions
 
 @RunWith(AndroidJUnit4::class)
 class UniversalMediaRendererTest {
@@ -86,25 +88,12 @@ class UniversalMediaRendererTest {
         // Wait for ImagePreview to render the error state
         composeTestRule.waitUntil(5000) {
             composeTestRule
-                .onAllNodes(hasContentDescription(context.getString(R.string.error_loading_image)))
+                .onAllNodes(hasText(context.getString(R.string.no_preview_available)))
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        composeTestRule
-            .onNodeWithContentDescriptionResId(R.string.error_loading_image)
-            .assertIsDisplayed()
-    }
-
-    @Test
-    fun universalMediaRenderer_doesNotRouteNonImageMimeType_toImagePreview() {
-        val file = createMockFile("test.txt", MimeType.File("text/plain"))
-
-        composeTestRule.setContent { UniversalMediaRenderer(file = file) }
-
-        // Verify that the ImagePreview error icon is not displayed
-        composeTestRule
-            .onNodeWithContentDescriptionResId(R.string.error_loading_image)
-            .assertDoesNotExist()
+        composeTestRule.onNodeWithStringResId(R.string.no_preview_available).assertIsDisplayed()
+        verifyBlocking(mockOpenable, atLeastOnce()) { open() }
     }
 
     @Test
@@ -115,6 +104,7 @@ class UniversalMediaRendererTest {
         composeTestRule.setContent { UniversalMediaRenderer(file = file) }
 
         composeTestRule.onNodeWithStringResId(R.string.no_preview_available).assertIsDisplayed()
+        verifyNoInteractions(mockOpenable)
     }
 
     @Test
