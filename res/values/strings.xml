@@ -145,5 +145,14 @@
 
   <!-- Preview metadata strings -->
   <string name="preview_metadata_header_title">File info</string>
+  <string name="preview_close">Close</string>
+  <string name="preview_details_title">Details</string>
+  <string name="preview_general_info">General Info</string>
+  <string name="preview_image_info">Image Info</string>
+
+  <string name="column_description">Description</string>
+  <string name="column_dimensions">Dimensions</string>
+  <string name="column_source">Source</string>
+  <string name="column_location">Location</string>
 
 </resources>
