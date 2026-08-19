@@ -30,6 +30,7 @@ import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.Openable
 import com.android.filesapp.tests.extensions.onNodeWithContentDescriptionResId
+import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.bumptech.glide.Glide
 import org.junit.Before
 import org.junit.Rule
@@ -104,5 +105,24 @@ class UniversalMediaRendererTest {
         composeTestRule
             .onNodeWithContentDescriptionResId(R.string.error_loading_image)
             .assertDoesNotExist()
+    }
+
+    @Test
+    fun universalMediaRenderer_routesUnsupportedMimeType_toUnsupportedPreview() {
+        val mockOpenable = mock<Openable>()
+        val file = createMockFile("test.txt", MimeType.File("text/plain"), mockOpenable)
+
+        composeTestRule.setContent { UniversalMediaRenderer(file = file) }
+
+        composeTestRule.onNodeWithStringResId(R.string.no_preview_available).assertIsDisplayed()
+    }
+
+    @Test
+    fun universalMediaRenderer_routesNonOpenableFile_toUnsupportedPreview() {
+        val file = createMockFile("test.png", MimeType.File("image/png"), openable = null)
+
+        composeTestRule.setContent { UniversalMediaRenderer(file = file) }
+
+        composeTestRule.onNodeWithStringResId(R.string.no_preview_available).assertIsDisplayed()
     }
 }
