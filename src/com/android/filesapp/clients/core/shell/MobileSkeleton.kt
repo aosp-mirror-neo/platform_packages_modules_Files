@@ -66,10 +66,7 @@ fun MobileSkeleton(
                         ) {
                             Box(
                                 modifier =
-                                    Modifier.padding(
-                                        horizontal = MaterialTheme.spacing.extraSmall6,
-                                        vertical = MaterialTheme.spacing.small1,
-                                    )
+                                    Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall6)
                             ) {
                                 rootsList {}
                             }

@@ -74,12 +74,7 @@ fun DesktopSkeleton(
                         ) {
                             Box(
                                 modifier =
-                                    Modifier.padding(
-                                        start = MaterialTheme.spacing.extraSmall6,
-                                        end = MaterialTheme.spacing.extraSmall6,
-                                        top = MaterialTheme.spacing.small3,
-                                        bottom = MaterialTheme.spacing.small1,
-                                    )
+                                    Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall6)
                             ) {
                                 rootsList { scope.launch { drawerState.close() } }
                             }
@@ -117,10 +112,7 @@ fun DesktopSkeleton(
                         ) {
                             Box(
                                 modifier =
-                                    Modifier.padding(
-                                        horizontal = MaterialTheme.spacing.extraSmall6,
-                                        vertical = MaterialTheme.spacing.small1,
-                                    )
+                                    Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall6)
                             ) {
                                 rootsList {}
                             }
