@@ -62,13 +62,6 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
         },
         bottomBar = {
             Column(modifier = Modifier.navigationBarsPadding()) {
-                if (activeItem != null) {
-                    MetadataOverlay(
-                        activeItem = activeItem,
-                        expanded = metadataExpanded,
-                        onExpandedChange = { metadataExpanded = it },
-                    )
-                }
                 PreviewPaginationComponent(
                     pageCount = pagerState.pageCount,
                     pageIndex = pagerState.currentPage,
@@ -99,6 +92,14 @@ fun PreviewScreen(viewModel: PreviewViewModel = obtainViewModel(), modifier: Mod
                     )
                 },
             )
+            if (activeItem != null) {
+                MetadataOverlay(
+                    activeItem = activeItem,
+                    expanded = metadataExpanded,
+                    onExpandedChange = { metadataExpanded = it },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
         }
     }
 }
