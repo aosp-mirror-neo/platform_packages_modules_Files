@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+   -->
+
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_label" msgid="5667297454902216730">"אפליקציית Files"</string>
+    <string name="local_storage_provider_label" msgid="2714668979316907024">"אחסון מקומי"</string>
+    <string name="selection_title" msgid="614826536653701377">"{count,plural, =1{נבחר פריט אחד}one{‫{count} פריטים נבחרו}two{‫{count} פריטים נבחרו}other{‫{count} פריטים נבחרו}}"</string>
+    <string name="preview_selection_status_format" msgid="1025823806933493035">"{total,plural, =1{נבחר קובץ אחד ({selected}) מתוך {total}}one{נבחרו {selected} מתוך {total} קבצים}two{נבחרו {selected} מתוך {total} קבצים}other{נבחרו {selected} מתוך {total} קבצים}}"</string>
+    <string name="preview_no_file_selected" msgid="8311011136702751274">"לא נבחר קובץ"</string>
+    <!-- no translation found for selection_count (7370701339789524966) -->
+    <skip />
+    <string name="folder_type" msgid="7850107586429751063">"תיקייה"</string>
+    <string name="root_type" msgid="1104323635697741953">"תיקיית הבסיס"</string>
+    <string name="root_size_format" msgid="3776065574203476287">"‫<xliff:g id="AVAILABLE">%1$s</xliff:g> פנוי מתוך <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="root_size_format_available_only" msgid="1886054062309769692">"מקום פנוי: <xliff:g id="AVAILABLE">%1$s</xliff:g>"</string>
+    <!-- no translation found for root_size_format_total_only (8614316611632819261) -->
+    <skip />
+    <string name="column_name" msgid="6754229511011551423">"שם"</string>
+    <string name="column_type" msgid="7797890367663677522">"סוג"</string>
+    <string name="column_size" msgid="4758156293525910468">"גודל"</string>
+    <string name="column_modified" msgid="9035460704184328151">"השתנה"</string>
+    <string name="sort_by" msgid="3555966893808264602">"מיון לפי <xliff:g id="COLUMN_NAME">%1$s</xliff:g>"</string>
+    <string name="empty_size" msgid="8223487564986832432">"—"</string>
+    <string name="last_modified_time" msgid="6837833597982225388">"h:mm a"</string>
+    <string name="last_modified_date" msgid="250606306296361807">"dd MMM, yyyy"</string>
+    <string name="switch_to_grid_view" msgid="5870194538354951138">"שינוי לתצוגת משבצות"</string>
+    <string name="switch_to_list_view" msgid="3286866578194934413">"שינוי לתצוגת רשימה"</string>
+    <string name="home_root" msgid="6863362530515547591">"דף הבית"</string>
+    <string name="recents_root" msgid="6655017757618845426">"מהזמן האחרון"</string>
+    <string name="suggested_files_title" msgid="1570267360445649183">"הצעות לקבצים"</string>
+    <string name="tab_suggested" msgid="2139272836050729831">"הצעות"</string>
+    <string name="tab_browse" msgid="7418063070051311313">"עיון"</string>
+    <string name="time_ago_just_now" msgid="4588560712047655903">"ממש עכשיו"</string>
+    <string name="time_ago_yesterday" msgid="7613246774356914997">"אתמול"</string>
+    <string name="time_ago_minutes" msgid="4558767303186708390">"{count,plural, =1{לפני דקה}one{לפני {count} דקות}two{לפני {count} דקות}other{לפני {count} דקות}}"</string>
+    <string name="time_ago_hours" msgid="7523941473518909048">"{count,plural, =1{לפני שעה}one{לפני {count} שעות}two{לפני שעתיים ({count})}other{לפני {count} שעות}}"</string>
+    <string name="time_ago_days" msgid="4909441661883947393">"{count,plural, =1{לפני יום}one{לפני {count} ימים}two{לפני יומיים ({count})}other{לפני {count} ימים}}"</string>
+    <string name="time_ago_months" msgid="4896635392297263117">"{count,plural, =1{לפני חודש}one{לפני {count} חודשים}two{לפני חודשיים ({count})}other{לפני {count} חודשים}}"</string>
+    <string name="time_ago_years" msgid="3499767275040022720">"{count,plural, =1{לפני שנה}one{לפני {count} שנים}two{לפני שנתיים ({count})}other{לפני {count} שנים}}"</string>
+    <string name="expand" msgid="4292525714944275732">"הרחבה"</string>
+    <string name="collapse" msgid="8245910454699191889">"כיווץ"</string>
+    <string name="file_list_failed_loading_files" msgid="193384934989515687">"הייתה בעיה והקבצים לא נטענו"</string>
+    <string name="delete_button" msgid="9126939349747595933">"מחיקה"</string>
+    <string name="dialog_cancel_button" msgid="6626614961153281907">"ביטול"</string>
+    <string name="open_button" msgid="3260005840782498526">"פתיחה"</string>
+    <string name="delete_confirmation_message" msgid="7920349371443095842">"בחרת למחוק את הפריט. להמשיך?"</string>
+    <string name="selection_bar_cancel" msgid="3839187104004537954">"ביטול הבחירה"</string>
+    <string name="profile_label_personal" msgid="6213426707746524946">"אישי"</string>
+    <string name="profile_label_work" msgid="5125441289519019875">"עבודה"</string>
+    <string name="active_profile_label" msgid="4373457963966615713">"‫<xliff:g id="LABEL">%1$s</xliff:g> (פעיל)"</string>
+    <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"מעבר לפרופיל משתמש אחר"</string>
+    <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"האפליקציות של <xliff:g id="PROFILE_NAME">%1$s</xliff:g> מושהות"</string>
+    <string name="user_profile_unavailable_dialog_message" msgid="2102085188184929445">"כדי לפתוח את הקבצים של <xliff:g id="PROFILE_NAME_0">%1$s</xliff:g>, צריך להפעיל את האפליקציות של <xliff:g id="PROFILE_NAME_1">%1$s</xliff:g> ולנסות שוב"</string>
+    <string name="user_profile_access_blocked_dialog_title" msgid="1799537661187355899">"הגישה נחסמה על ידי אדמין ממחלקת ה-IT"</string>
+    <string name="user_profile_contact_admin_dialog_message" msgid="4888782939302259068">"אפשר לפנות לאדמין בכל שאלה"</string>
+    <string name="no_file_selected" msgid="723834994354195525">"לא נבחר קובץ"</string>
+    <string name="preview_button_label" msgid="1372052505605153953">"תצוגה מקדימה"</string>
+    <string name="overflow_menu" msgid="5172559953023816580">"אפשרויות נוספות"</string>
+    <string name="back" msgid="2058154891738484295">"חזרה"</string>
+    <string name="preview_previous" msgid="8143914485352616688">"הקודם"</string>
+    <string name="preview_next" msgid="7600852887237330845">"הבא"</string>
+    <string name="preview_open_in_new" msgid="8193415649155757072">"פתיחה בחלון חדש"</string>
+    <string name="preview_info" msgid="917390490365674173">"מידע"</string>
+    <string name="preview_video_playback_error" msgid="3980577730543794941">"אי אפשר להפעיל את הסרטון הזה"</string>
+    <string name="preview_video_play" msgid="1696147942412019922">"הפעלה"</string>
+    <string name="preview_video_pause" msgid="8994192902728065530">"השהיה"</string>
+    <string name="preview_video_mute" msgid="3603862387344363720">"השתקה"</string>
+    <string name="preview_video_unmute" msgid="5958296499717517974">"ביטול ההשתקה"</string>
+    <string name="preview_video_position" msgid="3696361790668881752">"מיקום בסרטון: <xliff:g id="CURRENT">%1$s</xliff:g> מתוך <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="preview_video_time_progress" msgid="5281260597901545029">"‫<xliff:g id="CURRENT">%1$s</xliff:g> מתוך <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="search_files_everywhere" msgid="781691066963024815">"חיפוש קבצים בכל מקום"</string>
+    <string name="search_in_directory" msgid="3517375015704764526">"חיפוש ב\"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\""</string>
+    <string name="filter_results" msgid="6765949461951645406">"סינון התוצאות"</string>
+    <string name="clear_search_query" msgid="6858972442181206511">"ניקוי שאילתת החיפוש"</string>
+    <string name="search_back" msgid="4426186829926951682">"חזרה"</string>
+    <string name="search_icon" msgid="1555790362920965959">"חיפוש"</string>
+    <string name="search_filter_location" msgid="944654038767287449">"מיקום"</string>
+    <string name="search_filter_type" msgid="2685676538979923314">"סוג"</string>
+    <string name="search_filter_modified" msgid="9042192079498476979">"תאריך השינוי האחרון"</string>
+    <string name="previous_page" msgid="7331503235370346672">"הדף הקודם"</string>
+    <string name="next_page" msgid="5323683524162255848">"הדף הבא"</string>
+    <string name="save_button" msgid="3615324582671728848">"שמירה"</string>
+    <string name="select_folder_button" msgid="3895553506332373539">"בחירה בתיקייה הזאת"</string>
+    <string name="file_name_label" msgid="6756033430244729029">"שם הקובץ"</string>
+    <string name="file_name_error_empty" msgid="985526537754403855">"שם הקובץ לא יכול להיות ריק"</string>
+    <string name="error_loading_image" msgid="4172365318769800723">"הייתה בעיה והתמונה לא נטענה"</string>
+    <string name="no_items" msgid="632018378986275942">"אין פריטים"</string>
+    <string name="preview_metadata_header_title" msgid="7182567364956881228">"פרטי הקובץ"</string>
+</resources>

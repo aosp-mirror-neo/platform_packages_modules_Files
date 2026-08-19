@@ -76,23 +76,15 @@
     <string name="preview_next" msgid="7600852887237330845">"Kitas"</string>
     <string name="preview_open_in_new" msgid="8193415649155757072">"Atidaryti naujame"</string>
     <string name="preview_info" msgid="917390490365674173">"Informacija"</string>
-    <!-- no translation found for preview_video_playback_error (3980577730543794941) -->
-    <skip />
-    <!-- no translation found for preview_video_play (1696147942412019922) -->
-    <skip />
-    <!-- no translation found for preview_video_pause (8994192902728065530) -->
-    <skip />
-    <!-- no translation found for preview_video_mute (3603862387344363720) -->
-    <skip />
-    <!-- no translation found for preview_video_unmute (5958296499717517974) -->
-    <skip />
-    <!-- no translation found for preview_video_position (3696361790668881752) -->
-    <skip />
-    <!-- no translation found for preview_video_time_progress (5281260597901545029) -->
-    <skip />
+    <string name="preview_video_playback_error" msgid="3980577730543794941">"Negalima paleisti šio vaizdo įrašo"</string>
+    <string name="preview_video_play" msgid="1696147942412019922">"Leisti"</string>
+    <string name="preview_video_pause" msgid="8994192902728065530">"Pristabdyti"</string>
+    <string name="preview_video_mute" msgid="3603862387344363720">"Nutildyti"</string>
+    <string name="preview_video_unmute" msgid="5958296499717517974">"Įjungti garsą"</string>
+    <string name="preview_video_position" msgid="3696361790668881752">"Vaizdo įrašo pozicija: <xliff:g id="CURRENT">%1$s</xliff:g> iš <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g> / <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="search_files_everywhere" msgid="781691066963024815">"Ieškoti failų visur"</string>
-    <!-- no translation found for search_in_directory (3517375015704764526) -->
-    <skip />
+    <string name="search_in_directory" msgid="3517375015704764526">"Ieškoti aplanke „<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>“"</string>
     <string name="filter_results" msgid="6765949461951645406">"Filtruoti rezultatus"</string>
     <string name="clear_search_query" msgid="6858972442181206511">"Išvalyti paieškos užklausą"</string>
     <string name="search_back" msgid="4426186829926951682">"Atgal"</string>
@@ -107,8 +99,6 @@
     <string name="file_name_label" msgid="6756033430244729029">"Failo pavadinimas"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Būtina nurodyti failo pavadinimą"</string>
     <string name="error_loading_image" msgid="4172365318769800723">"Klaida įkeliant vaizdą"</string>
-    <!-- no translation found for no_items (632018378986275942) -->
-    <skip />
-    <!-- no translation found for preview_metadata_header_title (7182567364956881228) -->
-    <skip />
+    <string name="no_items" msgid="632018378986275942">"Nėra jokių elementų"</string>
+    <string name="preview_metadata_header_title" msgid="7182567364956881228">"Failo informacija"</string>
 </resources>
