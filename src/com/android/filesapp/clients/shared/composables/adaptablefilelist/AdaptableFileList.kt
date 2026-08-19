@@ -75,9 +75,12 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
                 getLinearRange(pagingItems.itemSnapshotList.items, start, end)
             },
         )
+    // Make it wrap-content only on Mobile.
+    val columnModifier = if (isDesktop) modifier.fillMaxSize() else modifier
+    val childModifier = if (isDesktop) Modifier.fillMaxSize() else Modifier
 
     CompositionLocalProvider(LocalCurrentDownKey provides currentDownKey) {
-        Column(modifier = modifier.fillMaxSize().trackDownKey(currentDownKey)) {
+        Column(modifier = columnModifier.trackDownKey(currentDownKey)) {
             when {
                 pagingItems.loadState.refresh is LoadState.Loading &&
                     pagingItems.itemCount == 0 -> {
@@ -97,7 +100,7 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
                 }
 
                 else -> {
-                    LazyColumn(state = lazyListState, modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(state = lazyListState, modifier = childModifier) {
                         with(layout) { Header() }
 
                         items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id }) {
@@ -111,8 +114,9 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
                                 ListItemScopeImpl(
                                     item = item,
                                     selectionState = itemSelectionState,
-                                    isFirst = index == 0,
-                                    isLast = index == pagingItems.itemCount - 1,
+                                    // On Mobile we don't show the bottom divider for the last item.
+                                    hideBottomDivider =
+                                        !isDesktop && (index == pagingItems.itemCount - 1),
                                     onIntent = { intent -> handleIntent(item, intent) },
                                 )
 
@@ -129,7 +133,6 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
 private data class ListItemScopeImpl(
     override val item: Item,
     override val selectionState: State<ItemSelectionState>,
-    override val isFirst: Boolean,
-    override val isLast: Boolean,
+    override val hideBottomDivider: Boolean,
     override val onIntent: (ItemIntent) -> Unit,
 ) : ListItemScope

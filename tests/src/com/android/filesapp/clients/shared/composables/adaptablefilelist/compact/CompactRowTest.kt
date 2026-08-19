@@ -87,15 +87,12 @@ class CompactRowTest {
     private fun createTestScope(
         item: Item = testItem,
         selectionState: ItemSelectionState = ItemSelectionState.None,
-        isFirst: Boolean = false,
-        isLast: Boolean = false,
         onIntentHandler: (ItemIntent) -> Unit = mock(),
     ): ListItemScope =
         object : ListItemScope {
             override val item: Item = item
             override val selectionState = mutableStateOf(selectionState)
-            override val isFirst: Boolean = isFirst
-            override val isLast: Boolean = isLast
+            override val hideBottomDivider = false
             override val onIntent = onIntentHandler
         }
 
@@ -111,8 +108,6 @@ class CompactRowTest {
         selectionMode: SelectionMode = SelectionMode.Multi,
         selectedItems: Set<Item> = emptySet(),
         selection: Selection<Item> = mock(),
-        isFirst: Boolean = false,
-        isLast: Boolean = false,
         isWindowFocused: Boolean = true,
         onIntent: (ItemIntent) -> Unit = mock(),
         block: () -> Unit = {},
@@ -121,8 +116,6 @@ class CompactRowTest {
             createTestScope(
                 item = item,
                 selectionState = selectionState,
-                isFirst = isFirst,
-                isLast = isLast,
                 onIntentHandler = onIntent,
             )
         whenever(selection.state)
