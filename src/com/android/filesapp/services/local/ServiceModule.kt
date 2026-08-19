@@ -71,4 +71,11 @@ object ServiceModule {
     fun provideInMemoryDatabase(@ApplicationContext context: Context): CacheDatabase {
         return Room.inMemoryDatabaseBuilder(context, CacheDatabase::class.java).build()
     }
+
+    @Provides
+    @ServiceScoped
+    @InMemoryDb
+    fun provideInMemoryDatabaseDao(@InMemoryDb db: CacheDatabase): CacheDatabaseDao {
+        return db.cacheDatabaseDao()
+    }
 }

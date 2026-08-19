@@ -80,20 +80,18 @@ fun rememberItemIntentHandler(
                         anchor.value = item
                     }
 
-                    val itemsToRemove =
+                    // Only add items in the new range that are not already selected.
+                    val toAdd = newRange - selection.state.value.items
+                    val toRemove =
                         if (intent == ItemIntent.ClearAndRangeSelect) {
-                            // Clear any previously selected items outside of range.
+                            // Clear any previously selected items outside of the new range.
                             selection.state.value.items - newRange
                         } else {
                             // Keep previous selection on ItemIntent.RangeSelect.
                             emptySet()
                         }
 
-                    selection.update(
-                        toAdd = newRange,
-                        toRemove = itemsToRemove,
-                        mode = SelectionMode.Multi,
-                    )
+                    selection.update(toAdd = toAdd, toRemove = toRemove, mode = SelectionMode.Multi)
                 }
             }
         }

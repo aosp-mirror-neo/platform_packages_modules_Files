@@ -18,9 +18,12 @@ package com.android.filesapp.services.local
 
 import androidx.paging.PagingConfig
 import androidx.paging.map
+import com.android.filesapp.services.local.database.QueryDescriptor
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.capability.Searchable
+import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.PagedQueryResult
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 
 /**
@@ -35,7 +38,16 @@ class SearchQueryable(
     override suspend fun search(query: String, pagingConfig: PagingConfig): PagedQueryResult {
         val pagingDataFlow =
             pagedQueryManager
-                .query("search:$itemId:$query", pagingConfig) { dataSource.search(itemId, query) }
+                .query(
+                    descriptor = QueryDescriptor.forScopedSearch(itemId, query),
+                    queryLambda = {
+                        dataSource
+                            .search(itemId, query)
+                            .filterIsInstance<LoadingResponse.Success<List<PackedItem>>>()
+                            .map { response -> listOf(PerRootQueryResult(itemId, response.data)) }
+                    },
+                    pagingConfig = pagingConfig,
+                )
                 .map { pagingData -> pagingData.map { dataSource.hydrate(it) } }
         return PagedQueryResult(pagingData = pagingDataFlow)
     }

@@ -37,11 +37,8 @@ interface ListItemScope {
     /** The current selection visual state for this item. */
     val selectionState: State<ItemSelectionState>
 
-    /** True if this is the first item in the list. */
-    val isFirst: Boolean
-
-    /** True if this is the last item in the list. */
-    val isLast: Boolean
+    /** True if we need to hide the bottom divider for this item. */
+    val hideBottomDivider: Boolean
 
     /** Emits a [ItemIntent] signal from this item. */
     val onIntent: (ItemIntent) -> Unit

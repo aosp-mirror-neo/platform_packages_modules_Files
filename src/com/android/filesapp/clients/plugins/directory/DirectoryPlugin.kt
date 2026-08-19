@@ -17,7 +17,6 @@
 package com.android.filesapp.clients.plugins.directory
 
 import com.android.filesapp.clients.plugins.directory.ui.DirectoryBackIcon
-import com.android.filesapp.clients.plugins.directory.ui.DirectoryBreadcrumb
 import com.android.filesapp.clients.plugins.directory.ui.DirectoryScreen
 import com.android.filesapp.clients.plugins.directory.ui.DirectoryTitle
 import com.android.filesapp.clients.plugins.directory.ui.ViewModeActionButton
@@ -54,17 +53,6 @@ class DirectoryPlugin @Inject constructor() : Plugin {
                         id = "directory_screen",
                         priority = Order.FIRST,
                         content = { DirectoryScreen() },
-                    )
-                },
-            ),
-            SlotRegistration(
-                type = SingleSlot.BottomBar,
-                supportedRoutes = setOf(Route.Directory::class),
-                content = {
-                    PluginContent(
-                        id = "directory_breadcrumb",
-                        priority = Order.FIRST,
-                        content = { DirectoryBreadcrumb() },
                     )
                 },
             ),

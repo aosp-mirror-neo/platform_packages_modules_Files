@@ -16,8 +16,11 @@
 
 package com.android.filesapp.clients.plugins.directory.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
@@ -37,18 +40,30 @@ fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
 
-    when {
-        uiState.viewMode == Grid && isDesktop -> {
-            FileGrid(state = uiState.itemsState, viewModel::onActivate)
+    Column {
+        // On Desktop breadcrumb sits at the bottom, we need `weight=1f` for the list to fill the
+        // remaining vertical space above the breadcrumb. On Mobile, breadcrumb is not displayed,
+        // we just need the list to wrap its content.
+        val boxModifier = if (isDesktop) Modifier.weight(1f) else Modifier
+        Box(modifier = boxModifier) {
+            when {
+                uiState.viewMode == Grid && isDesktop -> {
+                    FileGrid(state = uiState.itemsState, viewModel::onActivate)
+                }
+
+                else -> {
+                    // Fall back to List layout if it's either in List mode or not desktop.
+                    val listLayout =
+                        rememberResponsiveFileListLayout(
+                            onActivate = viewModel::onActivate,
+                            onColumnHeaderClicked = viewModel::updateSort,
+                        )
+                    AdaptableFileList(state = uiState.itemsState, layout = listLayout)
+                }
+            }
         }
-        else -> {
-            // Fall back to List layout if it's either in List mode or not desktop.
-            val listLayout =
-                rememberResponsiveFileListLayout(
-                    onActivate = viewModel::onActivate,
-                    onColumnHeaderClicked = viewModel::updateSort,
-                )
-            AdaptableFileList(state = uiState.itemsState, layout = listLayout)
+        if (isDesktop) {
+            DirectoryBreadcrumb()
         }
     }
 }

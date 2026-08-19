@@ -18,8 +18,8 @@ package com.android.filesapp.clients.plugins.directory.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.LocalServiceForActiveUser
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
@@ -31,6 +31,7 @@ import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.tests.HiltTestActivity
+import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -87,10 +88,10 @@ class DirectoryBreadcrumbTest {
             }
         }
 
-        // Verify that the items are displayed
+        // Verify that the items are displayed.
         composeTestRule.waitUntil(timeoutMillis = 5000) {
             try {
-                composeTestRule.onNodeWithText("Home").assertExists()
+                composeTestRule.onNodeWithStringResId(R.string.home_root).assertExists()
                 true
             } catch (e: AssertionError) {
                 false

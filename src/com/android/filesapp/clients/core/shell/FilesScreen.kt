@@ -22,6 +22,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,8 +30,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
@@ -38,6 +41,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -49,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -73,6 +78,8 @@ import com.android.filesapp.clients.shared.navigation.routeTypeMap
 import com.android.filesapp.clients.shared.plugin.MultiSlot
 import com.android.filesapp.clients.shared.plugin.PluginContent
 import com.android.filesapp.clients.shared.plugin.SingleSlot
+import com.android.filesapp.clients.shared.theme.radii
+import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.LocalClock
 import java.time.Clock
@@ -93,6 +100,7 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
     )
 
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
+    val windowSizeClass = LocalAdaptiveProperties.current.windowSizeClass
 
     val startDestination =
         if (isDesktop) {
@@ -115,7 +123,26 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                             maxItems = Int.MAX_VALUE,
                             primaryRoute = primaryRoute.value,
                         )
-                    LazyColumn(modifier = Modifier.fillMaxHeight()) {
+                    // Use "contentPadding" directly on the list here, instead of putting the
+                    // padding at the Skeleton level ("padding" there equals to "margin), to make
+                    // sure there's no gap between the scrolling item and the window boundary.
+                    val isCompact = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Compact
+                    val paddingTop =
+                        when {
+                            !isDesktop -> MaterialTheme.spacing.extraSmall4
+                            isCompact -> MaterialTheme.spacing.small3
+                            else -> MaterialTheme.spacing.small1
+                        }
+                    val paddingBottom =
+                        if (!isDesktop) {
+                            MaterialTheme.spacing.extraSmall4
+                        } else {
+                            MaterialTheme.spacing.small1
+                        }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxHeight(),
+                        contentPadding = PaddingValues(top = paddingTop, bottom = paddingBottom),
+                    ) {
                         items(
                             items = sidebarItems,
                             key = { it.id },
@@ -334,11 +361,22 @@ private fun NavGraphBuilder.addRoutes(
             }
         } else {
             composable(routeClass, typeMap = routeTypeMap) {
-                pluginManager.contentForSlot(
-                    SingleSlot.MainContent,
-                    maxItems = 1,
-                    primaryRoute = it.toRoute(routeClass),
-                )
+                // On Desktop the Box wrapper fill the whole screen height, but on Mobile we only
+                // need it to wrap its content.
+                val boxModifier =
+                    if (isDesktop) Modifier else Modifier.wrapContentHeight(align = Alignment.Top)
+                Box(
+                    modifier =
+                        boxModifier
+                            .clip(RoundedCornerShape(MaterialTheme.radii.large1))
+                            .background(MaterialTheme.colorScheme.surfaceBright)
+                ) {
+                    pluginManager.contentForSlot(
+                        SingleSlot.MainContent,
+                        maxItems = 1,
+                        primaryRoute = it.toRoute(routeClass),
+                    )
+                }
             }
         }
     }

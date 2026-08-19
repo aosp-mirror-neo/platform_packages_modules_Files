@@ -15,80 +15,79 @@
  */
 package com.android.filesapp.services.local
 
-import androidx.paging.InvalidatingPagingSourceFactory
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
+import androidx.paging.map
+import com.android.filesapp.services.local.database.QueryDescriptor
+import com.android.filesapp.shared.Column
+import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.SortDirection
+import com.android.filesapp.shared.SortState
 import com.android.filesapp.shared.capability.Queryable
-import com.android.filesapp.shared.localservice.FlowResult
-import com.android.filesapp.shared.localservice.LoadingResponse
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+
+/** Represents an update of items from a single storage root. */
+data class PerRootQueryResult(val rootId: ItemId, val items: List<PackedItem>)
 
 /** Common entry point for all [Queryable] handlers. */
 @ServiceScoped
 class PagedQueryManager
 @Inject
-constructor(@param:ServiceCoroutineScope private val serviceScope: CoroutineScope) {
+constructor(
+    @param:ServiceCoroutineScope private val serviceScope: CoroutineScope,
+    @InMemoryDb private val cacheDao: CacheDatabaseDao,
+) {
+
     /**
      * A map that maintains one hot flow per each unique query. Each query for the same key will
      * attach to an existing flow.
      */
-    private val queries =
-        SharedFlowMap<String, LoadingResponse<List<PackedItem>>>(serviceScope, 5.seconds)
+    private val queries = SharedFlowMap<String, List<PerRootQueryResult>>(serviceScope, 5.seconds)
 
     /**
-     * A pass-through query that is backed by a flow on lists of packed items.
-     *
-     * TODO(b/532000999): caching.
+     * Executes a query via [queryLambda], caches its results in the database, and returns a
+     * [PagingData] flow backed by the cache.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun query(
-        key: String,
+        descriptor: QueryDescriptor,
+        queryLambda: () -> Flow<List<PerRootQueryResult>>,
         pagingConfig: PagingConfig,
-        query: () -> FlowResult<List<PackedItem>>,
-    ): Flow<PagingData<PackedItem>> = channelFlow {
-        var latestList = emptyList<PackedItem>()
-        val factory = InvalidatingPagingSourceFactory { ListPagingSource(latestList) }
-        val pager = Pager(config = pagingConfig, pagingSourceFactory = factory)
-        launch {
-            queries
-                .getOrCreateStateFlow(key, LoadingResponse.Loading(null)) { query() }
-                .collect { response ->
-                    if (response is LoadingResponse.Success) {
-                        latestList = response.data
-                        factory.invalidate()
-                    }
+        sortState: SortState = SortState(Column.MODIFIED, SortDirection.DESCENDING),
+    ): Flow<PagingData<PackedItem>> {
+        val key = descriptor.queryKey
+
+        // Perform the DB write inside the shared flow creation to ensure it only runs once
+        // per emission, regardless of the number of downstream collectors.
+        val fetchFlow =
+            queries.getOrCreateSharedFlow(key) {
+                queryLambda().onEach { updates ->
+                    cacheDao.updateQueryMultipleSources(key, updates)
                 }
-        }
-        pager.flow.collect { send(it) }
-    }
+            }
 
-    private class ListPagingSource<T : Any>(private val list: List<T>) : PagingSource<Int, T>() {
-        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
-            val startKey = params.key ?: 0
-            val loadSize = params.loadSize
+        val pagingSourceFactory = { cacheDao.observeItemsQuery(key, sortState) }
+        val pagingDataFlow = channelFlow {
+            launch {
+                fetchFlow.collect {} // Keep the shared flow active
+            }
 
-            val endIndex = (startKey + loadSize).coerceAtMost(list.size)
-            val data = list.subList(startKey, endIndex)
-
-            return LoadResult.Page(
-                data = data,
-                prevKey = if (startKey == 0) null else startKey - loadSize,
-                nextKey = if (endIndex >= list.size) null else endIndex,
-            )
+            Pager(config = pagingConfig, pagingSourceFactory = pagingSourceFactory)
+                .flow
+                .map { pagingData -> pagingData.map { entity -> entity.packedItem } }
+                .collect { send(it) }
         }
 
-        override fun getRefreshKey(state: PagingState<Int, T>): Int? {
-            val closestPage = state.closestPageToPosition(state.anchorPosition ?: return null)
-            return closestPage?.prevKey?.plus(state.config.pageSize)
-                ?: closestPage?.nextKey?.minus(state.config.pageSize)
-        }
+        return pagingDataFlow
     }
 }
