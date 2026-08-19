@@ -38,6 +38,7 @@ import androidx.compose.ui.node.invalidateSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.util.fastFirstOrNull
 import kotlinx.coroutines.launch
 
 /**
@@ -241,11 +242,41 @@ private class PointerGesturesNode(
     private fun AwaitPointerEventScope.isRightClick(down: PointerInputChange): Boolean =
         currentEvent.buttons.isSecondaryPressed
 
+    /**
+     * Awaits pointer release for mouse interactions while actively checking for gesture
+     * cancellation.
+     *
+     * If a concurrent drag gesture detector (such as pointerDragGestures) initiates a drag, it
+     * consumes the pointer change events. Detecting `change.isConsumed` allows this handler to
+     * immediately abort pending click gestures, ensuring that dragging an item does not also fire a
+     * single-click or double-click selection intent upon release.
+     */
     private suspend fun AwaitPointerEventScope.awaitMouseUp(
         down: PointerInputChange
     ): PointerInputChange? {
         down.consume()
-        val up = waitForUpOrCancellation()
+        var up: PointerInputChange? = null
+        var isCancelled = false
+
+        while (up == null && !isCancelled) {
+            val event = awaitPointerEvent()
+            val change = event.changes.fastFirstOrNull { it.id == down.id }
+
+            // If the targeted pointer is missing from the stream or was consumed by a concurrent
+            // drag gesture detector, abort the click gesture immediately.
+            if (change == null || change.isConsumed) {
+                isCancelled = true
+                break
+            }
+
+            // A release event (!change.pressed) indicates the mouse button was released normally.
+            if (!change.pressed) {
+                up = change
+            }
+        }
+
+        if (isCancelled) return null
+
         up?.consume()
         return up
     }
