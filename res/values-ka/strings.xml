@@ -76,23 +76,15 @@
     <string name="preview_next" msgid="7600852887237330845">"შემდეგი"</string>
     <string name="preview_open_in_new" msgid="8193415649155757072">"ახალში გახსნა"</string>
     <string name="preview_info" msgid="917390490365674173">"ინფორმაცია"</string>
-    <!-- no translation found for preview_video_playback_error (3980577730543794941) -->
-    <skip />
-    <!-- no translation found for preview_video_play (1696147942412019922) -->
-    <skip />
-    <!-- no translation found for preview_video_pause (8994192902728065530) -->
-    <skip />
-    <!-- no translation found for preview_video_mute (3603862387344363720) -->
-    <skip />
-    <!-- no translation found for preview_video_unmute (5958296499717517974) -->
-    <skip />
-    <!-- no translation found for preview_video_position (3696361790668881752) -->
-    <skip />
-    <!-- no translation found for preview_video_time_progress (5281260597901545029) -->
-    <skip />
+    <string name="preview_video_playback_error" msgid="3980577730543794941">"ამ ვიდეოს დაკვრა შეუძლებელია"</string>
+    <string name="preview_video_play" msgid="1696147942412019922">"დაკვრა"</string>
+    <string name="preview_video_pause" msgid="8994192902728065530">"პაუზა"</string>
+    <string name="preview_video_mute" msgid="3603862387344363720">"დადუმება"</string>
+    <string name="preview_video_unmute" msgid="5958296499717517974">"დადუმების მოხსნა"</string>
+    <string name="preview_video_position" msgid="3696361790668881752">"ვიდეოს პოზიცია: <xliff:g id="CURRENT">%1$s</xliff:g> / <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g> / <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="search_files_everywhere" msgid="781691066963024815">"ფაილების ყველგან მოძიება"</string>
-    <!-- no translation found for search_in_directory (3517375015704764526) -->
-    <skip />
+    <string name="search_in_directory" msgid="3517375015704764526">"„<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>“-ის ძიება"</string>
     <string name="filter_results" msgid="6765949461951645406">"შედეგების გაფილტვრა"</string>
     <string name="clear_search_query" msgid="6858972442181206511">"საძიებო ფრაზის გასუფთავება"</string>
     <string name="search_back" msgid="4426186829926951682">"უკან"</string>
@@ -107,8 +99,6 @@
     <string name="file_name_label" msgid="6756033430244729029">"ფაილის სახელი"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"ფაილის სახელი არ შეიძლება იყოს ცარიელი"</string>
     <string name="error_loading_image" msgid="4172365318769800723">"შეცდომა სურათის ჩატვირთვისას"</string>
-    <!-- no translation found for no_items (632018378986275942) -->
-    <skip />
-    <!-- no translation found for preview_metadata_header_title (7182567364956881228) -->
-    <skip />
+    <string name="no_items" msgid="632018378986275942">"ერთეულები არ არის"</string>
+    <string name="preview_metadata_header_title" msgid="7182567364956881228">"ინფორმაცია ფაილზე"</string>
 </resources>

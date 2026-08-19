@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+   -->
+
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_label" msgid="5667297454902216730">"FilesApp"</string>
+    <string name="local_storage_provider_label" msgid="2714668979316907024">"સ્થાનિક સ્ટોરેજ"</string>
+    <string name="selection_title" msgid="614826536653701377">"{count,plural, =1{1 આઇટમ પસંદ કરી}one{{count} આઇટમ પસંદ કરી}other{{count} આઇટમ પસંદ કરી}}"</string>
+    <string name="preview_selection_status_format" msgid="1025823806933493035">"{total,plural, =1{{total}માંથી {selected} ફાઇલ પસંદ કરી}one{{total}માંથી {selected} ફાઇલ પસંદ કરી}other{{total}માંથી {selected} ફાઇલ પસંદ કરી}}"</string>
+    <string name="preview_no_file_selected" msgid="8311011136702751274">"કોઈ ફાઇલ પસંદ કરેલી નથી"</string>
+    <!-- no translation found for selection_count (7370701339789524966) -->
+    <skip />
+    <string name="folder_type" msgid="7850107586429751063">"ફોલ્ડર"</string>
+    <string name="root_type" msgid="1104323635697741953">"રૂટ"</string>
+    <string name="root_size_format" msgid="3776065574203476287">"<xliff:g id="TOTAL">%2$s</xliff:g>માંથી <xliff:g id="AVAILABLE">%1$s</xliff:g> ખાલી છે"</string>
+    <string name="root_size_format_available_only" msgid="1886054062309769692">"<xliff:g id="AVAILABLE">%1$s</xliff:g> ખાલી"</string>
+    <!-- no translation found for root_size_format_total_only (8614316611632819261) -->
+    <skip />
+    <string name="column_name" msgid="6754229511011551423">"નામ"</string>
+    <string name="column_type" msgid="7797890367663677522">"પ્રકાર"</string>
+    <string name="column_size" msgid="4758156293525910468">"કદ"</string>
+    <string name="column_modified" msgid="9035460704184328151">"ફેરફાર કરેલું"</string>
+    <string name="sort_by" msgid="3555966893808264602">"<xliff:g id="COLUMN_NAME">%1$s</xliff:g> પ્રમાણે સૉર્ટ કરો"</string>
+    <string name="empty_size" msgid="8223487564986832432">"—"</string>
+    <string name="last_modified_time" msgid="6837833597982225388">"h:mm a"</string>
+    <string name="last_modified_date" msgid="250606306296361807">"MMM dd, yyyy"</string>
+    <string name="switch_to_grid_view" msgid="5870194538354951138">"ગ્રિડ વ્યૂ પર સ્વિચ કરો"</string>
+    <string name="switch_to_list_view" msgid="3286866578194934413">"લિસ્ટ વ્યૂ પર સ્વિચ કરો"</string>
+    <string name="home_root" msgid="6863362530515547591">"હોમ"</string>
+    <string name="recents_root" msgid="6655017757618845426">"તાજેતરના"</string>
+    <string name="suggested_files_title" msgid="1570267360445649183">"સૂચવેલી ફાઇલો"</string>
+    <string name="tab_suggested" msgid="2139272836050729831">"સૂચવેલા"</string>
+    <string name="tab_browse" msgid="7418063070051311313">"બ્રાઉઝ કરો"</string>
+    <string name="time_ago_just_now" msgid="4588560712047655903">"હમણાં જ"</string>
+    <string name="time_ago_yesterday" msgid="7613246774356914997">"ગઈ કાલે"</string>
+    <string name="time_ago_minutes" msgid="4558767303186708390">"{count,plural, =1{1 મિનિટ પહેલાં}one{{count} મિનિટ પહેલાં}other{{count} મિનિટ પહેલાં}}"</string>
+    <string name="time_ago_hours" msgid="7523941473518909048">"{count,plural, =1{1 કલાક પહેલાં}one{{count} કલાક પહેલાં}other{{count} કલાક પહેલાં}}"</string>
+    <string name="time_ago_days" msgid="4909441661883947393">"{count,plural, =1{1 દિવસ પહેલાં}one{{count} દિવસ પહેલાં}other{{count} દિવસ પહેલાં}}"</string>
+    <string name="time_ago_months" msgid="4896635392297263117">"{count,plural, =1{1 મહિના પહેલાં}one{{count} મહિના પહેલાં}other{{count} મહિના પહેલાં}}"</string>
+    <string name="time_ago_years" msgid="3499767275040022720">"{count,plural, =1{1 વર્ષ પહેલાં}one{{count} વર્ષ પહેલાં}other{{count} વર્ષ પહેલાં}}"</string>
+    <string name="expand" msgid="4292525714944275732">"મોટું કરો"</string>
+    <string name="collapse" msgid="8245910454699191889">"નાનું કરો"</string>
+    <string name="file_list_failed_loading_files" msgid="193384934989515687">"ફાઇલો લોડ કરવામાં નિષ્ફળ રહ્યાં"</string>
+    <string name="delete_button" msgid="9126939349747595933">"ડિલીટ કરો"</string>
+    <string name="dialog_cancel_button" msgid="6626614961153281907">"રદ કરો"</string>
+    <string name="open_button" msgid="3260005840782498526">"ખોલો"</string>
+    <string name="delete_confirmation_message" msgid="7920349371443095842">"શું તમે ખરેખર ડિલીટ કરવા માગો છો?"</string>
+    <string name="selection_bar_cancel" msgid="3839187104004537954">"પસંદગી સાફ કરો"</string>
+    <string name="profile_label_personal" msgid="6213426707746524946">"વ્યક્તિગત"</string>
+    <string name="profile_label_work" msgid="5125441289519019875">"ઑફિસ"</string>
+    <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (સક્રિય)"</string>
+    <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"વપરાશકર્તા પ્રોફાઇલ સ્વિચ કરો"</string>
+    <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> ઍપ થોભાવવામાં આવી છે"</string>
+    <string name="user_profile_unavailable_dialog_message" msgid="2102085188184929445">"<xliff:g id="PROFILE_NAME_0">%1$s</xliff:g>ની ફાઇલો ખોલવા માટે, તમારી <xliff:g id="PROFILE_NAME_1">%1$s</xliff:g> ઍપ ચાલુ કરો પછી ફરી પ્રયાસ કરો"</string>
+    <string name="user_profile_access_blocked_dialog_title" msgid="1799537661187355899">"તમારા IT ઍડમિન દ્વારા ઍક્સેસ બ્લૉક કરવામાં આવ્યો છે"</string>
+    <string name="user_profile_contact_admin_dialog_message" msgid="4888782939302259068">"જો તમને કોઈ પ્રશ્ન હોય, તો તેમનો સંપર્ક કરો"</string>
+    <string name="no_file_selected" msgid="723834994354195525">"કોઈ ફાઇલ પસંદ કરેલી નથી"</string>
+    <string name="preview_button_label" msgid="1372052505605153953">"પ્રીવ્યૂ"</string>
+    <string name="overflow_menu" msgid="5172559953023816580">"વધુ વિકલ્પો"</string>
+    <string name="back" msgid="2058154891738484295">"પાછળ"</string>
+    <string name="preview_previous" msgid="8143914485352616688">"પાછળ"</string>
+    <string name="preview_next" msgid="7600852887237330845">"આગળ"</string>
+    <string name="preview_open_in_new" msgid="8193415649155757072">"નવા બ્રાઉઝરમાં ખોલો"</string>
+    <string name="preview_info" msgid="917390490365674173">"માહિતી"</string>
+    <!-- no translation found for preview_video_playback_error (3980577730543794941) -->
+    <skip />
+    <!-- no translation found for preview_video_play (1696147942412019922) -->
+    <skip />
+    <!-- no translation found for preview_video_pause (8994192902728065530) -->
+    <skip />
+    <!-- no translation found for preview_video_mute (3603862387344363720) -->
+    <skip />
+    <!-- no translation found for preview_video_unmute (5958296499717517974) -->
+    <skip />
+    <!-- no translation found for preview_video_position (3696361790668881752) -->
+    <skip />
+    <!-- no translation found for preview_video_time_progress (5281260597901545029) -->
+    <skip />
+    <string name="search_files_everywhere" msgid="781691066963024815">"બધી જગ્યાએ ફાઇલો શોધો"</string>
+    <!-- no translation found for search_in_directory (3517375015704764526) -->
+    <skip />
+    <string name="filter_results" msgid="6765949461951645406">"પરિણામોને ફિલ્ટર કરો"</string>
+    <string name="clear_search_query" msgid="6858972442181206511">"શોધ ક્વેરી સાફ કરો"</string>
+    <string name="search_back" msgid="4426186829926951682">"પાછળ"</string>
+    <string name="search_icon" msgid="1555790362920965959">"શોધો"</string>
+    <string name="search_filter_location" msgid="944654038767287449">"લોકેશન"</string>
+    <string name="search_filter_type" msgid="2685676538979923314">"પ્રકાર"</string>
+    <string name="search_filter_modified" msgid="9042192079498476979">"છેલ્લો ફેરફાર"</string>
+    <string name="previous_page" msgid="7331503235370346672">"પાછલું પેજ"</string>
+    <string name="next_page" msgid="5323683524162255848">"આગલું પેજ"</string>
+    <string name="save_button" msgid="3615324582671728848">"સાચવો"</string>
+    <string name="select_folder_button" msgid="3895553506332373539">"આ ફોલ્ડર પસંદ કરો"</string>
+    <string name="file_name_label" msgid="6756033430244729029">"ફાઇલનું નામ"</string>
+    <string name="file_name_error_empty" msgid="985526537754403855">"ફાઇલ નામ ખાલી હોઈ શકતું નથી"</string>
+    <string name="error_loading_image" msgid="4172365318769800723">"છબી લોડ કરવામાં ભૂલ આવી"</string>
+    <!-- no translation found for no_items (632018378986275942) -->
+    <skip />
+    <!-- no translation found for preview_metadata_header_title (7182567364956881228) -->
+    <skip />
+</resources>

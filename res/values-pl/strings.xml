@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+   -->
+
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_label" msgid="5667297454902216730">"Aplikacja Pliki"</string>
+    <string name="local_storage_provider_label" msgid="2714668979316907024">"Pamięć lokalna"</string>
+    <string name="selection_title" msgid="614826536653701377">"{count,plural, =1{Wybrano 1 element}few{Wybrano {count} elementy}many{Wybrano {count} elementów}other{Wybrano {count} elementu}}"</string>
+    <string name="preview_selection_status_format" msgid="1025823806933493035">"{total,plural, =1{Wybrano {selected} z {total} pliku}few{Wybrano {selected} z {total} plików}many{Wybrano {selected} z {total} plików}other{Wybrano {selected} z {total} pliku}}"</string>
+    <string name="preview_no_file_selected" msgid="8311011136702751274">"Nie wybrano żadnego pliku"</string>
+    <!-- no translation found for selection_count (7370701339789524966) -->
+    <skip />
+    <string name="folder_type" msgid="7850107586429751063">"Folder"</string>
+    <string name="root_type" msgid="1104323635697741953">"Katalog główny"</string>
+    <string name="root_size_format" msgid="3776065574203476287">"Wolne miejsce: <xliff:g id="AVAILABLE">%1$s</xliff:g> z <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="root_size_format_available_only" msgid="1886054062309769692">"Wolne miejsce: <xliff:g id="AVAILABLE">%1$s</xliff:g>"</string>
+    <!-- no translation found for root_size_format_total_only (8614316611632819261) -->
+    <skip />
+    <string name="column_name" msgid="6754229511011551423">"Nazwa"</string>
+    <string name="column_type" msgid="7797890367663677522">"Typ"</string>
+    <string name="column_size" msgid="4758156293525910468">"Rozmiar"</string>
+    <string name="column_modified" msgid="9035460704184328151">"Zmodyfikowano"</string>
+    <string name="sort_by" msgid="3555966893808264602">"Sortuj według: <xliff:g id="COLUMN_NAME">%1$s</xliff:g>"</string>
+    <string name="empty_size" msgid="8223487564986832432">"–"</string>
+    <string name="last_modified_time" msgid="6837833597982225388">"g:mm"</string>
+    <string name="last_modified_date" msgid="250606306296361807">"dd MMM yyyy"</string>
+    <string name="switch_to_grid_view" msgid="5870194538354951138">"Przełącz do widoku siatki"</string>
+    <string name="switch_to_list_view" msgid="3286866578194934413">"Przejdź do widoku listy"</string>
+    <string name="home_root" msgid="6863362530515547591">"Strona główna"</string>
+    <string name="recents_root" msgid="6655017757618845426">"Ostatnie"</string>
+    <string name="suggested_files_title" msgid="1570267360445649183">"Sugerowane pliki"</string>
+    <string name="tab_suggested" msgid="2139272836050729831">"Sugerowane"</string>
+    <string name="tab_browse" msgid="7418063070051311313">"Przeglądaj"</string>
+    <string name="time_ago_just_now" msgid="4588560712047655903">"Przed chwilą"</string>
+    <string name="time_ago_yesterday" msgid="7613246774356914997">"Wczoraj"</string>
+    <string name="time_ago_minutes" msgid="4558767303186708390">"{count,plural, =1{1 min temu}few{{count} min temu}many{{count} min temu}other{{count} min temu}}"</string>
+    <string name="time_ago_hours" msgid="7523941473518909048">"{count,plural, =1{1 godz. temu}few{{count} godz. temu}many{{count} godz. temu}other{{count} godz. temu}}"</string>
+    <string name="time_ago_days" msgid="4909441661883947393">"{count,plural, =1{1 dzień temu}few{{count} dni temu}many{{count} dni temu}other{{count} dnia temu}}"</string>
+    <string name="time_ago_months" msgid="4896635392297263117">"{count,plural, =1{1 miesiąc temu}few{{count} miesiące temu}many{{count} miesięcy temu}other{{count} miesiąca temu}}"</string>
+    <string name="time_ago_years" msgid="3499767275040022720">"{count,plural, =1{1 rok temu}few{{count} lata temu}many{{count} lat temu}other{{count} roku temu}}"</string>
+    <string name="expand" msgid="4292525714944275732">"Rozwiń"</string>
+    <string name="collapse" msgid="8245910454699191889">"Zwiń"</string>
+    <string name="file_list_failed_loading_files" msgid="193384934989515687">"Nie udało się wczytać plików"</string>
+    <string name="delete_button" msgid="9126939349747595933">"Usuń"</string>
+    <string name="dialog_cancel_button" msgid="6626614961153281907">"Anuluj"</string>
+    <string name="open_button" msgid="3260005840782498526">"Otwórz"</string>
+    <string name="delete_confirmation_message" msgid="7920349371443095842">"Czy na pewno chcesz usunąć?"</string>
+    <string name="selection_bar_cancel" msgid="3839187104004537954">"Cofnij wybór"</string>
+    <string name="profile_label_personal" msgid="6213426707746524946">"Osobisty"</string>
+    <string name="profile_label_work" msgid="5125441289519019875">"Służbowy"</string>
+    <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (aktywny)"</string>
+    <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"Zmień profil użytkownika"</string>
+    <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"Aplikacje w profilu <xliff:g id="PROFILE_NAME">%1$s</xliff:g> zostały wstrzymane"</string>
+    <string name="user_profile_unavailable_dialog_message" msgid="2102085188184929445">"Aby otworzyć pliki z profilu <xliff:g id="PROFILE_NAME_0">%1$s</xliff:g>, włącz aplikacje w profilu <xliff:g id="PROFILE_NAME_1">%1$s</xliff:g> i spróbuj ponownie"</string>
+    <string name="user_profile_access_blocked_dialog_title" msgid="1799537661187355899">"Dostęp zablokowany przez administratora IT"</string>
+    <string name="user_profile_contact_admin_dialog_message" msgid="4888782939302259068">"Skontaktuj się z nim, jeśli masz jakieś pytania"</string>
+    <string name="no_file_selected" msgid="723834994354195525">"Nie wybrano żadnego pliku"</string>
+    <string name="preview_button_label" msgid="1372052505605153953">"Podgląd"</string>
+    <string name="overflow_menu" msgid="5172559953023816580">"Więcej opcji"</string>
+    <string name="back" msgid="2058154891738484295">"Wstecz"</string>
+    <string name="preview_previous" msgid="8143914485352616688">"Wstecz"</string>
+    <string name="preview_next" msgid="7600852887237330845">"Dalej"</string>
+    <string name="preview_open_in_new" msgid="8193415649155757072">"Otwórz w nowym"</string>
+    <string name="preview_info" msgid="917390490365674173">"Informacje"</string>
+    <string name="preview_video_playback_error" msgid="3980577730543794941">"Nie można odtworzyć tego filmu"</string>
+    <string name="preview_video_play" msgid="1696147942412019922">"Odtwórz"</string>
+    <string name="preview_video_pause" msgid="8994192902728065530">"Wstrzymaj"</string>
+    <string name="preview_video_mute" msgid="3603862387344363720">"Wycisz"</string>
+    <string name="preview_video_unmute" msgid="5958296499717517974">"Wyłącz wyciszenie"</string>
+    <string name="preview_video_position" msgid="3696361790668881752">"Pozycja filmu: <xliff:g id="CURRENT">%1$s</xliff:g> z <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g>/<xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="search_files_everywhere" msgid="781691066963024815">"Wyszukaj pliki wszędzie"</string>
+    <string name="search_in_directory" msgid="3517375015704764526">"Wyszukaj „<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>”"</string>
+    <string name="filter_results" msgid="6765949461951645406">"Filtruj wyniki"</string>
+    <string name="clear_search_query" msgid="6858972442181206511">"Wyczyść zapytanie"</string>
+    <string name="search_back" msgid="4426186829926951682">"Wstecz"</string>
+    <string name="search_icon" msgid="1555790362920965959">"Szukaj"</string>
+    <string name="search_filter_location" msgid="944654038767287449">"Lokalizacja"</string>
+    <string name="search_filter_type" msgid="2685676538979923314">"Typ"</string>
+    <string name="search_filter_modified" msgid="9042192079498476979">"Ostatnia modyfikacja"</string>
+    <string name="previous_page" msgid="7331503235370346672">"Poprzednia strona"</string>
+    <string name="next_page" msgid="5323683524162255848">"Następna strona"</string>
+    <string name="save_button" msgid="3615324582671728848">"Zapisz"</string>
+    <string name="select_folder_button" msgid="3895553506332373539">"Wybierz ten folder"</string>
+    <string name="file_name_label" msgid="6756033430244729029">"Nazwa pliku"</string>
+    <string name="file_name_error_empty" msgid="985526537754403855">"Nazwa pliku nie może być pusta"</string>
+    <string name="error_loading_image" msgid="4172365318769800723">"Błąd podczas wczytywania obrazu"</string>
+    <string name="no_items" msgid="632018378986275942">"Brak elementów"</string>
+    <string name="preview_metadata_header_title" msgid="7182567364956881228">"Informacje o pliku"</string>
+</resources>
