@@ -18,7 +18,6 @@ package com.android.filesapp.providers.local
 
 import android.Manifest.permission.MANAGE_DOCUMENTS
 import android.content.pm.ProviderInfo
-import android.provider.DocumentsContract.Document
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -211,6 +210,73 @@ class LocalDocumentsProviderTest {
         val file = primaryRoot.resolve("file.txt")
 
         assertFailsWith<IllegalArgumentException> { provider.buildDocumentId("unknown_vol", file) }
+    }
+
+    @Test
+    fun isChildDocument_validChild_returnsTrue() {
+        val parentId = "path:primary:Downloads"
+        val childId = "path:primary:Downloads/file.txt"
+
+        val isChild = provider.isChildDocument(parentId, childId)
+
+        assertThat(isChild).isTrue()
+    }
+
+    @Test
+    fun isChildDocument_identicalParentAndChild_returnsTrue() {
+        val parentId = "path:primary:DCIM"
+        val childId = "path:primary:DCIM"
+
+        val isChild = provider.isChildDocument(parentId, childId)
+
+        assertThat(isChild).isTrue()
+    }
+
+    @Test
+    fun isChildDocument_differentVolumes_returnsFalse() {
+        val parentId = "path:primary:"
+        val childId = "path:other_vol:Downloads/file.txt"
+
+        val isChild = provider.isChildDocument(parentId, childId)
+
+        assertThat(isChild).isFalse()
+    }
+
+    @Test
+    fun isChildDocument_pathTraversal_returnsFalse() {
+        val parentId = "path:primary:Downloads"
+        val childId = "path:primary:Downloads/../Documents/file.txt"
+
+        val isChild = provider.isChildDocument(parentId, childId)
+
+        assertThat(isChild).isFalse()
+    }
+
+    @Test
+    fun isChildDocument_siblingDirectory_returnsFalse() {
+        val parentId = "path:primary:Downloads"
+        val childId = "path:primary:DCIM/file.txt"
+
+        val isChild = provider.isChildDocument(parentId, childId)
+
+        assertThat(isChild).isFalse()
+    }
+
+    @Test
+    fun isChildDocument_directoryPrefixSimilarity_returnsFalse() {
+        val parentId = "path:primary:DCIM"
+        val childId = "path:primary:DCIM_OLD/file.txt"
+
+        val isChild = provider.isChildDocument(parentId, childId)
+
+        assertThat(isChild).isFalse()
+    }
+
+    @Test
+    fun isChildDocument_malformedDocumentIds_returnsFalseWithoutThrowing() {
+        val isChild = provider.isChildDocument("invalid_parent", "invalid_child")
+
+        assertThat(isChild).isFalse()
     }
 
     private fun attachProvider(): LocalDocumentsProvider {
