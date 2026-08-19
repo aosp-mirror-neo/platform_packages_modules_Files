@@ -19,12 +19,31 @@ package com.android.filesapp.providers.local
 import android.os.Environment
 import android.os.storage.StorageManager
 import android.util.Log
-import java.io.File
+import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+
+/** Represents the current lifecycle state of a storage volume. */
+sealed interface VolumeState {
+    /** Volume is mounted and has a resolved physical canonical [path]. */
+    data class Mounted(val path: Path, val isReadOnly: Boolean) : VolumeState
+
+    /**
+     * Volume is unmounted, absent, or inaccessible.
+     *
+     * This state encompasses:
+     * - **Unmounted**: Media is physically present but intentionally detached (e.g.
+     *   [Environment.MEDIA_UNMOUNTED]).
+     * - **Absent**: Physical media is missing (e.g. [Environment.MEDIA_REMOVED]).
+     * - **Inaccessible**: Media is present but I/O is blocked by the OS (e.g.
+     *   [Environment.MEDIA_CHECKING], [Environment.MEDIA_UNMOUNTABLE]) or physical root
+     *   canonicalization failed.
+     */
+    data class Unmounted(val state: String) : VolumeState
+}
 
 /**
  * Represents a storage volume tracked in the system.
@@ -34,20 +53,11 @@ import kotlinx.coroutines.launch
  *
  * @param id The unique identifier of the volume (e.g. [StorageVolumeTracker.PRIMARY_VOLUME_ID] or a
  *   UUID).
- * @param rootDirectory The physical root [File] of the volume, or null if unmounted/inaccessible.
- * @param state The native [Environment] media state string (e.g. [Environment.MEDIA_MOUNTED]).
- * @param isMounted True if the volume is mounted read-write or read-only.
- * @param isReadOnly True if the volume is mounted read-only.
+ * @param state The structured [VolumeState] enforcing that the canonical directory [Path] is only
+ *   accessible when mounted.
  * @param isPrimary True if this is the primary emulated storage volume.
  */
-data class Volume(
-    val id: String,
-    val rootDirectory: File?,
-    val state: String,
-    val isMounted: Boolean,
-    val isReadOnly: Boolean,
-    val isPrimary: Boolean,
-)
+data class Volume(val id: String, val state: VolumeState, val isPrimary: Boolean)
 
 /**
  * Tracks storage volumes and their physical filesystem root directories.
@@ -68,7 +78,7 @@ class StorageVolumeTracker(
     private val observeJob: Job
 
     init {
-        // Initial synchronous refresh so callers querying getVolumeDirectory(id) immediately after
+        // Initial synchronous refresh so callers querying getVolumePath(id) immediately after
         // instantiation receive cached volumes without waiting for coroutine dispatch.
         safeUpdateVolumesCache()
 
@@ -91,7 +101,8 @@ class StorageVolumeTracker(
      * Refreshes the cache of storage volumes.
      *
      * Unconditionally tracks all volumes returned by [StorageManager] so UI layers can inspect
-     * unmounted volumes, while computing [Volume.isMounted] to allow safe disk root lookups.
+     * unmounted volumes, while strictly computing the [VolumeState] to allow safe disk root
+     * lookups.
      */
     private fun updateVolumesCache() {
         cache = buildMap {
@@ -99,17 +110,28 @@ class StorageVolumeTracker(
                 val volumeId = if (volume.isPrimary) PRIMARY_VOLUME_ID else volume.uuid ?: continue
                 val state = volume.state ?: Environment.MEDIA_UNKNOWN
                 val isReadOnly = state == Environment.MEDIA_MOUNTED_READ_ONLY
+
+                val canonicalPath =
+                    volume.directory?.let {
+                        try {
+                            it.canonicalFile.toPath()
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            Log.w(TAG, "Failed to resolve canonical root for volume: $volumeId", e)
+                            null
+                        }
+                    }
+
                 val isMounted =
-                    volume.directory != null && (state == Environment.MEDIA_MOUNTED || isReadOnly)
+                    canonicalPath != null && (state == Environment.MEDIA_MOUNTED || isReadOnly)
+                val volumeState =
+                    if (isMounted) {
+                        VolumeState.Mounted(canonicalPath, isReadOnly)
+                    } else {
+                        VolumeState.Unmounted(state)
+                    }
                 val trackedVolume =
-                    Volume(
-                        id = volumeId,
-                        rootDirectory = volume.directory,
-                        state = state,
-                        isMounted = isMounted,
-                        isReadOnly = isReadOnly,
-                        isPrimary = volume.isPrimary,
-                    )
+                    Volume(id = volumeId, state = volumeState, isPrimary = volume.isPrimary)
                 put(volumeId, trackedVolume)
             }
         }
@@ -119,11 +141,12 @@ class StorageVolumeTracker(
      * Returns the physical directory for the given volume ID if the volume is mounted.
      *
      * @param volumeId The ID of the volume (e.g., "primary" or a UUID).
-     * @return The root directory [File] of the volume, or null if the volume is not found or not
-     *   mounted.
+     * @return The natively canonicalized root [Path] of the volume, or null if the volume is not
+     *   found or not mounted.
      */
-    fun getVolumeDirectory(volumeId: String): File? {
-        return cache[volumeId]?.takeIf { it.isMounted }?.rootDirectory
+    fun getVolumePath(volumeId: String): Path? {
+        val state = cache[volumeId]?.state
+        return if (state is VolumeState.Mounted) state.path else null
     }
 
     /**
@@ -146,7 +169,7 @@ class StorageVolumeTracker(
         return if (includeUnmounted) {
             cache.values.toList()
         } else {
-            cache.values.filter { it.isMounted }
+            cache.values.filter { it.state is VolumeState.Mounted }
         }
     }
 

@@ -22,6 +22,8 @@ import android.os.storage.StorageVolume
 import com.android.filesapp.providers.local.StorageVolumeTracker.Companion.PRIMARY_VOLUME_ID
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import java.io.IOException
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,50 +58,88 @@ class StorageVolumeTrackerTest {
     @Test
     fun init_cachesMountedPrimaryVolume() = runTest {
         val mountedDir = File(PRIMARY_ROOT)
-        val mockVolume = mock<StorageVolume>()
-        whenever(mockVolume.directory).thenReturn(mountedDir)
-        whenever(mockVolume.isPrimary).thenReturn(true)
-        whenever(mockVolume.state).thenReturn(Environment.MEDIA_MOUNTED)
+        val mockVolume = createMockVolume(mountedDir, primary = true)
         whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
 
         tracker = createTracker(backgroundScope)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isEqualTo(mountedDir)
-        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.isReadOnly).isFalse()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID))
+            .isEqualTo(mountedDir.canonicalFile.toPath())
+        assertThat(
+                (tracker.getVolume(PRIMARY_VOLUME_ID)?.state as? VolumeState.Mounted)?.isReadOnly
+            )
+            .isFalse()
     }
 
     @Test
     fun init_cachesReadOnlyVolumes() = runTest {
         val mountedDir = File(PRIMARY_ROOT)
-        val mockVolume = mock<StorageVolume>()
-        whenever(mockVolume.directory).thenReturn(mountedDir)
-        whenever(mockVolume.isPrimary).thenReturn(true)
-        whenever(mockVolume.state).thenReturn(Environment.MEDIA_MOUNTED_READ_ONLY)
+        val mockVolume =
+            createMockVolume(
+                mountedDir,
+                primary = true,
+                volumeState = Environment.MEDIA_MOUNTED_READ_ONLY,
+            )
         whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
 
         tracker = createTracker(backgroundScope)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isEqualTo(mountedDir)
-        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.isReadOnly).isTrue()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID))
+            .isEqualTo(mountedDir.canonicalFile.toPath())
+        assertThat(
+                (tracker.getVolume(PRIMARY_VOLUME_ID)?.state as? VolumeState.Mounted)?.isReadOnly
+            )
+            .isTrue()
+    }
+
+    @Test
+    fun init_throwsExceptionOnCanonicalization_safelyBypassesAndContinues() = runTest {
+        val badDir = mock<File>()
+        whenever(badDir.canonicalFile).thenThrow(IOException())
+
+        val badVolume = createMockVolume(badDir, volumeUuid = "bad-uuid")
+
+        val goodDir = File(PRIMARY_ROOT)
+        val goodVolume = createMockVolume(goodDir, primary = true)
+
+        whenever(mockStorageManager.storageVolumes).thenReturn(listOf(badVolume, goodVolume))
+
+        tracker = createTracker(backgroundScope)
+        runCurrent()
+
+        assertThat(tracker.getVolumePath("bad-uuid")).isNull()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID))
+            .isEqualTo(goodDir.canonicalFile.toPath())
+    }
+
+    @Test
+    fun init_throwsCancellationException_rethrowsToPreserveStructuredConcurrency() = runTest {
+        val cancelledDir = mock<File>()
+        whenever(cancelledDir.canonicalFile)
+            .thenThrow(CancellationException("Simulated cancellation"))
+
+        val cancelledVolume = createMockVolume(cancelledDir, primary = true)
+
+        whenever(mockStorageManager.storageVolumes).thenReturn(listOf(cancelledVolume))
+
+        assertFailsWith<CancellationException> { createTracker(backgroundScope) }
     }
 
     @Test
     fun init_cachesMountedSecondaryVolumeWithUuid() = runTest {
         val mountedDir = File(SECONDARY_ROOT)
-        val mockVolume = mock<StorageVolume>()
-        whenever(mockVolume.directory).thenReturn(mountedDir)
-        whenever(mockVolume.isPrimary).thenReturn(false)
-        whenever(mockVolume.state).thenReturn(Environment.MEDIA_MOUNTED)
-        whenever(mockVolume.uuid).thenReturn(SECONDARY_UUID)
+        val mockVolume = createMockVolume(mountedDir, volumeUuid = SECONDARY_UUID)
         whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
 
         tracker = createTracker(backgroundScope)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(SECONDARY_UUID)).isEqualTo(mountedDir)
-        assertThat(tracker.getVolume(SECONDARY_UUID)?.isReadOnly).isFalse()
+        assertThat(tracker.getVolumePath(SECONDARY_UUID))
+            .isEqualTo(mountedDir.canonicalFile.toPath())
+        assertThat((tracker.getVolume(SECONDARY_UUID)?.state as? VolumeState.Mounted)?.isReadOnly)
+            .isFalse()
     }
 
     @Test
@@ -115,24 +155,22 @@ class StorageVolumeTrackerTest {
         tracker = createTracker(backgroundScope)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
-        assertThat(tracker.getVolumeDirectory(SECONDARY_UUID)).isNull()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
+        assertThat(tracker.getVolumePath(SECONDARY_UUID)).isNull()
     }
 
     @Test
     fun init_cachesVolumesWithoutDirectoryWithNullRoot() = runTest {
-        val mockVolume = mock<StorageVolume>()
-        whenever(mockVolume.isPrimary).thenReturn(true)
-        whenever(mockVolume.state).thenReturn(Environment.MEDIA_MOUNTED)
-        whenever(mockVolume.directory).thenReturn(null)
+        val mockVolume = createMockVolume(null, primary = true)
         whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
 
         tracker = createTracker(backgroundScope)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
-        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.rootDirectory).isNull()
-        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.isMounted).isFalse()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
+        assertThat((tracker.getVolume(PRIMARY_VOLUME_ID)?.state as? VolumeState.Mounted)?.path)
+            .isNull()
+        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.state is VolumeState.Mounted).isFalse()
     }
 
     @Test
@@ -146,8 +184,8 @@ class StorageVolumeTrackerTest {
         tracker = createTracker(backgroundScope)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
-        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.isMounted).isFalse()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
+        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.state is VolumeState.Mounted).isFalse()
         assertThat(tracker.getVolumes(includeUnmounted = true)).hasSize(1)
         assertThat(tracker.getVolumes(includeUnmounted = false)).isEmpty()
     }
@@ -163,9 +201,10 @@ class StorageVolumeTrackerTest {
         tracker = createTracker(backgroundScope)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
-        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.state).isEqualTo(Environment.MEDIA_UNKNOWN)
-        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.isMounted).isFalse()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
+        assertThat((tracker.getVolume(PRIMARY_VOLUME_ID)?.state as? VolumeState.Unmounted)?.state)
+            .isEqualTo(Environment.MEDIA_UNKNOWN)
+        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.state is VolumeState.Mounted).isFalse()
     }
 
     @Test
@@ -176,7 +215,7 @@ class StorageVolumeTrackerTest {
         tracker = createTracker(backgroundScope)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
     }
 
     @Test
@@ -184,26 +223,21 @@ class StorageVolumeTrackerTest {
         whenever(mockStorageManager.storageVolumes).thenReturn(emptyList())
         tracker = createTracker(backgroundScope)
         runCurrent()
-        val mockVolume = mock<StorageVolume>()
         val mountedDir = File(PRIMARY_ROOT)
-        whenever(mockVolume.directory).thenReturn(mountedDir)
-        whenever(mockVolume.isPrimary).thenReturn(true)
-        whenever(mockVolume.state).thenReturn(Environment.MEDIA_MOUNTED)
+        val mockVolume = createMockVolume(mountedDir, primary = true)
         whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
 
         mountEvents.emit(Unit)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isEqualTo(mountedDir)
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID))
+            .isEqualTo(mountedDir.canonicalFile.toPath())
     }
 
     @Test
     fun mountEvents_cachesVolumesWithoutDirectoryWithNullRoot() = runTest {
-        val mockVolume = mock<StorageVolume>()
-        whenever(mockVolume.isPrimary).thenReturn(true)
-        whenever(mockVolume.state).thenReturn(Environment.MEDIA_MOUNTED)
-        whenever(mockVolume.directory).thenReturn(null)
+        val mockVolume = createMockVolume(null, primary = true)
         whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
 
         tracker = createTracker(backgroundScope)
@@ -211,38 +245,32 @@ class StorageVolumeTrackerTest {
         mountEvents.emit(Unit)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
-        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.rootDirectory).isNull()
-        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.isMounted).isFalse()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
+        assertThat((tracker.getVolume(PRIMARY_VOLUME_ID)?.state as? VolumeState.Mounted)?.path)
+            .isNull()
+        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.state is VolumeState.Mounted).isFalse()
     }
 
     @Test
     fun mountEvents_evictsStaleVolumesWhenEjected() = runTest {
         val mountedDir = File(STALE_ROOT)
-        val mockVolume = mock<StorageVolume>()
-        whenever(mockVolume.directory).thenReturn(mountedDir)
-        whenever(mockVolume.isPrimary).thenReturn(false)
-        whenever(mockVolume.state).thenReturn(Environment.MEDIA_MOUNTED)
-        whenever(mockVolume.uuid).thenReturn(STALE_UUID)
+        val mockVolume = createMockVolume(mountedDir, volumeUuid = STALE_UUID)
         whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
         tracker = createTracker(backgroundScope)
         runCurrent()
-        assertThat(tracker.getVolumeDirectory(STALE_UUID)).isEqualTo(mountedDir)
+        assertThat(tracker.getVolumePath(STALE_UUID)).isEqualTo(mountedDir.canonicalFile.toPath())
         whenever(mockStorageManager.storageVolumes).thenReturn(emptyList())
 
         mountEvents.emit(Unit)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(STALE_UUID)).isNull()
+        assertThat(tracker.getVolumePath(STALE_UUID)).isNull()
     }
 
     @Test
     fun mountEvents_propagatesCancellationExceptionAndStops() = runTest {
-        val mockVolume = mock<StorageVolume>()
         val mountedDir = File(PRIMARY_ROOT)
-        whenever(mockVolume.directory).thenReturn(mountedDir)
-        whenever(mockVolume.isPrimary).thenReturn(true)
-        whenever(mockVolume.state).thenReturn(Environment.MEDIA_MOUNTED)
+        val mockVolume = createMockVolume(mountedDir, primary = true)
         whenever(mockStorageManager.storageVolumes)
             .thenReturn(emptyList())
             .thenThrow(CancellationException("Simulated Cancellation"))
@@ -250,29 +278,26 @@ class StorageVolumeTrackerTest {
 
         tracker = createTracker(backgroundScope)
         runCurrent()
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
 
         // Triggers the CancellationException inside the coroutine loop, causing it to exit.
         // The flow collection correctly rethrows it, causing the CoroutineScope/Job to cleanly
         // terminate.
         mountEvents.emit(Unit)
         runCurrent()
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
 
         // Because the coroutine is now dead, this emission will be ignored, and the mockVolume
         // will never be parsed.
         mountEvents.emit(Unit)
         runCurrent()
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
     }
 
     @Test
     fun mountEvents_survivesGenericException() = runTest {
-        val mockVolume = mock<StorageVolume>()
         val mountedDir = File(PRIMARY_ROOT)
-        whenever(mockVolume.directory).thenReturn(mountedDir)
-        whenever(mockVolume.isPrimary).thenReturn(true)
-        whenever(mockVolume.state).thenReturn(Environment.MEDIA_MOUNTED)
+        val mockVolume = createMockVolume(mountedDir, primary = true)
         whenever(mockStorageManager.storageVolumes)
             .thenReturn(emptyList())
             .thenThrow(RuntimeException("Simulated IPC Crash in Coroutine"))
@@ -280,18 +305,20 @@ class StorageVolumeTrackerTest {
 
         tracker = createTracker(backgroundScope)
         runCurrent()
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
 
         // Triggers a standard Exception inside the coroutine loop.
-        // The flow collection catches and suppresses it, keeping the CoroutineScope/Job alive.
+        // The internal try-catch in updateVolumesCache() safely swallows it,
+        // preventing the Flow from crashing and terminating collection.
         mountEvents.emit(Unit)
         runCurrent()
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
 
         // Because the coroutine is still alive, this emission is processed normally.
         mountEvents.emit(Unit)
         runCurrent()
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isEqualTo(mountedDir)
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID))
+            .isEqualTo(mountedDir.canonicalFile.toPath())
     }
 
     @Test
@@ -302,22 +329,20 @@ class StorageVolumeTrackerTest {
         runCurrent()
 
         assertThat(tracker.getVolume("non_existent_id")).isNull()
-        assertThat(tracker.getVolumeDirectory("non_existent_id")).isNull()
+        assertThat(tracker.getVolumePath("non_existent_id")).isNull()
     }
 
     @Test
     fun getVolumes_returnsBothMountedAndUnmountedVolumes() = runTest {
         val mountedDir = File(PRIMARY_ROOT)
-        val mountedVolume = mock<StorageVolume>()
-        whenever(mountedVolume.directory).thenReturn(mountedDir)
-        whenever(mountedVolume.isPrimary).thenReturn(true)
-        whenever(mountedVolume.state).thenReturn(Environment.MEDIA_MOUNTED)
+        val mountedVolume = createMockVolume(mountedDir, primary = true)
 
-        val unmountedVolume = mock<StorageVolume>()
-        whenever(unmountedVolume.directory).thenReturn(File(UNMOUNTED_ROOT))
-        whenever(unmountedVolume.isPrimary).thenReturn(false)
-        whenever(unmountedVolume.uuid).thenReturn(SECONDARY_UUID)
-        whenever(unmountedVolume.state).thenReturn(Environment.MEDIA_UNMOUNTED)
+        val unmountedVolume =
+            createMockVolume(
+                File(UNMOUNTED_ROOT),
+                volumeUuid = SECONDARY_UUID,
+                volumeState = Environment.MEDIA_UNMOUNTED,
+            )
 
         whenever(mockStorageManager.storageVolumes)
             .thenReturn(listOf(mountedVolume, unmountedVolume))
@@ -327,23 +352,25 @@ class StorageVolumeTrackerTest {
 
         assertThat(tracker.getVolumes(includeUnmounted = true)).hasSize(2)
         assertThat(tracker.getVolumes(includeUnmounted = false)).hasSize(1)
-        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.isMounted).isTrue()
-        assertThat(tracker.getVolume(SECONDARY_UUID)?.isMounted).isFalse()
-        assertThat(tracker.getVolumeDirectory(SECONDARY_UUID)).isNull()
+        assertThat(tracker.getVolume(PRIMARY_VOLUME_ID)?.state is VolumeState.Mounted).isTrue()
+        assertThat(tracker.getVolume(SECONDARY_UUID)?.state is VolumeState.Mounted).isFalse()
+        assertThat(tracker.getVolumePath(SECONDARY_UUID)).isNull()
     }
 
     @Test
     fun getVolumes_allVolumesUnmounted_returnsEmptyWhenFiltered() = runTest {
-        val mockVolume1 = mock<StorageVolume>()
-        whenever(mockVolume1.directory).thenReturn(File(PRIMARY_ROOT))
-        whenever(mockVolume1.isPrimary).thenReturn(true)
-        whenever(mockVolume1.state).thenReturn(Environment.MEDIA_UNMOUNTED)
-
-        val mockVolume2 = mock<StorageVolume>()
-        whenever(mockVolume2.directory).thenReturn(File(SECONDARY_ROOT))
-        whenever(mockVolume2.isPrimary).thenReturn(false)
-        whenever(mockVolume2.uuid).thenReturn(SECONDARY_UUID)
-        whenever(mockVolume2.state).thenReturn(Environment.MEDIA_EJECTING)
+        val mockVolume1 =
+            createMockVolume(
+                File(PRIMARY_ROOT),
+                primary = true,
+                volumeState = Environment.MEDIA_UNMOUNTED,
+            )
+        val mockVolume2 =
+            createMockVolume(
+                File(SECONDARY_ROOT),
+                volumeUuid = SECONDARY_UUID,
+                volumeState = Environment.MEDIA_EJECTING,
+            )
 
         whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume1, mockVolume2))
 
@@ -364,15 +391,26 @@ class StorageVolumeTrackerTest {
         mountEvents.emit(Unit)
         runCurrent()
 
-        val mockVolume = mock<StorageVolume>()
-        whenever(mockVolume.directory).thenReturn(File(PRIMARY_ROOT))
-        whenever(mockVolume.isPrimary).thenReturn(true)
-        whenever(mockVolume.state).thenReturn(Environment.MEDIA_MOUNTED)
+        val mockVolume = createMockVolume(File(PRIMARY_ROOT), primary = true)
         whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
         mountEvents.emit(Unit)
         runCurrent()
 
-        assertThat(tracker.getVolumeDirectory(PRIMARY_VOLUME_ID)).isNull()
+        assertThat(tracker.getVolumePath(PRIMARY_VOLUME_ID)).isNull()
+    }
+
+    private fun createMockVolume(
+        dir: File?,
+        primary: Boolean = false,
+        volumeUuid: String? = null,
+        volumeState: String = Environment.MEDIA_MOUNTED,
+    ): StorageVolume {
+        return mock<StorageVolume>().apply {
+            whenever(directory).thenReturn(dir)
+            whenever(isPrimary).thenReturn(primary)
+            whenever(uuid).thenReturn(volumeUuid)
+            whenever(state).thenReturn(volumeState)
+        }
     }
 
     companion object {

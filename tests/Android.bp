@@ -41,6 +41,7 @@ android_test {
         "hilt_android",
         "hilt_android_testing",
         "junit",
+        "kotlin-test",
         "kotlinx_coroutines_test",
         "mockito-target-extended-minus-junit4",
         "mockito-kotlin-nodeps",

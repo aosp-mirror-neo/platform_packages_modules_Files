@@ -26,8 +26,15 @@ import android.os.ParcelFileDescriptor
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.getSystemService
+import com.android.filesapp.shared.providers.local.LdpUriUtils
 import dagger.hilt.android.EntryPointAccessors
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.nio.file.InvalidPathException
+import java.nio.file.Path
 
 /**
  * [LocalDocumentsProvider] (LDP) is an internal [DocumentsProvider] implementation that handles
@@ -59,7 +66,8 @@ class LocalDocumentsProvider : DocumentsProvider() {
             entryPoint.getCoroutineScope(),
         )
     }
-    private val storageVolumeTracker: StorageVolumeTracker
+    @VisibleForTesting
+    val storageVolumeTracker: StorageVolumeTracker
         get() = trackerLazy.value
 
     override fun onCreate(): Boolean {
@@ -74,6 +82,95 @@ class LocalDocumentsProvider : DocumentsProvider() {
             trackerLazy.value.stop()
         }
         super.shutdown()
+    }
+
+    /**
+     * Resolves a [documentId] string into an [ParsedDocumentId] pointing to its canonical physical
+     * [File].
+     *
+     * Resolves symlinks and `../` relative path segments, throwing a [SecurityException] if the
+     * resulting path escapes the storage volume's root directory.
+     *
+     * Note: For Tree URIs, directory-level traversal escapes within the volume are evaluated
+     * separately by [isChildDocument].
+     *
+     * @throws FileNotFoundException if physical file resolution fails (e.g., broken symlinks). IO
+     *   exceptions are deliberately wrapped in [FileNotFoundException] to satisfy the
+     *   `DocumentsProvider` API contract for unresolvable documents, while preserving the true root
+     *   cause.
+     */
+    @VisibleForTesting
+    fun parseDocumentId(documentId: String): ParsedDocumentId {
+        val parsed =
+            LdpUriUtils.parse(documentId)
+                ?: throw FileNotFoundException("Invalid document ID: $documentId")
+        val volumePath =
+            storageVolumeTracker.getVolumePath(parsed.volumeId)
+                ?: throw FileNotFoundException("Volume not found: ${parsed.volumeId}")
+
+        val targetPath =
+            try {
+                volumePath
+                    .resolve(parsed.relativePath.trimStart('/'))
+                    .toFile()
+                    .canonicalFile
+                    .toPath()
+            } catch (e: IOException) {
+                throw FileNotFoundException("Failed to resolve path: ${parsed.relativePath}")
+                    .apply { initCause(e) }
+            } catch (e: InvalidPathException) {
+                throw FileNotFoundException("Invalid path formatting: ${parsed.relativePath}")
+                    .apply { initCause(e) }
+            }
+
+        if (!targetPath.startsWith(volumePath)) {
+            throw SecurityException("Path traversal attempt detected: $documentId")
+        }
+
+        val canonicalRelativePath = volumePath.relativize(targetPath).toString()
+        if (LdpUriUtils.isRestrictedScopedStoragePath(canonicalRelativePath)) {
+            throw SecurityException("Access to restricted scoped storage directories is blocked")
+        }
+
+        return ParsedDocumentId(parsed.volumeId, targetPath, parsed.isLocationRedacted)
+    }
+
+    /**
+     * Generates a `documentId` string for a physical [path] residing on the specified [volumeId].
+     *
+     * Computes the relative path distance between the underlying volume root and the target file to
+     * safely serialize the state-free Provider document identifier.
+     *
+     * Throws [IllegalArgumentException] if [volumeId] is not found or [file] is outside the volume
+     * root (in contrast to [parseDocumentId] which throws [FileNotFoundException] per
+     * [DocumentsProvider] contracts).
+     *
+     * Example: Given volume "primary" (root: `/storage/emulated/0`) and file
+     * `/storage/emulated/0/Downloads/foo.txt`, this returns `"path:primary:Downloads/foo.txt"`.
+     *
+     * Precondition: This method assumes [path] is a natively bounded physical filesystem path
+     * generated from a trusted underlying iteration source (e.g. [Files.newDirectoryStream]). It
+     * relies purely on lexical normalization mapped against mounting roots to construct URIs to
+     * avoid immense looping disk I/O penalties. Untrusted user-provided string inputs should NEVER
+     * be passed here directly.
+     */
+    @VisibleForTesting
+    fun buildDocumentId(volumeId: String, path: Path, isLocationRedacted: Boolean = false): String {
+        val volumePath =
+            storageVolumeTracker.getVolumePath(volumeId)
+                ?: throw IllegalArgumentException("Volume not found: $volumeId")
+
+        val targetPath = path.toAbsolutePath().normalize()
+
+        val relativePath =
+            if (targetPath.startsWith(volumePath)) {
+                volumePath.relativize(targetPath).toString()
+            } else {
+                throw IllegalArgumentException("File is not under root for volume: $volumeId")
+            }
+
+        return LdpUriUtils.buildDocumentId(volumeId, relativePath, isLocationRedacted)
+            ?: throw IllegalArgumentException("Invalid document criteria for volume: $volumeId")
     }
 
     override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
@@ -188,7 +285,7 @@ class LocalDocumentsProvider : DocumentsProvider() {
     }
 
     companion object {
-        const val AUTHORITY_SUFFIX = ".local.documents"
+        const val AUTHORITY = "com.android.filesapp.local.documents"
 
         private val DEFAULT_ROOT_PROJECTION =
             arrayOf(
@@ -201,3 +298,16 @@ class LocalDocumentsProvider : DocumentsProvider() {
             )
     }
 }
+
+/**
+ * Represents a parsed and physically resolved Document ID.
+ *
+ * Used internally by [LocalDocumentsProvider] to guarantee the true canonical [path] pointer is
+ * passed into native OS read/write operations alongside its source [volumeId] and privacy state.
+ *
+ * @param volumeId The storage volume identifier this file resides on.
+ * @param path The natively canonicalized, absolute physical disk pointer.
+ * @param isLocationRedacted True if the operation targets a privacy-redacted document ID.
+ */
+@VisibleForTesting
+data class ParsedDocumentId(val volumeId: String, val path: Path, val isLocationRedacted: Boolean)

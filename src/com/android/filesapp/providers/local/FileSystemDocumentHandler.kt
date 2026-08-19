@@ -19,12 +19,12 @@ package com.android.filesapp.providers.local
 /**
  * Core execution layer responsible for performing direct file system I/O operations.
  *
- * This handler decouples physical `java.io` and `java.nio` operational semantics from the
- * Android-specific `DocumentsProvider` abstractions. It handles low-level tasks such as file stream
- * generation, creating custom data pipes for dynamic EXIF location redaction, file generation, and
- * physical file tree traversal.
+ * This handler decouples `java.nio` operational semantics from the Android-specific
+ * `DocumentsProvider` abstractions. It handles low-level tasks such as file stream generation,
+ * creating custom data pipes for dynamic EXIF location redaction, file generation, and physical
+ * file tree traversal.
  *
- * Note: File parameters passed to this class are assumed to be securely verified. Architectural
+ * Note: Path parameters passed to this class are assumed to be securely verified. Architectural
  * boundaries dictate that callers (like `LocalDocumentsProvider`) MUST resolve exact volume roots
  * and defensively trap path traversals (e.g., via `PathSecurityManager.isChildDocument`) before
  * invoking this executor.
