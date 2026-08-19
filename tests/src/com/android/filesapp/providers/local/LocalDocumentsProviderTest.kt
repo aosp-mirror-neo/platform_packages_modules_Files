@@ -18,11 +18,16 @@ package com.android.filesapp.providers.local
 
 import android.Manifest.permission.MANAGE_DOCUMENTS
 import android.content.pm.ProviderInfo
+import android.provider.DocumentsContract.Document
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import java.io.FileNotFoundException
+import java.nio.file.Path
+import java.nio.file.Paths
+import kotlin.test.assertFailsWith
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -35,6 +40,9 @@ class LocalDocumentsProviderTest {
     @get:Rule var hiltRule = HiltAndroidRule(this)
 
     private lateinit var provider: LocalDocumentsProvider
+
+    private val primaryRoot: Path
+        get() = provider.storageVolumeTracker.getVolumePath("primary")!!
 
     @Before
     fun setUp() {
@@ -51,7 +59,7 @@ class LocalDocumentsProviderTest {
 
     @Test
     fun shutdown_whenInitialized_succeeds() {
-        // TODO(b/532456438): Initialize the provider.
+        provider.storageVolumeTracker // Explicitly trigger lazy initialization
 
         val result = runCatching { provider.shutdown() }
 
@@ -60,17 +68,156 @@ class LocalDocumentsProviderTest {
 
     @Test
     fun shutdown_whenUninitialized_succeeds() {
-
         val result = runCatching { provider.shutdown() }
 
         assertThat(result.isSuccess).isTrue()
+    }
+
+    @Test
+    fun parseDocumentId_doubleLeadingSlash_resolvesGracefully() {
+        val documentId = "path:primary://Downloads/file.txt"
+
+        val uri = provider.parseDocumentId(documentId)
+
+        assertThat(uri.path).isEqualTo(primaryRoot.resolve("Downloads/file.txt"))
+    }
+
+    @Test
+    fun parseDocumentId_validDocumentId_parsesCorrectly() {
+        val documentId = "path:primary:Downloads/file.txt"
+
+        val uri = provider.parseDocumentId(documentId)
+
+        assertThat(uri.volumeId).isEqualTo("primary")
+        assertThat(uri.path).isEqualTo(primaryRoot.resolve("Downloads/file.txt"))
+    }
+
+    @Test
+    fun parseDocumentId_rootDirectory_returnsRootFile() {
+        val uri = provider.parseDocumentId("path:primary:")
+
+        assertThat(uri.volumeId).isEqualTo("primary")
+        assertThat(uri.path).isEqualTo(primaryRoot)
+    }
+
+    @Test
+    fun parseDocumentId_redactedDocumentId_setsLocationRedactedTrue() {
+        val documentId = "path.r:primary:Downloads/file.txt"
+
+        val uri = provider.parseDocumentId(documentId)
+
+        assertThat(uri.isLocationRedacted).isTrue()
+    }
+
+    @Test
+    fun parseDocumentId_pathWithTraversal_isCanonicalized() {
+        val documentId = "path:primary:Downloads/../Documents/file.txt"
+
+        val uri = provider.parseDocumentId(documentId)
+
+        assertThat(uri.path).isEqualTo(primaryRoot.resolve("Documents/file.txt"))
+    }
+
+    @Test
+    fun parseDocumentId_restrictedScopedStorageDirectories_throwsSecurityException() {
+        val restrictedPaths =
+            listOf(
+                "Android/data",
+                "Android/data/com.example.app",
+                "Android/obb",
+                "Android/obb/com.example.app",
+                "Android/sandbox",
+                "Android/sandbox/com.example.app",
+                "android/DATA",
+                "Android/ObB",
+                "Android/SanDbOx",
+                "android/data/",
+                "Andro\u200Bid/data", // Zero Width Space protection
+                "Android/ob\u200Cb", // Zero Width Non-Joiner protection
+                "An\u200Ddroid/sandbox", // Zero Width Joiner protection
+            )
+
+        for (path in restrictedPaths) {
+            val documentId = "path:primary:$path"
+            assertFailsWith<SecurityException>("Failed to block restricted path: $path") {
+                provider.parseDocumentId(documentId)
+            }
+        }
+    }
+
+    @Test
+    fun parseDocumentId_pathTraversalOutsideSandbox_throwsSecurityException() {
+        val documentId = "path:primary:../../../../../../etc/passwd"
+
+        assertFailsWith<SecurityException> { provider.parseDocumentId(documentId) }
+    }
+
+    @Test
+    fun parseDocumentId_pathTraversalToSiblingDirectory_throwsSecurityException() {
+        val documentId = "path:primary:../0_fake/file.txt"
+
+        assertFailsWith<SecurityException> { provider.parseDocumentId(documentId) }
+    }
+
+    @Test
+    fun parseDocumentId_unknownVolume_throwsFileNotFoundException() {
+        val documentId = "path:unknown_vol:file.txt"
+
+        assertFailsWith<FileNotFoundException> { provider.parseDocumentId(documentId) }
+    }
+
+    @Test
+    fun parseDocumentId_invalidNioCharacters_throwsFileNotFoundException() {
+        val documentId = "path:primary:bad\u0000name.txt"
+
+        assertFailsWith<FileNotFoundException> { provider.parseDocumentId(documentId) }
+    }
+
+    @Test
+    fun buildDocumentId_validFile_returnsDocumentId() {
+        val file = primaryRoot.resolve("Downloads/file.txt")
+
+        val documentId = provider.buildDocumentId("primary", file)
+
+        assertThat(documentId).isEqualTo("path:primary:Downloads/file.txt")
+    }
+
+    @Test
+    fun buildDocumentId_withLocationRedacted_emitsRedactedPrefix() {
+        val rootParsedDocumentId = provider.parseDocumentId("path:primary:")
+        val targetFile = rootParsedDocumentId.path.resolve("Downloads/my_test_file.txt")
+
+        val documentId = provider.buildDocumentId("primary", targetFile, isLocationRedacted = true)
+
+        assertThat(documentId).isEqualTo("path.r:primary:Downloads/my_test_file.txt")
+    }
+
+    @Test
+    fun buildDocumentId_rootDirectory_returnsEmptyRelativePath() {
+        val documentId = provider.buildDocumentId("primary", primaryRoot)
+
+        assertThat(documentId).isEqualTo("path:primary:")
+    }
+
+    @Test
+    fun buildDocumentId_fileOutsideRoot_throwsIllegalArgumentException() {
+        val file = Paths.get("/data/local/tmp/file.txt")
+
+        assertFailsWith<IllegalArgumentException> { provider.buildDocumentId("primary", file) }
+    }
+
+    @Test
+    fun buildDocumentId_unknownVolume_throwsIllegalArgumentException() {
+        val file = primaryRoot.resolve("file.txt")
+
+        assertFailsWith<IllegalArgumentException> { provider.buildDocumentId("unknown_vol", file) }
     }
 
     private fun attachProvider(): LocalDocumentsProvider {
         val provider = LocalDocumentsProvider()
         val info =
             ProviderInfo().apply {
-                authority = "com.android.filesapp.local.documents"
+                authority = LocalDocumentsProvider.AUTHORITY
                 exported = true
                 grantUriPermissions = true
                 readPermission = MANAGE_DOCUMENTS
