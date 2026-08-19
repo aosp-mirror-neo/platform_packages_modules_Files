@@ -110,20 +110,12 @@ class DesktopPreviewScreenTest {
     @Test
     fun desktopPreviewTopAppBar_rendersTitle_andInvokesCallbacks() {
         var navClicked = false
-        var prevClicked = false
-        var nextClicked = false
-        var openInNewClicked = false
         var infoClicked = false
 
         composeTestRule.setContent {
             DesktopPreviewTopAppBar(
                 title = "IMG_1234.jpg",
                 onNavigationClick = { navClicked = true },
-                onPreviousClick = { prevClicked = true },
-                onNextClick = { nextClicked = true },
-                isPreviousEnabled = true,
-                isNextEnabled = true,
-                onOpenInNewClick = { openInNewClicked = true },
                 onInfoClick = { infoClicked = true },
             )
         }
@@ -132,17 +124,6 @@ class DesktopPreviewScreenTest {
 
         composeTestRule.onNodeWithContentDescriptionResId(R.string.back).performClick()
         assertTrue(navClicked)
-
-        composeTestRule.onNodeWithContentDescriptionResId(R.string.preview_previous).performClick()
-        assertTrue(prevClicked)
-
-        composeTestRule.onNodeWithContentDescriptionResId(R.string.preview_next).performClick()
-        assertTrue(nextClicked)
-
-        composeTestRule
-            .onNodeWithContentDescriptionResId(R.string.preview_open_in_new)
-            .performClick()
-        assertTrue(openInNewClicked)
 
         composeTestRule.onNodeWithContentDescriptionResId(R.string.preview_info).performClick()
         assertTrue(infoClicked)
