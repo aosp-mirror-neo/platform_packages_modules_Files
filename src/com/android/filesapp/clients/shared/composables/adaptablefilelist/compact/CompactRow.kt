@@ -46,7 +46,7 @@ import com.android.filesapp.clients.shared.composables.fileview.formatType
 import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKey
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
 import com.android.filesapp.clients.shared.composables.fileview.interaction.thumbnailInteraction
-import com.android.filesapp.clients.shared.composables.fileview.rowItemBackground
+import com.android.filesapp.clients.shared.composables.fileview.itemBackground
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.shared.Root
@@ -83,11 +83,7 @@ fun ListItemScope.CompactRow() {
                 Modifier.fillMaxWidth()
                     .height(56.dp)
                     .clip(RectangleShape)
-                    .rowItemBackground(
-                        isSelected = selectionState.value != ItemSelectionState.None,
-                        selectedColor = MaterialTheme.colorScheme.secondaryContainer,
-                        unselectedColor = MaterialTheme.colorScheme.surfaceBright,
-                    )
+                    .itemBackground(isSelected = selectionState.value != ItemSelectionState.None)
                     .itemInteraction(
                         currentDownKey,
                         focusRequester,

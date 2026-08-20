@@ -53,6 +53,7 @@ import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
+import com.android.filesapp.tests.extensions.performKeyPress
 import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
@@ -662,9 +663,26 @@ class AdaptableFileListTest {
                     isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt")))
                 )
             node.requestFocus()
-            node.performKeyInput { pressKey(Key.Enter) }
+            composeTestRule.performKeyPress("test_file_0.txt", listOf(Key.Enter))
 
             verify(onActivate).invoke(testFiles[0])
+        }
+    }
+
+    @Test
+    fun ctrlSpace_togglesSelection() {
+        val testFiles = createTestFiles(2)
+        withAdaptableFileList(layout = CompactLayout(), items = testFiles) { selection ->
+            performClick("test_file_0.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Ctrl+Space toggles selection off
+            composeTestRule.performKeyPress("test_file_0.txt", listOf(Key.CtrlLeft, Key.Spacebar))
+            assertThat(selection.selectedItems).isEmpty()
+
+            // Ctrl+Space again toggles selection back on
+            composeTestRule.performKeyPress("test_file_0.txt", listOf(Key.CtrlLeft, Key.Spacebar))
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
         }
     }
 

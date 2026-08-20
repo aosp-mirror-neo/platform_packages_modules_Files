@@ -104,6 +104,7 @@
   <string name="user_profile_access_blocked_dialog_title">Access blocked by your IT admin</string>
   <string name="user_profile_contact_admin_dialog_message">Contact them if you have any questions</string>
 
+ <!-- Preview Plugin strings -->
   <string name="no_file_selected">No file selected</string>
   <string name="preview_button_label">Preview</string>
   <string name="overflow_menu">More options</string>
@@ -119,7 +120,7 @@
   <string name="preview_video_unmute">Unmute</string>
   <string name="preview_video_position">Video position: <xliff:g id="current" example="1:05">%1$s</xliff:g> of <xliff:g id="total" example="2:05">%2$s</xliff:g></string>
   <string name="preview_video_time_progress"><xliff:g id="current" example="1:05">%1$s</xliff:g> / <xliff:g id="total" example="2:05">%2$s</xliff:g></string>
-
+  <string name="no_preview_available">No preview available</string>
 
   <!-- Search Plugin strings -->
   <string name="search_files_everywhere">Search files everywhere</string>
@@ -140,7 +141,6 @@
   <string name="select_folder_button">Select this folder</string>
   <string name="file_name_label">File name</string>
   <string name="file_name_error_empty">File name cannot be empty</string>
-  <string name="error_loading_image">Error loading image</string>
   <string name="no_items">No items</string>
 
   <!-- Preview metadata strings -->

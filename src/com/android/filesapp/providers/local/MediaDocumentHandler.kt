@@ -17,6 +17,7 @@
 package com.android.filesapp.providers.local
 
 import android.content.Context
+import java.nio.file.Path
 
 /**
  * Media abstraction execution layer responsible for offloading indexed file operations to the
@@ -27,7 +28,7 @@ import android.content.Context
  * `FileSystemDocumentHandler`, `LocalDocumentsProvider` gains significant performance and memory
  * benefits.
  *
- * Note: This class blindly operates on the [File] objects it receives. Callers MUST ensure that
+ * Note: This class blindly operates on the [Path] objects it receives. Callers MUST ensure that
  * strict path-traversal security boundaries have already been validated before invoking tasks in
  * this layer.
  */

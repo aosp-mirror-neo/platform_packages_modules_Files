@@ -109,10 +109,25 @@ class DesktopSkeletonTest {
         composeTestRule.onNodeWithText("open_action").assertDoesNotExist()
     }
 
+    @Test
+    fun expandedLayout_showsRootsListAndContent() {
+        setupDesktopSkeleton(
+            sessionType = SessionType.Manager,
+            windowSize = DpSize(1000.dp, 1000.dp),
+            rootsList = { Text("Roots List Content") },
+            content = { Text("Main Area Content") },
+        )
+
+        composeTestRule.onNodeWithText("Roots List Content").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Main Area Content").assertIsDisplayed()
+    }
+
     private fun setupDesktopSkeleton(
         sessionType: SessionType,
         windowSize: DpSize = DpSize(1000.dp, 1000.dp),
         slotRegistrations: List<SlotRegistration> = emptyList(),
+        rootsList: @Composable (onRootClicked: () -> Unit) -> Unit = {},
+        content: @Composable () -> Unit = {},
         bottomBar: @Composable () -> Unit = { Text("Bottom Bar") },
     ) {
         val testPlugin =
@@ -149,10 +164,10 @@ class DesktopSkeletonTest {
                 LocalSlotRenderer provides pluginManager,
             ) {
                 DesktopSkeleton(
-                    rootsList = {},
+                    rootsList = rootsList,
                     topBar = { _, _ -> },
                     bottomBar = bottomBar,
-                    content = {},
+                    content = content,
                 )
             }
         }

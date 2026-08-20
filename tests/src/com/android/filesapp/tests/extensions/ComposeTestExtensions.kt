@@ -18,10 +18,17 @@ package com.android.filesapp.tests.extensions
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performMultiModalInput
+import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 
 /**
@@ -48,4 +55,31 @@ fun ComposeTestRule.onNodeWithContentDescriptionResId(
 ): SemanticsNodeInteraction {
     val context = ApplicationProvider.getApplicationContext<Context>()
     return onNodeWithContentDescription(context.getString(resId, *formatArgs))
+}
+
+/**
+ * Extension function to perform key presses on a node matching [matcher]. When multiple keys are
+ * provided, all leading keys are held down as modifiers while the last key is pressed, and then the
+ * modifiers are released in reverse order.
+ */
+fun ComposeTestRule.performKeyPress(matcher: SemanticsMatcher, keys: List<Key>) {
+    onNode(matcher).performMultiModalInput {
+        val modifiers = keys.dropLast(1)
+        for (modifier in modifiers) {
+            key { keyDown(modifier) }
+        }
+        keys.lastOrNull()?.let { pressedKey -> key { pressKey(pressedKey) } }
+        for (modifier in modifiers.asReversed()) {
+            key { keyUp(modifier) }
+        }
+    }
+}
+
+/**
+ * Extension function to perform key presses on a focusable node matching [fileName]. When multiple
+ * keys are provided, all leading keys are held down as modifiers while the last key is pressed, and
+ * then the modifiers are released in reverse order.
+ */
+fun ComposeTestRule.performKeyPress(fileName: String, keys: List<Key>) {
+    performKeyPress(isFocusable().and(hasAnyDescendant(hasText(fileName))), keys)
 }

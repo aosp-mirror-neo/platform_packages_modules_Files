@@ -40,6 +40,7 @@ import com.android.filesapp.clients.shared.input.pointerGestures
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.theme.spacing
+import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /**
  * Entry point for the search input box on the Home screen.
@@ -53,7 +54,7 @@ import com.android.filesapp.clients.shared.theme.spacing
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeSearchBox() {
+fun HomeSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
     val navigator = LocalNavigator.current
 
     val navigateToSearch = { navigator.navigate(Route.Search) }

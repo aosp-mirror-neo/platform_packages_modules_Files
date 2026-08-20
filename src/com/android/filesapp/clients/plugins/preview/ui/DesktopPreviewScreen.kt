@@ -16,26 +16,34 @@
 
 package com.android.filesapp.clients.plugins.preview.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.plugins.preview.PreviewViewModel
 import com.android.filesapp.clients.shared.theme.radii
-import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /**
- * Renders a [DesktopPreviewTopAppBar] containing back navigation, current file title, and an action
- * button, vertically stacked with a [PreviewMediaPager].
+ * Renders the top-level desktop preview overlay.
  *
  * @param viewModel The [PreviewViewModel] managing preview state and navigation.
  * @param modifier Optional [Modifier] for the container layout.
@@ -49,26 +57,49 @@ fun DesktopPreviewScreen(
 ) {
     val items by viewModel.previewItems.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(pageCount = { items.size })
+    var isSideSheetOpen by rememberSaveable { mutableStateOf(false) }
 
-    val currentTitle = items.getOrNull(pagerState.currentPage)?.displayName.orEmpty()
+    val currentItem = items.getOrNull(pagerState.currentPage)
+    val currentTitle = currentItem?.displayName.orEmpty()
 
     Column(
         modifier =
             modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(MaterialTheme.radii.large3))
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.72f))
+                .background(
+                    color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(MaterialTheme.radii.large3)
+                )
     ) {
         DesktopPreviewTopAppBar(
             title = currentTitle,
             onNavigationClick = viewModel::dismiss,
-            onInfoClick = onInfoClick,
+            onInfoClick = {
+                isSideSheetOpen = !isSideSheetOpen
+                onInfoClick()
+            },
         )
 
-        PreviewMediaPager(
-            items = items,
-            pagerState = pagerState,
-            modifier = Modifier.weight(1f).padding(MaterialTheme.spacing.extraSmall4),
-        )
+        Row(modifier = Modifier.weight(1f)) {
+            PreviewMediaPager(
+                items = items,
+                pagerState = pagerState,
+                modifier = Modifier.weight(1f),
+            )
+
+            AnimatedVisibility(
+                visible = isSideSheetOpen,
+                enter =
+                    slideInHorizontally { it } +
+                        fadeIn() +
+                        expandHorizontally(expandFrom = Alignment.End),
+                exit =
+                    slideOutHorizontally { it } +
+                        fadeOut() +
+                        shrinkHorizontally(shrinkTowards = Alignment.End),
+            ) {
+                DesktopPreviewSideSheet(item = currentItem, onClose = { isSideSheetOpen = false })
+            }
+        }
     }
 }

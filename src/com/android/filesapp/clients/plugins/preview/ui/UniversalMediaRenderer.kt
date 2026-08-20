@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -44,19 +44,22 @@ fun UniversalMediaRenderer(file: File, modifier: Modifier = Modifier) {
                 }
                 mimeType.isVideo() -> {
                     // TODO: Implement Media3 video playback using openable.
+                    UnsupportedPreview(file = file)
                 }
                 mimeType.isAudio() -> {
                     // TODO: Implement Media3 audio playback using openable.
+                    UnsupportedPreview(file = file)
                 }
                 mimeType.isPdf() -> {
                     // TODO: Implement PDF rendering using openable.
+                    UnsupportedPreview(file = file)
                 }
                 else -> {
-                    // TODO: Implement fallback UI for unsupported files.
+                    UnsupportedPreview(file = file)
                 }
             }
         } else {
-            // TODO: Implement fallback UI for non-openable files.
+            UnsupportedPreview(file = file)
         }
     }
 }

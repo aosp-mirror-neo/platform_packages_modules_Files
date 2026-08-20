@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.shared.composables.filegrid
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,6 +43,7 @@ import com.android.filesapp.clients.shared.composables.fileview.formatSize
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKey
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
+import com.android.filesapp.clients.shared.composables.fileview.itemBackground
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.theme.radii
 import com.android.filesapp.clients.shared.theme.spacing
@@ -62,13 +62,6 @@ fun GridItem(
 
     val mimeType = item.displayMimeType
     val sizeBytes = item.displaySizeBytes
-
-    val backgroundColor =
-        when (selectionState.value) {
-            ItemSelectionState.Highlighted,
-            ItemSelectionState.CheckSelect -> MaterialTheme.colorScheme.secondaryContainer
-            ItemSelectionState.None -> Color.Transparent
-        }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -90,7 +83,12 @@ fun GridItem(
             modifier =
                 // This is the corner radius for the selected ring around the Thumbnail.
                 Modifier.clip(RoundedCornerShape(MaterialTheme.radii.large2))
-                    .background(backgroundColor)
+                    .itemBackground(
+                        isSelected = selectionState.value != ItemSelectionState.None,
+                        selectedInactiveColor = MaterialTheme.colorScheme.surfaceDim,
+                        unselectedColor = Color.Transparent,
+                        backgroundCornerRadius = MaterialTheme.radii.large2,
+                    )
                     .padding(MaterialTheme.spacing.extraSmall4),
         )
         Column(
@@ -98,7 +96,12 @@ fun GridItem(
             modifier =
                 Modifier.padding(top = MaterialTheme.spacing.extraSmall2)
                     .clip(RoundedCornerShape(MaterialTheme.radii.small))
-                    .background(backgroundColor)
+                    .itemBackground(
+                        isSelected = selectionState.value != ItemSelectionState.None,
+                        selectedInactiveColor = MaterialTheme.colorScheme.surfaceDim,
+                        unselectedColor = Color.Transparent,
+                        backgroundCornerRadius = MaterialTheme.radii.small,
+                    )
                     .padding(MaterialTheme.spacing.extraSmall2)
                     .fillMaxWidth(),
         ) {

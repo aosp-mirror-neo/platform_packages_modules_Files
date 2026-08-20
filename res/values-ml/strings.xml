@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+   -->
+
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_label" msgid="5667297454902216730">"Files ആപ്പ്"</string>
+    <string name="local_storage_provider_label" msgid="2714668979316907024">"ലോക്കൽ സ്റ്റോറേജ്"</string>
+    <string name="selection_title" msgid="614826536653701377">"{count,plural, =1{ഒരു ഇനം തിരഞ്ഞെടുത്തു}other{{count} ഇനങ്ങൾ തിരഞ്ഞെടുത്തു}}"</string>
+    <string name="preview_selection_status_format" msgid="1025823806933493035">"{total,plural, =1{{total} ഫയലുകളിൽ {selected} എണ്ണം തിരഞ്ഞെടുത്തു}other{{total} ഫയലുകളിൽ {selected} എണ്ണം തിരഞ്ഞെടുത്തു}}"</string>
+    <string name="preview_no_file_selected" msgid="8311011136702751274">"ഫയലൊന്നും തിരഞ്ഞെടുത്തിട്ടില്ല"</string>
+    <!-- no translation found for selection_count (7370701339789524966) -->
+    <skip />
+    <string name="folder_type" msgid="7850107586429751063">"ഫോൾഡർ"</string>
+    <string name="root_type" msgid="1104323635697741953">"റൂട്ട്"</string>
+    <string name="root_size_format" msgid="3776065574203476287">"<xliff:g id="AVAILABLE">%1$s</xliff:g> എന്നതിൽ <xliff:g id="TOTAL">%2$s</xliff:g> ലഭ്യമാണ്"</string>
+    <string name="root_size_format_available_only" msgid="1886054062309769692">"<xliff:g id="AVAILABLE">%1$s</xliff:g> ലഭ്യമാണ്"</string>
+    <!-- no translation found for root_size_format_total_only (8614316611632819261) -->
+    <skip />
+    <string name="column_name" msgid="6754229511011551423">"പേര്"</string>
+    <string name="column_type" msgid="7797890367663677522">"തരം"</string>
+    <string name="column_size" msgid="4758156293525910468">"വലുപ്പം"</string>
+    <string name="column_modified" msgid="9035460704184328151">"പരിഷ്‌ക്കരിച്ചു"</string>
+    <string name="sort_by" msgid="3555966893808264602">"<xliff:g id="COLUMN_NAME">%1$s</xliff:g> അനുസരിച്ച് അടുക്കുക"</string>
+    <string name="empty_size" msgid="8223487564986832432">"—"</string>
+    <string name="last_modified_time" msgid="6837833597982225388">"h:mm a"</string>
+    <string name="last_modified_date" msgid="250606306296361807">"MMM dd, yyyy"</string>
+    <string name="switch_to_grid_view" msgid="5870194538354951138">"ഗ്രിഡ് കാഴ്‌ചയിലേക്ക് മാറുക"</string>
+    <string name="switch_to_list_view" msgid="3286866578194934413">"ലിസ്റ്റ് കാഴ്‌ചയിലേക്ക് മാറുക"</string>
+    <string name="home_root" msgid="6863362530515547591">"ഹോം"</string>
+    <string name="recents_root" msgid="6655017757618845426">"പുതിയവ"</string>
+    <string name="suggested_files_title" msgid="1570267360445649183">"നിർദ്ദേശിക്കുന്ന ഫയലുകൾ"</string>
+    <string name="tab_suggested" msgid="2139272836050729831">"നിർദ്ദേശിക്കുന്നവ"</string>
+    <string name="tab_browse" msgid="7418063070051311313">"ബ്രൗസ് ചെയ്യുക"</string>
+    <string name="time_ago_just_now" msgid="4588560712047655903">"ഇപ്പോൾ"</string>
+    <string name="time_ago_yesterday" msgid="7613246774356914997">"ഇന്നലെ"</string>
+    <string name="time_ago_minutes" msgid="4558767303186708390">"{count,plural, =1{1m മുമ്പ്}other{{count}m മുമ്പ്}}"</string>
+    <string name="time_ago_hours" msgid="7523941473518909048">"{count,plural, =1{1h മുമ്പ്}other{{count}h മുമ്പ്}}"</string>
+    <string name="time_ago_days" msgid="4909441661883947393">"{count,plural, =1{ഒരു ദിവസം മുമ്പ്}other{{count} ദിവസം മുമ്പ്}}"</string>
+    <string name="time_ago_months" msgid="4896635392297263117">"{count,plural, =1{ഒരു മാസം മുമ്പ്}other{{count} മാസം മുമ്പ്}}"</string>
+    <string name="time_ago_years" msgid="3499767275040022720">"{count,plural, =1{ഒരു വർഷം മുമ്പ്}other{{count} വർഷം മുമ്പ്}}"</string>
+    <string name="expand" msgid="4292525714944275732">"വികസിപ്പിക്കുക"</string>
+    <string name="collapse" msgid="8245910454699191889">"ചുരുക്കുക"</string>
+    <string name="file_list_failed_loading_files" msgid="193384934989515687">"ഫയലുകൾ ലോഡ് ചെയ്യാനായില്ല"</string>
+    <string name="delete_button" msgid="9126939349747595933">"ഇല്ലാതാക്കുക"</string>
+    <string name="dialog_cancel_button" msgid="6626614961153281907">"റദ്ദാക്കുക"</string>
+    <string name="open_button" msgid="3260005840782498526">"തുറക്കുക"</string>
+    <string name="delete_confirmation_message" msgid="7920349371443095842">"ഇല്ലാതാക്കണമെന്ന് നിങ്ങൾക്ക് ഉറപ്പാണോ?"</string>
+    <string name="selection_bar_cancel" msgid="3839187104004537954">"തിരഞ്ഞെടുത്തത് മായ്‌ക്കുക"</string>
+    <string name="profile_label_personal" msgid="6213426707746524946">"വ്യക്തിപരം"</string>
+    <string name="profile_label_work" msgid="5125441289519019875">"ഔദ്യോഗികം"</string>
+    <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (സജീവം)"</string>
+    <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"ഉപയോക്തൃ പ്രൊഫൈൽ മാറുക"</string>
+    <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> ആപ്പുകൾ താൽക്കാലികമായി നിർത്തി"</string>
+    <string name="user_profile_unavailable_dialog_message" msgid="2102085188184929445">"<xliff:g id="PROFILE_NAME_0">%1$s</xliff:g> ഫയലുകൾ തുറക്കാൻ, നിങ്ങളുടെ <xliff:g id="PROFILE_NAME_1">%1$s</xliff:g> ആപ്പുകൾ ഓണാക്കിയ ശേഷം വീണ്ടും ശ്രമിക്കുക"</string>
+    <string name="user_profile_access_blocked_dialog_title" msgid="1799537661187355899">"നിങ്ങളുടെ ഐടി അഡ്‌മിൻ, ആക്‌സസ് ബ്ലോക്ക് ചെയ്‌തു"</string>
+    <string name="user_profile_contact_admin_dialog_message" msgid="4888782939302259068">"എന്തെങ്കിലും ചോദ്യങ്ങളുണ്ടെങ്കിൽ അവരെ ബന്ധപ്പെടുക"</string>
+    <string name="no_file_selected" msgid="723834994354195525">"ഫയലൊന്നും തിരഞ്ഞെടുത്തിട്ടില്ല"</string>
+    <string name="preview_button_label" msgid="1372052505605153953">"പ്രിവ്യൂ ചെയ്യുക"</string>
+    <string name="overflow_menu" msgid="5172559953023816580">"കൂടുതൽ ഓപ്ഷനുകൾ"</string>
+    <string name="back" msgid="2058154891738484295">"മടങ്ങുക"</string>
+    <string name="preview_previous" msgid="8143914485352616688">"മുമ്പത്തേത്"</string>
+    <string name="preview_next" msgid="7600852887237330845">"അടുത്തത്"</string>
+    <string name="preview_open_in_new" msgid="8193415649155757072">"പുതിയതിൽ തുറക്കുക"</string>
+    <string name="preview_info" msgid="917390490365674173">"വിവരങ്ങൾ"</string>
+    <!-- no translation found for preview_video_playback_error (3980577730543794941) -->
+    <skip />
+    <!-- no translation found for preview_video_play (1696147942412019922) -->
+    <skip />
+    <!-- no translation found for preview_video_pause (8994192902728065530) -->
+    <skip />
+    <!-- no translation found for preview_video_mute (3603862387344363720) -->
+    <skip />
+    <!-- no translation found for preview_video_unmute (5958296499717517974) -->
+    <skip />
+    <!-- no translation found for preview_video_position (3696361790668881752) -->
+    <skip />
+    <!-- no translation found for preview_video_time_progress (5281260597901545029) -->
+    <skip />
+    <string name="search_files_everywhere" msgid="781691066963024815">"എല്ലായിടത്തും ഫയലുകൾ തിരയുക"</string>
+    <!-- no translation found for search_in_directory (3517375015704764526) -->
+    <skip />
+    <string name="filter_results" msgid="6765949461951645406">"ഫലങ്ങൾ ഫിൽട്ടർ ചെയ്യുക"</string>
+    <string name="clear_search_query" msgid="6858972442181206511">"തിരയൽ പദം മായ്‌ക്കുക"</string>
+    <string name="search_back" msgid="4426186829926951682">"മടങ്ങുക"</string>
+    <string name="search_icon" msgid="1555790362920965959">"തിരയുക"</string>
+    <string name="search_filter_location" msgid="944654038767287449">"ലൊക്കേഷൻ"</string>
+    <string name="search_filter_type" msgid="2685676538979923314">"തരം"</string>
+    <string name="search_filter_modified" msgid="9042192079498476979">"അവസാനം പരിഷ്‌കരിച്ചത്"</string>
+    <string name="previous_page" msgid="7331503235370346672">"മുമ്പത്തെ പേജ്"</string>
+    <string name="next_page" msgid="5323683524162255848">"അടുത്ത പേജ്"</string>
+    <string name="save_button" msgid="3615324582671728848">"സംരക്ഷിക്കുക"</string>
+    <string name="select_folder_button" msgid="3895553506332373539">"ഈ ഫോൾഡർ തിരഞ്ഞെടുക്കുക"</string>
+    <string name="file_name_label" msgid="6756033430244729029">"ഫയലിന്റെ പേര്"</string>
+    <string name="file_name_error_empty" msgid="985526537754403855">"ഫയലിന്റെ പേര് നൽകാതിരിക്കാനാകില്ല"</string>
+    <string name="error_loading_image" msgid="4172365318769800723">"ചിത്രം ലോഡ് ചെയ്യുന്നതിൽ പിശക്"</string>
+    <!-- no translation found for no_items (632018378986275942) -->
+    <skip />
+    <!-- no translation found for preview_metadata_header_title (7182567364956881228) -->
+    <skip />
+</resources>

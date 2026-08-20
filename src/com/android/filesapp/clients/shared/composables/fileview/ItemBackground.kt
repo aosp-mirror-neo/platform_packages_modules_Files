@@ -16,7 +16,10 @@
 
 package com.android.filesapp.clients.shared.composables.fileview
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
@@ -25,9 +28,12 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.android.filesapp.clients.shared.theme.radii
 
 /**
- * Draws a row item background that dynamically adjusts based on selection and window focus state.
+ * Draws an item background that dynamically adjusts based on selection and window focus state.
  *
  * State consumption of LocalWindowInfo is deferred to the draw phase via
  * CompositionLocalConsumerModifierNode and DrawModifierNode, preventing recomposition invalidations
@@ -38,50 +44,58 @@ import androidx.compose.ui.platform.LocalWindowInfo
  * @param selectedInactiveColor The background color when the item is selected but the window is
  *   inactive.
  * @param unselectedColor The background color when the item is unselected.
+ * @param backgroundCornerRadius The corner radius of the item background. Defaults to
+ *   [MaterialTheme.radii.none] (rectangle).
  */
-fun Modifier.rowItemBackground(
+@Composable
+fun Modifier.itemBackground(
     isSelected: Boolean,
-    selectedColor: Color,
+    selectedColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     selectedInactiveColor: Color = selectedColor.copy(alpha = 0.38f),
-    unselectedColor: Color = Color.Transparent,
+    unselectedColor: Color = MaterialTheme.colorScheme.surfaceBright,
+    backgroundCornerRadius: Dp = MaterialTheme.radii.none,
 ): Modifier =
     this.then(
-        RowItemBackgroundElement(
+        ItemBackgroundElement(
             isSelected = isSelected,
             selectedColor = selectedColor,
             selectedInactiveColor = selectedInactiveColor,
             unselectedColor = unselectedColor,
+            backgroundCornerRadius = backgroundCornerRadius,
         )
     )
 
 /**
- * Modifier node element that manages the lifecycle of RowItemBackgroundNode.
+ * Modifier node element that manages the lifecycle of ItemBackgroundNode.
  *
  * Implements ModifierNodeElement so that modifier updates reconcile existing nodes in-place rather
  * than detaching and recreating the modifier chain.
  */
-private data class RowItemBackgroundElement(
+private data class ItemBackgroundElement(
     val isSelected: Boolean,
     val selectedColor: Color,
     val selectedInactiveColor: Color,
     val unselectedColor: Color,
-) : ModifierNodeElement<RowItemBackgroundNode>() {
+    val backgroundCornerRadius: Dp,
+) : ModifierNodeElement<ItemBackgroundNode>() {
 
-    /** Creates a new RowItemBackgroundNode instance. */
-    override fun create(): RowItemBackgroundNode =
-        RowItemBackgroundNode(
+    /** Creates a new ItemBackgroundNode instance. */
+    override fun create(): ItemBackgroundNode =
+        ItemBackgroundNode(
             isSelected = isSelected,
             selectedColor = selectedColor,
             selectedInactiveColor = selectedInactiveColor,
             unselectedColor = unselectedColor,
+            backgroundCornerRadius = backgroundCornerRadius,
         )
 
-    /** Updates properties of an existing RowItemBackgroundNode and invalidates drawing. */
-    override fun update(node: RowItemBackgroundNode) {
+    /** Updates properties of an existing ItemBackgroundNode and invalidates drawing. */
+    override fun update(node: ItemBackgroundNode) {
         node.isSelected = isSelected
         node.selectedColor = selectedColor
         node.selectedInactiveColor = selectedInactiveColor
         node.unselectedColor = unselectedColor
+        node.backgroundCornerRadius = backgroundCornerRadius
         node.invalidateDraw()
     }
 }
@@ -93,11 +107,12 @@ private data class RowItemBackgroundElement(
  * CompositionLocalConsumerModifierNode to observe LocalWindowInfo without causing composition-phase
  * recompositions.
  */
-private class RowItemBackgroundNode(
+private class ItemBackgroundNode(
     var isSelected: Boolean,
     var selectedColor: Color,
     var selectedInactiveColor: Color,
     var unselectedColor: Color,
+    var backgroundCornerRadius: Dp,
 ) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
 
     /** Draws the background color based on selection and window focus before drawing content. */
@@ -110,7 +125,12 @@ private class RowItemBackgroundNode(
                 unselectedColor
             }
         if (color != Color.Transparent) {
-            drawRect(color = color)
+            if (backgroundCornerRadius > 0.dp) {
+                val bgRadiusPx = backgroundCornerRadius.toPx()
+                drawRoundRect(color = color, cornerRadius = CornerRadius(bgRadiusPx, bgRadiusPx))
+            } else {
+                drawRect(color = color)
+            }
         }
         drawContent()
     }
