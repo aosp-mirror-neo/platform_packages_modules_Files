@@ -269,7 +269,7 @@ class LocalServiceImplTest {
         }
 
         override fun recents(rootItemId: ItemId): FlowResult<List<PackedItem>> {
-            TODO("b/535759198")
+            return flow { TODO("b/532001076") }
         }
 
         override fun hydrate(item: PackedItem): Item {
