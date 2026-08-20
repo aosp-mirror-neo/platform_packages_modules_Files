@@ -35,7 +35,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
-import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
@@ -84,12 +84,12 @@ class ColumnRowTest {
 
     private fun createTestScope(
         item: Item = testItem,
-        selectionState: ItemSelectionState = ItemSelectionState.None,
+        interactionState: ItemInteractionState = ItemInteractionState.Unselected,
         onIntentHandler: (ItemIntent) -> Unit = {},
     ): ListItemScope =
         object : ListItemScope {
             override val item: Item = item
-            override val selectionState = mutableStateOf(selectionState)
+            override val interactionState = mutableStateOf(interactionState)
             override val hideBottomDivider = false
             override val onIntent = onIntentHandler
         }
@@ -97,12 +97,12 @@ class ColumnRowTest {
     /**
      * Helper to render ColumnRow inside a test composition with mocked dependencies
      *
-     * @param selectionState The visual select state of the row under test
+     * @param interactionState The visual interaction state of the row under test
      * @param selectionMode The active mode of the mock selection manager
      */
     private fun withColumnRow(
         item: Item = testItem,
-        selectionState: ItemSelectionState = ItemSelectionState.None,
+        interactionState: ItemInteractionState = ItemInteractionState.Unselected,
         selectionMode: SelectionMode = SelectionMode.Multi,
         selectedItems: Set<Item> = emptySet(),
         selection: Selection<Item> = mock(),
@@ -113,7 +113,7 @@ class ColumnRowTest {
         val scope =
             createTestScope(
                 item = item,
-                selectionState = selectionState,
+                interactionState = interactionState,
                 onIntentHandler = onIntent,
             )
         whenever(selection.state)
@@ -172,7 +172,7 @@ class ColumnRowTest {
 
     @Test
     fun interactionOnThumbnail_touch_whenNoSelection_triggersToggle() {
-        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
             verify(onIntent).invoke(ItemIntent.Toggle)
         }
@@ -196,7 +196,7 @@ class ColumnRowTest {
 
     @Test
     fun interactionOnThumbnail_mouse_whenNoSelection_triggersToggle() {
-        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
             verify(onIntent).invoke(ItemIntent.Toggle)
         }
@@ -220,7 +220,7 @@ class ColumnRowTest {
 
     @Test
     fun interactionOnThumbnail_mouseCtrlClick_whenNoSelection_triggersToggle() {
-        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
@@ -253,7 +253,7 @@ class ColumnRowTest {
 
     @Test
     fun interactionOnThumbnail_mouseShiftClick_whenNoSelection_triggersRangeSelect() {
-        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
@@ -326,7 +326,7 @@ class ColumnRowTest {
 
     @Test
     fun touchLongClick_whenNoSelection_triggersToggle() {
-        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { longClick() }
 
             verify(onIntent).invoke(ItemIntent.Toggle)
@@ -362,7 +362,7 @@ class ColumnRowTest {
 
     @Test
     fun mouseCtrlClickOnRow_whenNoSelection_triggersToggle() {
-        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMultiModalInput {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
@@ -401,7 +401,7 @@ class ColumnRowTest {
 
     @Test
     fun mouseShiftClickOnRow_whenNoSelection_triggersRangeSelect() {
-        withColumnRow(selectionState = ItemSelectionState.None) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMultiModalInput {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
@@ -449,28 +449,40 @@ class ColumnRowTest {
 
     @Test
     fun selectionState_highlighted_whenWindowFocused_rendersRow() {
-        withColumnRow(selectionState = ItemSelectionState.Highlighted, isWindowFocused = true) {
+        withColumnRow(
+            interactionState = ItemInteractionState.Selected(showCheckbox = false),
+            isWindowFocused = true,
+        ) {
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).assertExists()
         }
     }
 
     @Test
     fun selectionState_highlighted_whenWindowNotFocused_rendersRow() {
-        withColumnRow(selectionState = ItemSelectionState.Highlighted, isWindowFocused = false) {
+        withColumnRow(
+            interactionState = ItemInteractionState.Selected(showCheckbox = false),
+            isWindowFocused = false,
+        ) {
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).assertExists()
         }
     }
 
     @Test
     fun selectionState_checkSelect_whenWindowFocused_rendersRow() {
-        withColumnRow(selectionState = ItemSelectionState.CheckSelect, isWindowFocused = true) {
+        withColumnRow(
+            interactionState = ItemInteractionState.Selected(showCheckbox = true),
+            isWindowFocused = true,
+        ) {
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).assertExists()
         }
     }
 
     @Test
     fun selectionState_checkSelect_whenWindowNotFocused_rendersRow() {
-        withColumnRow(selectionState = ItemSelectionState.CheckSelect, isWindowFocused = false) {
+        withColumnRow(
+            interactionState = ItemInteractionState.Selected(showCheckbox = true),
+            isWindowFocused = false,
+        ) {
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).assertExists()
         }
     }

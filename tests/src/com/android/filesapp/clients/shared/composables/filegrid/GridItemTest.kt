@@ -33,7 +33,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
-import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
@@ -82,7 +82,7 @@ class GridItemTest {
 
     private fun withGridItem(
         item: Item = testItem,
-        selectionState: ItemSelectionState = ItemSelectionState.None,
+        interactionState: ItemInteractionState = ItemInteractionState.Unselected,
         selectionMode: SelectionMode = SelectionMode.Multi,
         selectedItems: Set<Item> = emptySet(),
         onIntent: (ItemIntent) -> Unit = mock(),
@@ -101,7 +101,7 @@ class GridItemTest {
                 LocalClock provides fixedClock,
                 LocalSelection provides selection,
             ) {
-                val state = remember { mutableStateOf(selectionState) }
+                val state = remember { mutableStateOf(interactionState) }
                 GridItem(item, state, onIntent)
             }
         }
@@ -166,7 +166,7 @@ class GridItemTest {
 
     @Test
     fun touchLongPress_whenNoSelection_triggersToggle() {
-        withGridItem(selectionState = ItemSelectionState.None) { onIntent ->
+        withGridItem(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithText(TEST_FILE_NAME).performTouchInput { longClick() }
             verify(onIntent).invoke(ItemIntent.Toggle)
         }
@@ -198,7 +198,7 @@ class GridItemTest {
 
     @Test
     fun mouseCtrlClickOnItem_whenNoSelection_triggersToggle() {
-        withGridItem(selectionState = ItemSelectionState.None) { onIntent ->
+        withGridItem(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithText(TEST_FILE_NAME).performMultiModalInput {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
@@ -237,7 +237,7 @@ class GridItemTest {
 
     @Test
     fun mouseShiftClickOnItem_whenNoSelection_triggersRangeSelect() {
-        withGridItem(selectionState = ItemSelectionState.None) { onIntent ->
+        withGridItem(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithText(TEST_FILE_NAME).performMultiModalInput {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }

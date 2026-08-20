@@ -104,33 +104,31 @@ fun rememberItemIntentHandler(
 
 /**
  * Connect an item to the global selection state while preventing unnecessary rerenders. Because
- * unrelated selection updates trigger a global state change, derive the specific highlight status
- * for an item and block unchanged emissions. This ensures Compose only redraws the item when its
- * actual status changes. Cache this pipeline to avoid rebuilding it until the actual Item changes.
+ * unrelated selection updates trigger a global state change, derive the specific visual status for
+ * an item and block unchanged emissions. This ensures Compose only redraws the item when its actual
+ * status changes. Cache this pipeline to avoid rebuilding it until the actual Item changes.
  */
 @Composable
-fun rememberItemSelectionState(
+fun rememberItemInteractionState(
     itemId: ItemId,
     selection: Selection<Item>,
     isDesktop: Boolean = LocalAdaptiveProperties.current.isDesktop,
-): State<ItemSelectionState> {
+): State<ItemInteractionState> {
     return remember(itemId, selection, isDesktop) {
             selection.state
                 .map { state ->
-                    if (state.items.any { it.id == itemId }) {
-                        when (state.selectionMode) {
-                            SelectionMode.Multi ->
-                                if (isDesktop) ItemSelectionState.Highlighted
-                                else ItemSelectionState.CheckSelect
-                            SelectionMode.Single -> ItemSelectionState.Highlighted
-                        }
+                    val isSelected = state.items.any { it.id == itemId }
+                    if (isSelected) {
+                        ItemInteractionState.Selected(
+                            showCheckbox = state.selectionMode == SelectionMode.Multi && !isDesktop
+                        )
                     } else {
-                        ItemSelectionState.None
+                        ItemInteractionState.Unselected
                     }
                 }
                 .distinctUntilChanged()
         }
-        .collectAsState(ItemSelectionState.None)
+        .collectAsState(ItemInteractionState.Unselected)
 }
 
 /**

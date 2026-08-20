@@ -93,7 +93,7 @@ class ThumbnailTest {
         composeTestRule.setContent {
             Thumbnail(
                 mimeType = MimeType.File.Type("text", "plain"),
-                selectionState = ItemSelectionState.CheckSelect,
+                interactionState = ItemInteractionState.Selected(showCheckbox = true),
             )
         }
 
@@ -105,7 +105,7 @@ class ThumbnailTest {
         composeTestRule.setContent {
             Thumbnail(
                 mimeType = MimeType.File.Type("text", "plain"),
-                selectionState = ItemSelectionState.Highlighted,
+                interactionState = ItemInteractionState.Selected(showCheckbox = false),
             )
         }
 

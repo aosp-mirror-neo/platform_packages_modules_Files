@@ -43,7 +43,7 @@ import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
 import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.trackDownKey
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
-import com.android.filesapp.clients.shared.composables.fileview.rememberItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.rememberItemInteractionState
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.shared.Item
 
@@ -98,9 +98,9 @@ fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier =
                             index ->
                             val item = pagingItems[index] ?: return@items
 
-                            val itemSelectionState = rememberItemSelectionState(item.id, selection)
+                            val interactionState = rememberItemInteractionState(item.id, selection)
 
-                            GridItem(item, itemSelectionState) { intent ->
+                            GridItem(item, interactionState) { intent ->
                                 handleIntent(item, intent)
                             }
                         }
