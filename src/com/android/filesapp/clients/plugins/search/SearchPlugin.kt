@@ -48,7 +48,7 @@ class SearchPlugin @Inject constructor() : Plugin {
                     )
                 },
             ),
-            // The expanded active input field for the Search route
+            // The expanded active input field for the Search route on mobile
             SlotRegistration(
                 type = SingleSlot.PrimaryTopBarSlot,
                 supportedRoutes = setOf(Route.Search::class),
@@ -58,6 +58,32 @@ class SearchPlugin @Inject constructor() : Plugin {
                         id = "search_box_active",
                         priority = Order.FIRST,
                         content = { ActiveSearchBox() },
+                    )
+                },
+            ),
+            // The title for the Search route on desktop
+            SlotRegistration(
+                type = SingleSlot.PrimaryTopBarSlot,
+                supportedRoutes = setOf(Route.Search::class),
+                visibility = AdaptiveVisibility.DesktopOnly(),
+                content = {
+                    PluginContent(
+                        id = "search_title",
+                        priority = Order.FIRST,
+                        content = { SearchTitle() },
+                    )
+                },
+            ),
+            // The back navigation icon for the Search route on desktop
+            SlotRegistration(
+                type = SingleSlot.TopBarNavigationIconSlot,
+                supportedRoutes = setOf(Route.Search::class),
+                visibility = AdaptiveVisibility.DesktopOnly(),
+                content = {
+                    PluginContent(
+                        id = "search_navigation_icon",
+                        priority = Order.FIRST,
+                        content = { SearchBackIcon() },
                     )
                 },
             ),
