@@ -44,10 +44,7 @@ class SessionResultImpl @Inject constructor(private val session: Session) :
         resultDeferred.complete(ResultEvent.Cancelled)
     }
 
-    override suspend fun finishWithUriResolvers(
-        resolvables: List<UriResolvable>,
-        redacted: Boolean,
-    ) {
+    override fun finishWithUriResolvers(resolvables: List<UriResolvable>, redacted: Boolean) {
         // We only extract URIs for items which support resolution.
         val uris = resolvables.map { it.resolve(redacted = redacted) }
 

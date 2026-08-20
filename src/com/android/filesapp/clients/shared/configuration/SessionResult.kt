@@ -37,5 +37,5 @@ interface SessionResult {
      * @param redacted Whether to signal the URI resolvers to provide a URI that returns redacted
      *   content.
      */
-    suspend fun finishWithUriResolvers(resolvables: List<UriResolvable>, redacted: Boolean)
+    fun finishWithUriResolvers(resolvables: List<UriResolvable>, redacted: Boolean)
 }
