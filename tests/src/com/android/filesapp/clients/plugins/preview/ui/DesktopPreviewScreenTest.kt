@@ -108,6 +108,26 @@ class DesktopPreviewScreenTest {
     }
 
     @Test
+    fun desktopPreviewScreen_invokesOnInfoClick_onClickingInfoButton() {
+        val mockPfd = mock<ParcelFileDescriptor>()
+        val mockOpenable = mock<Openable> { onBlocking { open() } doReturn Result.success(mockPfd) }
+        val mockItem = createMockItem("desktop_file.png", mockOpenable)
+        selectionStateFlow.value = SelectionState(items = setOf(mockItem))
+        val viewModel = createViewModel()
+        var infoClicked = false
+
+        composeTestRule.setContent {
+            DesktopPreviewScreen(
+                viewModel = viewModel,
+                onInfoClick = { infoClicked = true },
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescriptionResId(R.string.preview_info).performClick()
+        assertTrue(infoClicked)
+    }
+
+    @Test
     fun desktopPreviewTopAppBar_rendersTitle_andInvokesCallbacks() {
         var navClicked = false
         var infoClicked = false
