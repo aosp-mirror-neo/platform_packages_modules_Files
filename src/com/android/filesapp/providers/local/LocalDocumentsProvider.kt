@@ -26,6 +26,7 @@ import android.os.ParcelFileDescriptor
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
+import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.getSystemService
 import com.android.filesapp.shared.providers.local.LdpUriUtils
@@ -33,6 +34,7 @@ import dagger.hilt.android.EntryPointAccessors
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
@@ -131,6 +133,35 @@ class LocalDocumentsProvider : DocumentsProvider() {
         if (LdpUriUtils.isRestrictedScopedStoragePath(canonicalRelativePath)) {
             throw SecurityException("Access to restricted scoped storage directories is blocked")
         }
+
+        return ParsedDocumentId(parsed.volumeId, targetPath, parsed.isLocationRedacted)
+    }
+
+    /**
+     * Non-throwing version of [parseDocumentId] optimized for high-throughput validations (e.g.,
+     * [isChildDocument]) where caller only cares about structural validity and resolving the
+     * physical path natively, bypassing the heavy Exception allocation pipeline.
+     */
+    private fun parseDocumentIdOrNull(documentId: String): ParsedDocumentId? {
+        val parsed = LdpUriUtils.parse(documentId) ?: return null
+        val volumePath = storageVolumeTracker.getVolumePath(parsed.volumeId) ?: return null
+
+        val targetPath =
+            try {
+                volumePath
+                    .resolve(parsed.relativePath.trimStart('/'))
+                    .toFile()
+                    .canonicalFile
+                    .toPath()
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed resolving path: $documentId", e)
+                return null
+            }
+
+        if (!targetPath.startsWith(volumePath)) return null
+
+        val canonicalRelativePath = volumePath.relativize(targetPath).toString()
+        if (LdpUriUtils.isRestrictedScopedStoragePath(canonicalRelativePath)) return null
 
         return ParsedDocumentId(parsed.volumeId, targetPath, parsed.isLocationRedacted)
     }
@@ -261,8 +292,12 @@ class LocalDocumentsProvider : DocumentsProvider() {
     }
 
     override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean {
-        // TODO(b/526661032): Implement child document semantics.
-        throw UnsupportedOperationException("isChildDocument is not yet implemented.")
+        val parentUri = parseDocumentIdOrNull(parentDocumentId) ?: return false
+        val childUri = parseDocumentIdOrNull(documentId) ?: return false
+
+        if (parentUri.volumeId != childUri.volumeId) return false
+
+        return childUri.path.startsWith(parentUri.path)
     }
 
     override fun getDocumentMetadata(documentId: String): Bundle? {
@@ -285,6 +320,7 @@ class LocalDocumentsProvider : DocumentsProvider() {
     }
 
     companion object {
+        private const val TAG = "LocalDocumentsProvider"
         const val AUTHORITY = "com.android.filesapp.local.documents"
 
         private val DEFAULT_ROOT_PROJECTION =
