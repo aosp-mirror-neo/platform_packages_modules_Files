@@ -18,8 +18,10 @@ package com.android.filesapp.clients.core
 
 import com.android.filesapp.clients.core.configuration.SessionResultDeferred
 import com.android.filesapp.clients.core.configuration.SessionResultImpl
+import com.android.filesapp.clients.core.launcher.ItemLauncherImpl
 import com.android.filesapp.clients.core.localservice.LocalServiceForActiveUserConnectorImpl
 import com.android.filesapp.clients.shared.configuration.SessionResult
+import com.android.filesapp.clients.shared.launcher.ItemLauncher
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import dagger.Binds
 import dagger.Module
@@ -46,6 +48,8 @@ abstract class ActivityCoreModule {
     @Binds abstract fun bindSessionResult(impl: SessionResultImpl): SessionResult
 
     @Binds abstract fun bindSessionResultDeferred(impl: SessionResultImpl): SessionResultDeferred
+
+    @Binds abstract fun bindItemLauncher(impl: ItemLauncherImpl): ItemLauncher
 
     @Binds
     abstract fun bindLocalServiceForActiveUserConnector(
