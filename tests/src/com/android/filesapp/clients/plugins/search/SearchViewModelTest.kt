@@ -24,6 +24,10 @@ import androidx.paging.testing.asPagingSourceFactory
 import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.configuration.SessionType
+import com.android.filesapp.clients.shared.launcher.ItemLauncher
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
@@ -35,6 +39,7 @@ import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.shared.localservice.Query
 import com.android.filesapp.shared.localservice.ResolveTarget
 import com.android.filesapp.tests.helpers.createTestDirectory
+import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +74,8 @@ class SearchViewModelTest {
     private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
     private val localService = mock<LocalServiceForActiveUser>()
     private val navigator = mock<Navigator>()
+    private val session = Session()
+    private val itemLauncher = mock<ItemLauncher>()
     private val activeRoute = MutableStateFlow<Route?>(Route.Home)
     private val testDispatcher = StandardTestDispatcher()
     private val serviceFlow = MutableStateFlow<LocalServiceForActiveUser?>(localService)
@@ -86,6 +93,9 @@ class SearchViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private fun createViewModel() =
+        SearchViewModel(localServiceConnector, navigator, session, itemLauncher)
+
     @Test
     fun debounce_onlyLastQueryEmitted() =
         runTest(testDispatcher) {
@@ -101,7 +111,7 @@ class SearchViewModelTest {
 
             whenever(localService.query(anyOrNull(), anyOrNull())).thenReturn(queryResult)
             activeRoute.value = Route.Search
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
 
             typeAndNotify(viewModel.textFieldState, "a", 100)
             typeAndNotify(viewModel.textFieldState, "ab", 100)
@@ -137,7 +147,7 @@ class SearchViewModelTest {
 
     @Test
     fun toggleFilters_updatesShowFilters() {
-        val viewModel = SearchViewModel(localServiceConnector, navigator)
+        val viewModel = createViewModel()
         assertEquals(false, viewModel.showFilters.value)
 
         viewModel.toggleFilters()
@@ -152,7 +162,7 @@ class SearchViewModelTest {
         runTest(testDispatcher) {
             activeRoute.value = Route.Search
 
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
             testDispatcher.scheduler.runCurrent()
 
             verify(navigator, never()).navigateUp()
@@ -161,7 +171,7 @@ class SearchViewModelTest {
     @Test
     fun navigateAwayFromSearch_clearsSearchTerm() =
         runTest(testDispatcher) {
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
             activeRoute.value = Route.Search
             testDispatcher.scheduler.runCurrent()
 
@@ -182,7 +192,7 @@ class SearchViewModelTest {
     fun searchScope_onHomeRoute_defaultsToEverywhere() =
         runTest(testDispatcher) {
             activeRoute.value = Route.Home
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
             backgroundScope.launch { viewModel.searchScope.collect() }
             backgroundScope.launch { viewModel.availableScopes.collect() }
             testDispatcher.scheduler.runCurrent()
@@ -204,7 +214,7 @@ class SearchViewModelTest {
                 .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
 
             activeRoute.value = Route.Directory(directoryItem.id)
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
             backgroundScope.launch { viewModel.searchScope.collect() }
             backgroundScope.launch { viewModel.availableScopes.collect() }
             testDispatcher.scheduler.runCurrent()
@@ -231,7 +241,7 @@ class SearchViewModelTest {
                 .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
 
             activeRoute.value = Route.Directory(directoryItem.id)
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
             backgroundScope.launch { viewModel.searchScope.collect() }
             backgroundScope.launch { viewModel.availableScopes.collect() }
             testDispatcher.scheduler.runCurrent()
@@ -253,7 +263,7 @@ class SearchViewModelTest {
                 .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
 
             activeRoute.value = Route.Directory(directoryItem.id)
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
             backgroundScope.launch { viewModel.searchScope.collect() }
             testDispatcher.scheduler.runCurrent()
 
@@ -282,7 +292,7 @@ class SearchViewModelTest {
                 .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
 
             activeRoute.value = Route.Directory(directoryItem.id)
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
             backgroundScope.launch { viewModel.searchScope.collect() }
             testDispatcher.scheduler.runCurrent()
 
@@ -326,7 +336,7 @@ class SearchViewModelTest {
                 .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
 
             activeRoute.value = Route.Directory(directoryItem.id)
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
             backgroundScope.launch { viewModel.searchScope.collect() }
             testDispatcher.scheduler.runCurrent()
 
@@ -353,7 +363,7 @@ class SearchViewModelTest {
                 .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
 
             activeRoute.value = Route.Directory(directoryItem.id)
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
             backgroundScope.launch { viewModel.searchScope.collect() }
             testDispatcher.scheduler.runCurrent()
 
@@ -379,7 +389,7 @@ class SearchViewModelTest {
                 .thenReturn(flowOf(LoadingResponse.Success(directoryItem)))
 
             activeRoute.value = Route.Directory(directoryItem.id)
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
             backgroundScope.launch { viewModel.searchScope.collect() }
             testDispatcher.scheduler.runCurrent()
 
@@ -399,12 +409,38 @@ class SearchViewModelTest {
     @Test
     fun onActivate_withDirectory_navigatesToDirectoryRoute() =
         runTest(testDispatcher) {
-            val viewModel = SearchViewModel(localServiceConnector, navigator)
+            val viewModel = createViewModel()
             val directory = createTestDirectory(displayName = "Pictures")
 
             viewModel.onActivate(directory)
             testDispatcher.scheduler.runCurrent()
 
             verify(navigator).navigate(eq(Route.Directory(directory.id)), any())
+        }
+
+    @Test
+    fun onActivate_withFile_whenManagerSession_opensFile() =
+        runTest(testDispatcher) {
+            session.initialize(RuntimeConfiguration(type = SessionType.Manager))
+            val viewModel = createViewModel()
+            val file = createTestFile(displayName = "vacation.jpg")
+
+            viewModel.onActivate(file)
+            testDispatcher.scheduler.runCurrent()
+
+            verify(itemLauncher).open(file)
+        }
+
+    @Test
+    fun onActivate_withFile_whenPickerSession_doesNotOpenFile() =
+        runTest(testDispatcher) {
+            session.initialize(RuntimeConfiguration(type = SessionType.OpenDocument))
+            val viewModel = createViewModel()
+            val file = createTestFile(displayName = "vacation.jpg")
+
+            viewModel.onActivate(file)
+            testDispatcher.scheduler.runCurrent()
+
+            verify(itemLauncher, never()).open(file)
         }
 }

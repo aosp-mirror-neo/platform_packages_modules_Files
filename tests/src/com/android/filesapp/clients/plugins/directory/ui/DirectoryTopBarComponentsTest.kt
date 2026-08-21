@@ -25,6 +25,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.launcher.ItemLauncher
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
@@ -62,6 +64,8 @@ class DirectoryTopBarComponentsTest {
     private val navigator = mock<Navigator>()
     private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
     private val mockLocalService = mock<LocalServiceForActiveUser>()
+    private val session = Session()
+    private val itemLauncher = mock<ItemLauncher>()
 
     @BindValue lateinit var viewModel: DirectoryViewModel
 
@@ -82,7 +86,7 @@ class DirectoryTopBarComponentsTest {
         whenever(mockLocalService.resolve(eq(ResolveTarget.ItemId(docId))))
             .doReturn(flowOf(LoadingResponse.Success(Directory(docId, "Documents", null))))
 
-        viewModel = DirectoryViewModel(navigator, localServiceConnector)
+        viewModel = DirectoryViewModel(navigator, localServiceConnector, session, itemLauncher)
         hiltRule.inject()
     }
 

@@ -21,10 +21,15 @@ import androidx.paging.PagingConfig
 import androidx.paging.testing.asPagingSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.configuration.SessionType
+import com.android.filesapp.clients.shared.launcher.ItemLauncher
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.shared.DataSourceName
+import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
@@ -49,6 +54,8 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -57,6 +64,8 @@ class RecentsViewModelTest {
 
     private val mockConnector = mock<LocalServiceForActiveUserConnector>()
     private val navigator = mock<Navigator>()
+    private val session = Session()
+    private val itemLauncher = mock<ItemLauncher>()
     private val primaryRoute = MutableStateFlow<Route?>(Route.Recents)
     private val testDispatcher = UnconfinedTestDispatcher()
 
@@ -70,6 +79,9 @@ class RecentsViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
     }
+
+    private fun createViewModel() =
+        RecentsViewModel(navigator, mockConnector, session, itemLauncher)
 
     @Test
     fun uiState_populatedWhenServiceReturnsResults() = runTest {
@@ -96,11 +108,64 @@ class RecentsViewModelTest {
         val serviceFlow = MutableStateFlow(mockService)
         doReturn(serviceFlow).whenever(mockConnector).service
 
-        val viewModel = RecentsViewModel(navigator, mockConnector)
+        val viewModel = createViewModel()
 
         // TODO(b/466858418): Switch to asSnapshot when we have access to androidx.paging.testing
         // library.
         val pagingData = viewModel.uiState.itemsState.items.first()
         assertThat(pagingData).isNotNull()
+    }
+
+    @Test
+    fun onActivate_directory_navigatesToDirectory() = runTest {
+        val viewModel = createViewModel()
+        val dir =
+            Directory(
+                id = ItemId(DataSourceName("source"), "dir_id", 0),
+                displayName = "Recent Folder",
+                lastModifiedMs = 123456L,
+            )
+
+        viewModel.onActivate(dir)
+
+        verify(navigator).navigate(eq(Route.Directory(dir.id)), any())
+    }
+
+    @Test
+    fun onActivate_file_whenManagerSession_opensFile() = runTest {
+        session.initialize(RuntimeConfiguration(type = SessionType.Manager))
+        val viewModel = createViewModel()
+        val file =
+            File(
+                id = ItemId(DataSourceName("source"), "file_id", 0),
+                displayName = "photo.jpg",
+                lastModifiedMs = 123456L,
+                mimeType = MimeType.File.Type("image", "jpeg"),
+                size = 1024L,
+                capabilities = ItemCapabilities.NONE,
+            )
+
+        viewModel.onActivate(file)
+
+        verify(itemLauncher).open(file)
+    }
+
+    @Test
+    fun onActivate_file_whenPickerSession_doesNotOpenFile() = runTest {
+        session.initialize(RuntimeConfiguration(type = SessionType.OpenDocument))
+        val viewModel = createViewModel()
+        val file =
+            File(
+                id = ItemId(DataSourceName("source"), "file_id", 0),
+                displayName = "photo.jpg",
+                lastModifiedMs = 123456L,
+                mimeType = MimeType.File.Type("image", "jpeg"),
+                size = 1024L,
+                capabilities = ItemCapabilities.NONE,
+            )
+
+        viewModel.onActivate(file)
+
+        verify(itemLauncher, never()).open(file)
     }
 }
