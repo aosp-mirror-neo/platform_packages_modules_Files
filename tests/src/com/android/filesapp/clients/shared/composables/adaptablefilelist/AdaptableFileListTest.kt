@@ -719,6 +719,129 @@ class AdaptableFileListTest {
     }
 
     @Test
+    fun shiftArrow_withDeselectedAnchor_excludesAnchorFromRangeSelection() {
+        val testFiles = createTestFiles(3)
+        withAdaptableFileList(layout = CompactLayout(), items = testFiles) { selection ->
+            val node0 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt")))
+                )
+            val node2 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_2.txt")))
+                )
+
+            // Select item 1, then deselect it via Ctrl+Space (anchor becomes 1, but 1 is
+            // deselected)
+            performClick("test_file_1.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
+
+            composeTestRule.performKeyPress("test_file_1.txt", listOf(Key.CtrlLeft, Key.Spacebar))
+            assertThat(selection.selectedItems).isEmpty()
+
+            // Shift+Down to item 2 -> only item 2 is selected as deselected anchor 1 is excluded
+            composeTestRule.performKeyPress(
+                "test_file_1.txt",
+                listOf(Key.ShiftLeft, Key.DirectionDown),
+            )
+            node2.assertIsFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[2])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Shift+Up to item 0 -> item 0 is selected while preserving item 2 and excluding
+            // deselected anchor 1
+            composeTestRule.performKeyPress(
+                "test_file_2.txt",
+                listOf(Key.ShiftLeft, Key.DirectionUp),
+            )
+            composeTestRule.performKeyPress(
+                "test_file_1.txt",
+                listOf(Key.ShiftLeft, Key.DirectionUp),
+            )
+            node0.assertIsFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[2])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun shiftArrow_preservesPreviousSelectionAndDoesNotDeselectOnRangeAdjustment() {
+        val testFiles = createTestFiles(7)
+        val layout = CompactLayout()
+
+        withAdaptableFileList(layout = layout, items = testFiles) { selection ->
+            val node4 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_4.txt")))
+                )
+            val node5 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_5.txt")))
+                )
+            val node1 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt")))
+                )
+
+            // Select test_file_0
+            performClick("test_file_0.txt")
+            assertThat(selection.state.value.items).containsExactly(testFiles[0])
+
+            // Ctrl+Click test_file_3
+            performClick("test_file_3.txt", Key.CtrlLeft)
+            assertThat(selection.state.value.items).containsExactly(testFiles[0], testFiles[3])
+
+            // Shift+Down to test_file_4, then test_file_5 selects range 3, 4, 5 and preserves 0
+            composeTestRule.performKeyPress(
+                "test_file_3.txt",
+                listOf(Key.ShiftLeft, Key.DirectionDown),
+            )
+            composeTestRule.performKeyPress(
+                "test_file_4.txt",
+                listOf(Key.ShiftLeft, Key.DirectionDown),
+            )
+            node5.assertIsFocused()
+            assertThat(selection.state.value.items)
+                .containsExactly(testFiles[0], testFiles[3], testFiles[4], testFiles[5])
+
+            // Shift+Up to test_file_4 does not shorten the range to 3, 4 (additive range)
+            composeTestRule.performKeyPress(
+                "test_file_5.txt",
+                listOf(Key.ShiftLeft, Key.DirectionUp),
+            )
+            node4.assertIsFocused()
+            assertThat(selection.state.value.items)
+                .containsExactly(testFiles[0], testFiles[3], testFiles[4], testFiles[5])
+
+            // Shift+Up across anchor 3 to test_file_2, then test_file_1 selects range 1..3 in
+            // reverse direction, preserving prior selection
+            composeTestRule.performKeyPress(
+                "test_file_4.txt",
+                listOf(Key.ShiftLeft, Key.DirectionUp),
+            )
+            composeTestRule.performKeyPress(
+                "test_file_3.txt",
+                listOf(Key.ShiftLeft, Key.DirectionUp),
+            )
+            composeTestRule.performKeyPress(
+                "test_file_2.txt",
+                listOf(Key.ShiftLeft, Key.DirectionUp),
+            )
+            node1.assertIsFocused()
+            assertThat(selection.state.value.items)
+                .containsExactly(
+                    testFiles[0],
+                    testFiles[1],
+                    testFiles[2],
+                    testFiles[3],
+                    testFiles[4],
+                    testFiles[5],
+                )
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
     fun tabAndShiftTab_navigatesAndSingleSelects() {
         val testFiles = createTestFiles(2)
         withAdaptableFileList(layout = CompactLayout(), items = testFiles) { selection ->

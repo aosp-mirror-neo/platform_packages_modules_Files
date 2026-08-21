@@ -31,7 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -43,7 +43,7 @@ import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionSta
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
-import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKey
+import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.trackDownKey
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemSelectionState
@@ -64,7 +64,7 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
     val lazyListState = rememberLazyListState()
     val selection = LocalSelection.current
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
-    val currentDownKey = remember { mutableStateOf<Key?>(null) }
+    val currentDownKeyEvent = remember { mutableStateOf<KeyEvent?>(null) }
     val pagingItems = state.items.collectAsLazyPagingItems()
 
     val handleIntent =
@@ -79,8 +79,8 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
     val columnModifier = if (isDesktop) modifier.fillMaxSize() else modifier
     val childModifier = if (isDesktop) Modifier.fillMaxSize() else Modifier
 
-    CompositionLocalProvider(LocalCurrentDownKey provides currentDownKey) {
-        Column(modifier = columnModifier.trackDownKey(currentDownKey)) {
+    CompositionLocalProvider(LocalCurrentDownKeyEvent provides currentDownKeyEvent) {
+        Column(modifier = columnModifier.trackDownKey(currentDownKeyEvent)) {
             when {
                 pagingItems.loadState.refresh is LoadState.Loading &&
                     pagingItems.itemCount == 0 -> {
