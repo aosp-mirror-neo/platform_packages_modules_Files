@@ -16,12 +16,11 @@
 
 package com.android.filesapp.clients.plugins.selectiontitle
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.R
+import com.android.filesapp.clients.shared.composables.AppBarTitle
 import com.android.filesapp.clients.shared.plugin.Order
 import com.android.filesapp.clients.shared.plugin.Plugin
 import com.android.filesapp.clients.shared.plugin.PluginContent
@@ -68,11 +67,9 @@ private fun SelectionTitle(viewModel: SelectionTitleViewModel = obtainViewModel(
 /** A stateless component that renders the title based on the provided selection count. */
 @Composable
 fun SelectionTitleContent(count: Int) {
-    val title =
-        if (count == 0) {
-            stringResource(R.string.app_label)
-        } else {
-            icuMessageResource(R.string.selection_title, mapOf("count" to count))
-        }
-    Text(title)
+    if (count == 0) {
+        AppBarTitle(R.string.app_label)
+    } else {
+        AppBarTitle(icuMessageResource(R.string.selection_title, mapOf("count" to count)))
+    }
 }
