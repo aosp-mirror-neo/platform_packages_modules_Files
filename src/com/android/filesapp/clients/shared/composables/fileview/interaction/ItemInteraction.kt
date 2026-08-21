@@ -82,13 +82,18 @@ fun Modifier.itemInteraction(
     return this.onFocusChanged {
             val keyEvent = currentDownKeyEvent.value
             if (it.isFocused && keyEvent != null && keyEvent.key in NavigationKeys) {
-                // Only update selection if focus was acquired via intentional directional
-                // navigation keys. Checking for a valid navigation key prevents modifier keys
-                // (like Ctrl or Shift), mouse clicks, or programmatic focus shifts from
-                // unintentionally altering the selection.
+                // Only handle navigation intents when focus was acquired via directional keys or
+                // Tab. Checking for valid navigation keys ensures mouse clicks, touch interactions,
+                // standalone modifier key presses, or programmatic focus shifts do not
+                // unintentionally alter selection.
                 if (keyEvent.key in DirectionKeys && keyEvent.isShiftPressed) {
+                    // Shift+Arrow performs range selection.
                     onIntent(ItemIntent.RangeSelect)
+                } else if (keyEvent.key in DirectionKeys && keyEvent.isCtrlPressed) {
+                    // Ctrl+Arrow moves the anchor without changing selection.
+                    onIntent(ItemIntent.MoveAnchorWithoutSelecting)
                 } else {
+                    // Directional arrow keys and Tab select the focused item.
                     onIntent(ItemIntent.SingleSelect)
                 }
             }

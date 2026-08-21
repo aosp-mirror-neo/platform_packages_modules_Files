@@ -872,6 +872,44 @@ class FileGridTest {
     }
 
     @Test
+    fun ctrlArrow_updatesAnchorAndShiftArrowPreservesPreviousSelection() {
+        val testFiles = createTestFiles(4)
+        withFileGrid(items = testFiles) { selection ->
+            val node2 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_2.txt")))
+                )
+            val node3 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_3.txt")))
+                )
+
+            // Select item 0
+            performClick("test_file_0.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Ctrl+Down to item 2 updates anchor to 2 without altering selection
+            composeTestRule.performKeyPress(
+                "test_file_0.txt",
+                listOf(Key.CtrlLeft, Key.DirectionDown),
+            )
+            node2.assertIsFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Shift+Right from item 2 to item 3 performs range selection from anchor 2,
+            // preserving prior selection on item 0 and skipping item 1 (unselected anchor 2 is
+            // excluded)
+            composeTestRule.performKeyPress(
+                "test_file_2.txt",
+                listOf(Key.ShiftLeft, Key.DirectionRight),
+            )
+            node3.assertIsFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[3])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
     fun tabAndShiftTab_navigatesAndSingleSelects() {
         val testFiles = createTestFiles(2)
         withFileGrid(items = testFiles) { selection ->
