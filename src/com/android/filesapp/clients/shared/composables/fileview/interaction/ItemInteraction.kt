@@ -26,8 +26,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -38,44 +40,62 @@ import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
 
 /**
- * CompositionLocal holding the key currently pressed down during keyboard events. Scoped per
- * composition hierarchy to prevent key state leakage across multiple window or list instances.
+ * CompositionLocal holding the key event currently pressed down during keyboard events.
+ *
+ * In Compose, [onFocusChanged] does not provide the [KeyEvent] that triggered the focus transition.
+ * Capturing the active [KeyEvent] in the parent list or grid via [trackDownKey] allows individual
+ * items in [itemInteraction] to determine whether focus was acquired via keyboard navigation and
+ * inspect active modifier keys (e.g. Shift+Arrow for range selection or Ctrl+Arrow for focus
+ * navigation).
  */
-val LocalCurrentDownKey = compositionLocalOf { mutableStateOf<Key?>(null) }
+val LocalCurrentDownKeyEvent = compositionLocalOf { mutableStateOf<KeyEvent?>(null) }
 
-private val NavigationKeys =
-    setOf(Key.DirectionDown, Key.DirectionUp, Key.DirectionLeft, Key.DirectionRight, Key.Tab)
+private val DirectionKeys =
+    setOf(Key.DirectionDown, Key.DirectionUp, Key.DirectionLeft, Key.DirectionRight)
+
+private val NavigationKeys = DirectionKeys + Key.Tab
 
 /**
- * Tracks the key currently held down on the container so descendant items can determine if focus
- * was acquired via keyboard navigation.
+ * Tracks the key event currently held down on the container so descendant items can determine if
+ * focus was acquired via keyboard navigation.
  */
-fun Modifier.trackDownKey(currentDownKey: MutableState<Key?>): Modifier = onPreviewKeyEvent {
-    if (it.type == KeyEventType.KeyDown) {
-        currentDownKey.value = it.key
-    } else if (it.type == KeyEventType.KeyUp) {
-        currentDownKey.value = null
+fun Modifier.trackDownKey(currentDownKeyEvent: MutableState<KeyEvent?>): Modifier =
+    onPreviewKeyEvent {
+        if (it.type == KeyEventType.KeyDown) {
+            currentDownKeyEvent.value = it
+        } else if (it.type == KeyEventType.KeyUp) {
+            currentDownKeyEvent.value = null
+        }
+        false
     }
-    false
-}
 
 /**
  * Shared modifier for item interactions, including focus management, keyboard navigation, and
  * pointer gestures.
  */
 fun Modifier.itemInteraction(
-    currentDownKey: MutableState<Key?>,
+    currentDownKeyEvent: MutableState<KeyEvent?>,
     focusRequester: FocusRequester,
     isSelectionActive: () -> Boolean,
     onIntent: (ItemIntent) -> Unit,
 ): Modifier {
     return this.onFocusChanged {
-            if (it.isFocused && currentDownKey.value in NavigationKeys) {
-                // Only update selection if focus was acquired via intentional directional
-                // navigation keys. Checking for a valid navigation key prevents modifier keys
-                // (like Ctrl or Shift), mouse clicks, or programmatic focus shifts from
-                // unintentionally altering the selection.
-                onIntent(ItemIntent.SingleSelect)
+            val keyEvent = currentDownKeyEvent.value
+            if (it.isFocused && keyEvent != null && keyEvent.key in NavigationKeys) {
+                // Only handle navigation intents when focus was acquired via directional keys or
+                // Tab. Checking for valid navigation keys ensures mouse clicks, touch interactions,
+                // standalone modifier key presses, or programmatic focus shifts do not
+                // unintentionally alter selection.
+                if (keyEvent.key in DirectionKeys && keyEvent.isShiftPressed) {
+                    // Shift+Arrow performs range selection.
+                    onIntent(ItemIntent.RangeSelect)
+                } else if (keyEvent.key in DirectionKeys && keyEvent.isCtrlPressed) {
+                    // Ctrl+Arrow moves the anchor without changing selection.
+                    onIntent(ItemIntent.MoveAnchorWithoutSelecting)
+                } else {
+                    // Directional arrow keys and Tab select the focused item.
+                    onIntent(ItemIntent.SingleSelect)
+                }
             }
         }
         .focusRequester(focusRequester)

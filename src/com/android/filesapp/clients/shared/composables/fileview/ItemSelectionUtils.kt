@@ -63,6 +63,10 @@ fun rememberItemIntentHandler(
                     anchor.value = item
                     selection.toggle(item, SelectionMode.Single)
                 }
+                ItemIntent.MoveAnchorWithoutSelecting -> {
+                    // Update anchor to newly focused item without altering selection.
+                    anchor.value = item
+                }
                 ItemIntent.ClearAndRangeSelect,
                 ItemIntent.RangeSelect -> {
                     val anchorItem = anchor.value

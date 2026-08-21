@@ -996,7 +996,7 @@ class DocumentsAuthorityTest {
         assertThat(result.getOrNull()).isEqualTo(mockConstantState)
     }
 
-    private suspend fun checkUriResolvable(item: Item, expectedUri: Uri) {
+    private fun checkUriResolvable(item: Item, expectedUri: Uri) {
         val uriResolvable = item.capabilities.uriResolvable
 
         assertThat(uriResolvable).isNotNull()

@@ -41,7 +41,7 @@ import com.android.filesapp.clients.shared.composables.fileview.displaySizeBytes
 import com.android.filesapp.clients.shared.composables.fileview.formatDate
 import com.android.filesapp.clients.shared.composables.fileview.formatSize
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
-import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKey
+import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
 import com.android.filesapp.clients.shared.composables.fileview.itemBackground
 import com.android.filesapp.clients.shared.selection.LocalSelection
@@ -58,7 +58,7 @@ fun GridItem(
 ) {
     val focusRequester = remember { FocusRequester() }
     val selection = LocalSelection.current
-    val currentDownKey = LocalCurrentDownKey.current
+    val currentDownKeyEvent = LocalCurrentDownKeyEvent.current
 
     val mimeType = item.displayMimeType
     val sizeBytes = item.displaySizeBytes
@@ -69,7 +69,7 @@ fun GridItem(
             Modifier.fillMaxWidth()
                 .padding(MaterialTheme.spacing.small4)
                 .itemInteraction(
-                    currentDownKey,
+                    currentDownKeyEvent,
                     focusRequester,
                     isSelectionActive = { selection.state.value.items.isNotEmpty() },
                     onIntent,

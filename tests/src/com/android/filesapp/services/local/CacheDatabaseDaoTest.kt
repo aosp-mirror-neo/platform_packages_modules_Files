@@ -130,6 +130,59 @@ class CacheDatabaseDaoTest {
     }
 
     @Test
+    fun testObserveItemsQuery_sortsByNameUnicodeCaseInsensitive() = runBlocking {
+        val queryKey = "u0:sort_name_unicode"
+        // In BINARY collation, "Beta" (uppercase) would precede "alpha" (lowercase).
+        // With UNICODE collation, "alpha" correctly precedes "Beta".
+        val itemA = createTestItem("/a", "alpha", 10L, 100L)
+        val itemB = createTestItem("/b", "Beta", 20L, 200L)
+
+        dao.updateQueryItems(queryKey, rootId, listOf(itemB, itemA))
+
+        val ascItems =
+            dao.observeItemsQuery(queryKey, SortState(Column.NAME, SortDirection.ASCENDING))
+                .loadAll()
+        assertEquals("alpha", ascItems[0].packedItem.displayName)
+        assertEquals("Beta", ascItems[1].packedItem.displayName)
+
+        val descItems =
+            dao.observeItemsQuery(queryKey, SortState(Column.NAME, SortDirection.DESCENDING))
+                .loadAll()
+        assertEquals("Beta", descItems[0].packedItem.displayName)
+        assertEquals("alpha", descItems[1].packedItem.displayName)
+    }
+
+    @Test
+    fun testObserveItemsQuery_sortsByNameUnicodeNonAscii() = runBlocking {
+        val queryKey = "u0:sort_name_unicode_non_ascii"
+        // In BINARY collation, ASCII "zebra" (0x7A) precedes non-ASCII "élan" (0xC3 0xA9),
+        // and uppercase "Zebra" (0x5A) precedes lowercase "apple" (0x61).
+        // With UNICODE collation, items are sorted properly: "apple" < "café" < "élan" < "Zebra".
+        val itemApple = createTestItem("/apple", "apple")
+        val itemCafe = createTestItem("/cafe", "café")
+        val itemElan = createTestItem("/elan", "élan")
+        val itemZebra = createTestItem("/zebra", "Zebra")
+
+        dao.updateQueryItems(queryKey, rootId, listOf(itemZebra, itemApple, itemElan, itemCafe))
+
+        val ascItems =
+            dao.observeItemsQuery(queryKey, SortState(Column.NAME, SortDirection.ASCENDING))
+                .loadAll()
+        assertEquals("apple", ascItems[0].packedItem.displayName)
+        assertEquals("café", ascItems[1].packedItem.displayName)
+        assertEquals("élan", ascItems[2].packedItem.displayName)
+        assertEquals("Zebra", ascItems[3].packedItem.displayName)
+
+        val descItems =
+            dao.observeItemsQuery(queryKey, SortState(Column.NAME, SortDirection.DESCENDING))
+                .loadAll()
+        assertEquals("Zebra", descItems[0].packedItem.displayName)
+        assertEquals("élan", descItems[1].packedItem.displayName)
+        assertEquals("café", descItems[2].packedItem.displayName)
+        assertEquals("apple", descItems[3].packedItem.displayName)
+    }
+
+    @Test
     fun testObserveItemsQuery_sortsByDateAndSize() = runBlocking {
         val queryKey = "u0:sort_date_size"
         val oldSmall = createTestItem("/1", "Doc1", 10L, 1000L)

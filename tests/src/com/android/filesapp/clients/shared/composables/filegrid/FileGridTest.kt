@@ -17,7 +17,7 @@
 package com.android.filesapp.clients.shared.composables.filegrid
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -118,7 +118,10 @@ class FileGridTest {
                     LocalSelection provides selection,
                     LocalClock provides systemClock,
                 ) {
-                    FileGrid(state = state, onActivate)
+                    // Fixed 320dp width ensures exactly 2 columns fit (320dp / 160dp minSize)
+                    // deterministically across all screen sizes and prevents overflowing screen
+                    // bounds.
+                    FileGrid(state = state, onActivate, modifier = Modifier.width(320.dp))
                 }
             }
         }
@@ -690,6 +693,223 @@ class FileGridTest {
     }
 
     @Test
+    fun shiftArrow_withDeselectedAnchor_excludesAnchorFromRangeSelection() {
+        val testFiles = createTestFiles(4)
+        withFileGrid(items = testFiles) { selection ->
+            val node0 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt")))
+                )
+            val node1 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt")))
+                )
+            val node2 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_2.txt")))
+                )
+            val node3 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_3.txt")))
+                )
+
+            // Select item 0, then deselect it via Ctrl+Space (anchor becomes 0, but 0 is
+            // deselected)
+            performClick("test_file_0.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            composeTestRule.performKeyPress("test_file_0.txt", listOf(Key.CtrlLeft, Key.Spacebar))
+            assertThat(selection.selectedItems).isEmpty()
+
+            // Shift+Down to item 2 -> items 1 and 2 are selected as deselected anchor 0 is excluded
+            composeTestRule.performKeyPress(
+                "test_file_0.txt",
+                listOf(Key.ShiftLeft, Key.DirectionDown),
+            )
+            node2.assertIsFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[1], testFiles[2])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Shift+Right to item 3 -> items 1, 2, and 3 are selected
+            composeTestRule.performKeyPress(
+                "test_file_2.txt",
+                listOf(Key.ShiftLeft, Key.DirectionRight),
+            )
+            node3.assertIsFocused()
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[1], testFiles[2], testFiles[3])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Shift+Up to item 1 does not deselect (additive range)
+            composeTestRule.performKeyPress(
+                "test_file_3.txt",
+                listOf(Key.ShiftLeft, Key.DirectionUp),
+            )
+            node1.assertIsFocused()
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[1], testFiles[2], testFiles[3])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+
+            // Shift+Left to item 0 moves to deselected anchor 0 (empty range 0..0 without 0)
+            composeTestRule.performKeyPress(
+                "test_file_1.txt",
+                listOf(Key.ShiftLeft, Key.DirectionLeft),
+            )
+            node0.assertIsFocused()
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[1], testFiles[2], testFiles[3])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun shiftArrow_preservesPreviousSelectionAndDoesNotDeselectOnRangeAdjustment() {
+        val testFiles = createTestFiles(6)
+
+        withFileGrid(items = testFiles) { selection ->
+            val node0 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt")))
+                )
+            val node1 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt")))
+                )
+            val node3 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_3.txt")))
+                )
+            val node4 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_4.txt")))
+                )
+            val node5 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_5.txt")))
+                )
+
+            // Select test_file_0
+            performClick("test_file_0.txt")
+            assertThat(selection.state.value.items).containsExactly(testFiles[0])
+
+            // Ctrl+Click test_file_2
+            performClick("test_file_2.txt", Key.CtrlLeft)
+            assertThat(selection.state.value.items).containsExactly(testFiles[0], testFiles[2])
+
+            // Shift+Down to test_file_4 selects range 2, 3, 4 and preserves 0
+            composeTestRule.performKeyPress(
+                "test_file_2.txt",
+                listOf(Key.ShiftLeft, Key.DirectionDown),
+            )
+            node4.assertIsFocused()
+            assertThat(selection.state.value.items)
+                .containsExactly(testFiles[0], testFiles[2], testFiles[3], testFiles[4])
+
+            // Shift+Right to test_file_5 selects range 2, 3, 4, 5 and preserves 0
+            composeTestRule.performKeyPress(
+                "test_file_4.txt",
+                listOf(Key.ShiftLeft, Key.DirectionRight),
+            )
+            node5.assertIsFocused()
+            assertThat(selection.state.value.items)
+                .containsExactly(
+                    testFiles[0],
+                    testFiles[2],
+                    testFiles[3],
+                    testFiles[4],
+                    testFiles[5],
+                )
+
+            // Shift+Up to test_file_3 does not shorten the range to 2, 3 (additive range)
+            composeTestRule.performKeyPress(
+                "test_file_5.txt",
+                listOf(Key.ShiftLeft, Key.DirectionUp),
+            )
+            node3.assertIsFocused()
+            assertThat(selection.state.value.items)
+                .containsExactly(
+                    testFiles[0],
+                    testFiles[2],
+                    testFiles[3],
+                    testFiles[4],
+                    testFiles[5],
+                )
+
+            // Shift+Up across anchor 2 to test_file_1 selects range 1..2 in reverse direction,
+            // preserving prior selection
+            composeTestRule.performKeyPress(
+                "test_file_3.txt",
+                listOf(Key.ShiftLeft, Key.DirectionUp),
+            )
+            node1.assertIsFocused()
+            assertThat(selection.state.value.items)
+                .containsExactly(
+                    testFiles[0],
+                    testFiles[1],
+                    testFiles[2],
+                    testFiles[3],
+                    testFiles[4],
+                    testFiles[5],
+                )
+
+            // Shift+Left to test_file_0 selects range 0..2, preserving prior selection
+            composeTestRule.performKeyPress(
+                "test_file_1.txt",
+                listOf(Key.ShiftLeft, Key.DirectionLeft),
+            )
+            node0.assertIsFocused()
+            assertThat(selection.state.value.items)
+                .containsExactly(
+                    testFiles[0],
+                    testFiles[1],
+                    testFiles[2],
+                    testFiles[3],
+                    testFiles[4],
+                    testFiles[5],
+                )
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun ctrlArrow_updatesAnchorAndShiftArrowPreservesPreviousSelection() {
+        val testFiles = createTestFiles(4)
+        withFileGrid(items = testFiles) { selection ->
+            val node2 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_2.txt")))
+                )
+            val node3 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_3.txt")))
+                )
+
+            // Select item 0
+            performClick("test_file_0.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Ctrl+Down to item 2 updates anchor to 2 without altering selection
+            composeTestRule.performKeyPress(
+                "test_file_0.txt",
+                listOf(Key.CtrlLeft, Key.DirectionDown),
+            )
+            node2.assertIsFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Shift+Right from item 2 to item 3 performs range selection from anchor 2,
+            // preserving prior selection on item 0 and skipping item 1 (unselected anchor 2 is
+            // excluded)
+            composeTestRule.performKeyPress(
+                "test_file_2.txt",
+                listOf(Key.ShiftLeft, Key.DirectionRight),
+            )
+            node3.assertIsFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[3])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
     fun tabAndShiftTab_navigatesAndSingleSelects() {
         val testFiles = createTestFiles(2)
         withFileGrid(items = testFiles) { selection ->
@@ -762,9 +982,9 @@ class FileGridTest {
 
         composeTestRule.setContent {
             FilesTheme {
-                // Fixed 600dp width ensures at least 3 columns fit (600dp / 160dp minSize) so
+                // Fixed 320dp width ensures exactly 2 columns fit (320dp / 160dp minSize) so
                 // files are laid out horizontally in the same row regardless of device screen size.
-                Column(Modifier.requiredWidth(600.dp)) {
+                Column(Modifier.width(320.dp)) {
                     CompositionLocalProvider(
                         LocalSelection provides selection1,
                         LocalClock provides systemClock,

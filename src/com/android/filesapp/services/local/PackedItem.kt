@@ -16,6 +16,7 @@
 
 package com.android.filesapp.services.local
 
+import androidx.room.ColumnInfo
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.RootCategory
@@ -56,7 +57,7 @@ data class PackedItem(
     val source: String,
     val internalId: String,
     val userId: Int,
-    val displayName: String,
+    @ColumnInfo(collate = ColumnInfo.UNICODE) val displayName: String,
     val size: Long?,
     val lastModifiedMs: Long?,
     val mimeType: String?,

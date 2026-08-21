@@ -17,8 +17,17 @@
 package com.android.filesapp.shared.capability
 
 import android.net.Uri
+import androidx.annotation.MainThread
 
 /** The logic for resolving an item into a URI. */
 fun interface UriResolvable {
-    suspend fun resolve(redacted: Boolean): Uri
+    /**
+     * Resolves the item into an accessible [Uri].
+     *
+     * This function is invoked directly on the main thread during gestures like drag-and-drop, and
+     * must remain a strictly cheap, synchronous operation.
+     *
+     * @param redacted Whether to return a URI with redacted content.
+     */
+    @MainThread fun resolve(redacted: Boolean): Uri
 }

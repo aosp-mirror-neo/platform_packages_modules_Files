@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.recents.ui.RecentsScreen
+import com.android.filesapp.clients.shared.composables.AppBarTitle
 import com.android.filesapp.clients.shared.composables.SidebarItem
 import com.android.filesapp.clients.shared.composables.TabButton
 import com.android.filesapp.clients.shared.navigation.Route
@@ -56,7 +57,18 @@ class RecentsPlugin @Inject constructor() : Plugin {
                         content = { RecentsScreen() },
                     )
                 },
-            )
+            ),
+            SlotRegistration(
+                type = SingleSlot.PrimaryTopBarSlot,
+                supportedRoutes = setOf(Route.Recents::class),
+                content = {
+                    PluginContent(
+                        id = "recents_title",
+                        priority = Order.FIRST,
+                        content = { AppBarTitle(R.string.recents_root) },
+                    )
+                },
+            ),
         )
 
     /** Surfaces a sidebar item that (when clicked) navigates to recents route. */

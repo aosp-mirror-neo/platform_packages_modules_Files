@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.R
@@ -90,7 +91,13 @@ fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
                     Modifier.onFocusChanged { focusState ->
                         isTextFieldFocused = focusState.hasFocus
                     },
-                placeholder = { Text(searchScope.placeholderText()) },
+                placeholder = {
+                    Text(
+                        text = searchScope.placeholderText(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 leadingIcon = {
                     Icon(
                         Icons.Default.Search,
