@@ -1,0 +1,62 @@
+# Preserves line numbers for readable stack traces in crash reports.
+-keepattributes SourceFile,LineNumberTable
+
+# Allows R8 to widen visibility (e.g. private to public) in bytecode for cross-package inlining and class merging.
+-allowaccessmodification
+
+# Keeps Hilt generated components and factories instantiated via reflection, while allowing bytecode optimization.
+-keep,allowoptimization,allowaccessmodification class * extends dagger.hilt.internal.GeneratedComponent { *; }
+-keep,allowoptimization,allowaccessmodification class * extends dagger.hilt.internal.GeneratedComponentManager { *; }
+-keep,allowoptimization,allowaccessmodification class **.*_Factory { *; }
+-keep,allowoptimization,allowaccessmodification class **.*_MembersInjector { *; }
+-keep,allowoptimization,allowaccessmodification class **.*_HiltModules* { *; }
+
+# Keeps FilesApplication for process initialization and Hilt entry point.
+-keep class * extends android.app.Application
+
+# Keeps MainActivity and PickActivity for launcher and document picker ingress.
+-keep class * extends android.app.Activity
+
+# Keeps LocalBoundService for background file operations bound by clients.
+-keep class * extends android.app.Service
+
+# Keeps LocalDocumentsProvider for Storage Access Framework authority queries.
+-keep class * extends android.content.ContentProvider
+
+# Keeps RoomDatabase implementations (e.g. FilesDatabase_Impl) instantiated via Class.forName.
+-keep,allowoptimization class * extends androidx.room.RoomDatabase {
+    <init>();
+}
+# Keeps Room DAO statement binding adapters.
+-keep class * extends androidx.room.EntityInsertionAdapter { *; }
+-keep class * extends androidx.room.EntityDeletionOrUpdateAdapter { *; }
+
+# Keeps AppGlideModule discovered via manifest metadata reflection.
+-keep public class * implements com.bumptech.glide.module.GlideModule
+-keep class * extends com.bumptech.glide.module.AppGlideModule {
+    <init>(...);
+}
+# Keeps ImageHeaderParser enum values and ParcelFileDescriptorRewinder for image thumbnail downsampling.
+-keep public enum com.bumptech.glide.load.ImageHeaderParser$** {
+    **[] $VALUES;
+    public *;
+}
+-keep class com.bumptech.glide.load.data.ParcelFileDescriptorRewinder$InternalRewinder {
+    *** rewind();
+}
+
+# Keeps Companion.serializer() for type-safe Compose navigation routes in Route.kt.
+-keepclassmembers class * {
+    public static final **$Companion Companion;
+}
+-keepclasseswithmembers class * {
+    public static final kotlinx.serialization.KSerializer serializer(...);
+}
+
+# Keeps Media3 ExoPlayer decoders and extractors instantiated reflectively by DefaultRenderersFactory for media preview.
+-keep class androidx.media3.exoplayer.** {
+    public <init>(...);
+}
+-keep class androidx.media3.common.** {
+    *;
+}
