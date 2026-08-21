@@ -49,10 +49,7 @@ fun SearchResults(viewModel: SearchViewModel = obtainViewModel()) {
             )
         }
 
-        val layout =
-            rememberResponsiveFileListLayout(
-                onActivate = { /* TODO(b/530869956): Respond to activation. */ }
-            )
+        val layout = rememberResponsiveFileListLayout(onActivate = viewModel::onActivate)
         AdaptableFileList(
             state = ItemsState(viewModel.searchResults),
             layout = layout,
