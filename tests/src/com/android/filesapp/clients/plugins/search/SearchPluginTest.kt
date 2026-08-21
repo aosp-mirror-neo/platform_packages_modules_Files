@@ -37,6 +37,7 @@ class SearchPluginTest {
             .containsRequiredSlots(
                 SlotRequirement(SingleSlot.PrimaryTopBarSlot, Route.Home::class),
                 SlotRequirement(SingleSlot.PrimaryTopBarSlot, Route.Search::class),
+                SlotRequirement(SingleSlot.TopBarNavigationIconSlot, Route.Search::class),
                 SlotRequirement(SingleSlot.MainContent, Route.Search::class),
             )
     }
