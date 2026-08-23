@@ -22,6 +22,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.launcher.ItemLauncher
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
@@ -57,6 +59,8 @@ class DirectoryBreadcrumbTest {
 
     private val navigator = mock<Navigator>()
     private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
+    private val session = Session()
+    private val itemLauncher = mock<ItemLauncher>()
 
     // Bind a real ViewModel since we want to test the integration
     @BindValue lateinit var viewModel: DirectoryViewModel
@@ -76,7 +80,7 @@ class DirectoryBreadcrumbTest {
             .doReturn(MutableStateFlow<Route?>(Route.Directory(homeDir.id)))
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(mockLocalService))
 
-        viewModel = DirectoryViewModel(navigator, localServiceConnector)
+        viewModel = DirectoryViewModel(navigator, localServiceConnector, session, itemLauncher)
         hiltRule.inject()
     }
 

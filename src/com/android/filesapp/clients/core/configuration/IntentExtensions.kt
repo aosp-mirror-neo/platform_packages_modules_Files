@@ -185,3 +185,40 @@ fun Intent.toRuntimeConfiguration(): RuntimeConfiguration {
         else -> RuntimeConfiguration(type = type, showAdvanced = this.showsAdvanced())
     }
 }
+
+/**
+ * Constructs an [Intent.ACTION_VIEW] intent for opening a file URI with permissions and task flags.
+ *
+ * @param uri The content URI of the file to view.
+ * @param mimeType The MIME type string of the file.
+ * @param isWriteSupported Whether write permission should also be granted.
+ * @param isDesktop Whether to include task flags for opening in a new window in desktop mode.
+ * @return The configured view [Intent].
+ */
+fun buildViewIntent(
+    uri: Uri,
+    mimeType: String?,
+    isWriteSupported: Boolean = false,
+    isDesktop: Boolean = false,
+): Intent {
+    val intent = Intent(Intent.ACTION_VIEW)
+    val normalizedMimeType = Intent.normalizeMimeType(mimeType)
+    if (normalizedMimeType != null) {
+        intent.setDataAndType(uri, normalizedMimeType)
+    } else {
+        intent.data = uri
+    }
+
+    var flags =
+        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            Intent.FLAG_ACTIVITY_SINGLE_TOP or
+            Intent.FLAG_ACTIVITY_NEW_TASK
+    if (isWriteSupported) {
+        flags = flags or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+    }
+    if (isDesktop) {
+        flags = flags or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+    }
+    intent.flags = flags
+    return intent
+}

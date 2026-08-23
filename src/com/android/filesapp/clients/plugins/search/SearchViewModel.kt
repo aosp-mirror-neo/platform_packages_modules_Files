@@ -24,12 +24,16 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.configuration.isManager
+import com.android.filesapp.clients.shared.launcher.ItemLauncher
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.navigation.flowWhileOnRoute
 import com.android.filesapp.clients.shared.navigation.onLeavePrimaryRoute
 import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.Query
@@ -78,6 +82,8 @@ class SearchViewModel
 constructor(
     private val localServiceConnector: LocalServiceForActiveUserConnector,
     private val navigator: Navigator,
+    private val session: Session,
+    private val itemLauncher: ItemLauncher,
 ) : ViewModel() {
     /** Hoisted state to retain search text across different layout/form-factor composables. */
     val textFieldState = TextFieldState()
@@ -228,10 +234,14 @@ constructor(
         _showFilters.value = !_showFilters.value
     }
 
-    /** Handles activation of search result items (e.g. navigating to a directory). */
+    /**
+     * Handles activation of search result items (e.g. navigating to a directory or opening a file).
+     */
     fun onActivate(item: Item) {
         if (item is Directory) {
             navigator.navigate(Route.Directory(item.id))
+        } else if (item is File && session.state.isManager) {
+            viewModelScope.launch { itemLauncher.open(item) }
         }
     }
 }
