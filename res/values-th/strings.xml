@@ -83,6 +83,8 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"เปิดเสียง"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"ตำแหน่งวิดีโอ: <xliff:g id="CURRENT">%1$s</xliff:g> จาก <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g>/<xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <!-- no translation found for no_preview_available (7657698607577052002) -->
+    <skip />
     <string name="search_files_everywhere" msgid="781691066963024815">"ค้นหาไฟล์ทุกที่"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"ค้นหา \"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\""</string>
     <string name="filter_results" msgid="6765949461951645406">"กรองผลลัพธ์"</string>
@@ -92,13 +94,22 @@
     <string name="search_filter_location" msgid="944654038767287449">"ตำแหน่ง"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"ประเภท"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"แก้ไขล่าสุด"</string>
+    <!-- no translation found for search_results (8456769655358968784) -->
+    <skip />
     <string name="previous_page" msgid="7331503235370346672">"หน้าก่อนหน้า"</string>
     <string name="next_page" msgid="5323683524162255848">"หน้าถัดไป"</string>
     <string name="save_button" msgid="3615324582671728848">"บันทึก"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"เลือกโฟลเดอร์นี้"</string>
     <string name="file_name_label" msgid="6756033430244729029">"ชื่อไฟล์"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"ต้องระบุชื่อไฟล์"</string>
-    <string name="error_loading_image" msgid="4172365318769800723">"เกิดข้อผิดพลาดขณะโหลดรูปภาพ"</string>
     <string name="no_items" msgid="632018378986275942">"ไม่มีรายการ"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"ข้อมูลไฟล์"</string>
+    <string name="preview_close" msgid="4007257529132281992">"ปิด"</string>
+    <string name="preview_details_title" msgid="5017464055344266386">"รายละเอียด"</string>
+    <string name="preview_general_info" msgid="2892743160731757528">"ข้อมูลทั่วไป"</string>
+    <string name="preview_image_info" msgid="7722609144429825508">"ข้อมูลรูปภาพ"</string>
+    <string name="column_description" msgid="7307599655472730252">"คำอธิบาย"</string>
+    <string name="column_dimensions" msgid="4067757875197003511">"ขนาด"</string>
+    <string name="column_source" msgid="7197830744824646456">"แหล่งที่มา"</string>
+    <string name="column_location" msgid="3471730417355057215">"ตำแหน่ง"</string>
 </resources>

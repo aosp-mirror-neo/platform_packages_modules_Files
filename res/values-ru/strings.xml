@@ -83,6 +83,8 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"Включить звук"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"Видео <xliff:g id="CURRENT">%1$s</xliff:g> из <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g> из <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <!-- no translation found for no_preview_available (7657698607577052002) -->
+    <skip />
     <string name="search_files_everywhere" msgid="781691066963024815">"Поиск файлов везде"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"Поиск в каталоге \"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\""</string>
     <string name="filter_results" msgid="6765949461951645406">"Фильтровать результаты"</string>
@@ -92,13 +94,22 @@
     <string name="search_filter_location" msgid="944654038767287449">"Местоположение"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"Тип"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"Дата изменения"</string>
+    <!-- no translation found for search_results (8456769655358968784) -->
+    <skip />
     <string name="previous_page" msgid="7331503235370346672">"Предыдущая страница"</string>
     <string name="next_page" msgid="5323683524162255848">"Следующая страница"</string>
     <string name="save_button" msgid="3615324582671728848">"Сохранить"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"Выбрать эту папку"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Название файла"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Название файла не может быть пустым."</string>
-    <string name="error_loading_image" msgid="4172365318769800723">"Не удалось загрузить изображение."</string>
     <string name="no_items" msgid="632018378986275942">"Ничего нет"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Информация о файле"</string>
+    <string name="preview_close" msgid="4007257529132281992">"Закрыть"</string>
+    <string name="preview_details_title" msgid="5017464055344266386">"Сведения"</string>
+    <string name="preview_general_info" msgid="2892743160731757528">"Общая информация"</string>
+    <string name="preview_image_info" msgid="7722609144429825508">"Сведения об изображении"</string>
+    <string name="column_description" msgid="7307599655472730252">"Описание"</string>
+    <string name="column_dimensions" msgid="4067757875197003511">"Размеры"</string>
+    <string name="column_source" msgid="7197830744824646456">"Источник"</string>
+    <string name="column_location" msgid="3471730417355057215">"Местоположение"</string>
 </resources>
