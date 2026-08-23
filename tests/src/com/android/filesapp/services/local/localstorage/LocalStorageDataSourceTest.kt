@@ -44,7 +44,6 @@ import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -81,7 +80,7 @@ class LocalStorageDataSourceTest {
     @Before
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = DbTestUtils.createInMemoryDb(context, testDispatcher.asExecutor())
+        database = DbTestUtils.createInMemoryDb(context, testDispatcher)
 
         whenever(mockContext.contentResolver).thenReturn(mockContentResolver)
         whenever(mockContext.getSystemService(StorageManager::class.java))

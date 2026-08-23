@@ -30,7 +30,6 @@ import com.android.filesapp.shared.SortState
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -62,7 +61,7 @@ class ChildrenQueryableTest {
     @Before
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = DbTestUtils.createInMemoryDb(context, testDispatcher.asExecutor())
+        database = DbTestUtils.createInMemoryDb(context, testDispatcher)
         dao = database.cacheDatabaseDao()
     }
 

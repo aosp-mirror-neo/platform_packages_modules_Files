@@ -24,8 +24,9 @@ import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.SortDirection
 import com.android.filesapp.shared.SortState
-import java.util.concurrent.Executor
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -33,8 +34,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class CacheDatabaseDaoTest {
 
+    private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var database: CacheDatabase
     private lateinit var dao: CacheDatabaseDao
     private val rootId = ItemId(DataSourceName("filesystem"), "root", 0)
@@ -42,7 +45,7 @@ class CacheDatabaseDaoTest {
     @Before
     fun createDb() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = DbTestUtils.createInMemoryDb(context, Executor { it.run() })
+        database = DbTestUtils.createInMemoryDb(context, testDispatcher)
         dao = database.cacheDatabaseDao()
     }
 
