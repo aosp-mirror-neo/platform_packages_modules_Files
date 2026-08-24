@@ -279,6 +279,16 @@ android_app {
     certificate: ":com.android.filesapp.certificate",
     manifest: "AndroidManifest.xml",
     updatable: true,
+    optimize: {
+        enabled: true,
+        shrink: true,
+        optimize: true,
+        obfuscate: false,
+        shrink_resources: true,
+        optimized_shrink_resources: true,
+        ignore_warnings: false,
+        proguard_flags_files: ["proguard.flags"],
+    },
     apex_available: [
         "com.android.files",
         "//apex_available:platform",

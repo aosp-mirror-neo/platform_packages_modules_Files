@@ -31,6 +31,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.launcher.ItemLauncher
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Navigator
@@ -83,6 +85,8 @@ class DirectoryScreenTest {
     private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
     private val selection = mock<Selection<Item>>()
     private val systemClock = Clock.systemDefaultZone()
+    private val session = Session()
+    private val itemLauncher = mock<ItemLauncher>()
 
     // Bind a real ViewModel since we want to test the integration
     @BindValue lateinit var viewModel: DirectoryViewModel
@@ -144,7 +148,7 @@ class DirectoryScreenTest {
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(mockLocalService))
         whenever(selection.isSelected(any())).thenReturn(false)
 
-        viewModel = DirectoryViewModel(navigator, localServiceConnector)
+        viewModel = DirectoryViewModel(navigator, localServiceConnector, session, itemLauncher)
         hiltRule.inject()
     }
 
@@ -186,8 +190,8 @@ class DirectoryScreenTest {
     }
 
     @Test
-    fun directoryScreen_expandedWidth_usesColumnLayout() {
-        setDirectoryContent(DpSize(900.dp, 800.dp))
+    fun directoryScreen_isDesktop_usesColumnLayout() {
+        setDirectoryContent(DpSize(900.dp, 800.dp), isDesktop = true)
 
         // In ColumnLayout, the column header "Name" SHOULD exist.
         composeTestRule.onNodeWithStringResId(R.string.column_name).assertExists()
@@ -202,19 +206,6 @@ class DirectoryScreenTest {
 
         // In GridLayout, the column header "Name" should NOT exist, even on expanded screens.
         composeTestRule.onNodeWithStringResId(R.string.column_name).assertDoesNotExist()
-        composeTestRule.onNodeWithText("vacation.jpg").assertExists()
-    }
-
-    @Test
-    fun directoryScreen_viewModeGridAndNotDesktop_fallsBackToListLayout() {
-        // Not a desktop, but we set view mode to grid.
-        setDirectoryContent(DpSize(900.dp, 800.dp), isDesktop = false)
-
-        viewModel.updateViewMode(ViewMode.Grid)
-
-        // Since it's not desktop, it should fall back to List view. On expanded width (900.dp),
-        // the List view is a ColumnLayout, so the column header "Name" SHOULD exist.
-        composeTestRule.onNodeWithStringResId(R.string.column_name).assertExists()
         composeTestRule.onNodeWithText("vacation.jpg").assertExists()
     }
 
@@ -250,7 +241,7 @@ class DirectoryScreenTest {
             .doReturn(MutableStateFlow<Route?>(Route.Directory(emptyDir.id)))
         whenever(localServiceConnector.service).doReturn(MutableStateFlow(mockLocalService))
 
-        viewModel = DirectoryViewModel(navigator, localServiceConnector)
+        viewModel = DirectoryViewModel(navigator, localServiceConnector, session, itemLauncher)
 
         setDirectoryContent(DpSize(400.dp, 800.dp))
 

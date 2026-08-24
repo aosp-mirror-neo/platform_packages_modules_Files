@@ -84,6 +84,29 @@ fun Intent.getPrompt(): String? = getString(DocumentsContract.EXTRA_PROMPT)
 fun Intent.showsAdvanced(): Boolean = getBoolean(DocumentsContract.EXTRA_SHOW_ADVANCED)
 
 /**
+ * Resolves a tree document URI for this [Uri], preserving cross-user information if present.
+ *
+ * @return The tree document URI if this is already a tree URI or a convertible document URI, or
+ *   null otherwise.
+ */
+private fun Uri.treeDocumentUriOrNull(): Uri? {
+    if (DocumentsContract.isTreeUri(this)) {
+        return this
+    }
+    if (pathSegments.size < 2 || pathSegments[0] != "document") {
+        return null
+    }
+    val docId = DocumentsContract.getDocumentId(this)
+    val hostAuthority = host ?: authority ?: return null
+    val baseTreeUri = DocumentsContract.buildTreeDocumentUri(hostAuthority, docId)
+    return if (encodedAuthority != null && encodedAuthority != hostAuthority) {
+        baseTreeUri.buildUpon().encodedAuthority(encodedAuthority).build()
+    } else {
+        baseTreeUri
+    }
+}
+
+/**
  * Mutates and configures this intent with the resulting picked URIs and corresponding intent
  * permissions mimicking standard DocumentsUI behaviour.
  */
@@ -95,7 +118,15 @@ fun Intent.setSafResult(uris: List<Uri>, type: SessionType, mimeTypes: Set<Strin
     require(uris.isNotEmpty()) { "Cannot build SAF result with an empty list of URIs" }
 
     if (uris.size == 1) {
-        this.data = uris.first()
+        val uri = uris.first()
+        this.data =
+            if (type == SessionType.OpenDocumentTree) {
+                requireNotNull(uri.treeDocumentUriOrNull()) {
+                    "Cannot convert non-document URI to a tree document URI: $uri"
+                }
+            } else {
+                uri
+            }
     } else {
         val resolvedMimeTypes = mimeTypes?.toTypedArray() ?: arrayOf("*/*")
         val clipData = ClipData(null, resolvedMimeTypes, ClipData.Item(uris.first()))
@@ -184,4 +215,41 @@ fun Intent.toRuntimeConfiguration(): RuntimeConfiguration {
             )
         else -> RuntimeConfiguration(type = type, showAdvanced = this.showsAdvanced())
     }
+}
+
+/**
+ * Constructs an [Intent.ACTION_VIEW] intent for opening a file URI with permissions and task flags.
+ *
+ * @param uri The content URI of the file to view.
+ * @param mimeType The MIME type string of the file.
+ * @param isWriteSupported Whether write permission should also be granted.
+ * @param isDesktop Whether to include task flags for opening in a new window in desktop mode.
+ * @return The configured view [Intent].
+ */
+fun buildViewIntent(
+    uri: Uri,
+    mimeType: String?,
+    isWriteSupported: Boolean = false,
+    isDesktop: Boolean = false,
+): Intent {
+    val intent = Intent(Intent.ACTION_VIEW)
+    val normalizedMimeType = Intent.normalizeMimeType(mimeType)
+    if (normalizedMimeType != null) {
+        intent.setDataAndType(uri, normalizedMimeType)
+    } else {
+        intent.data = uri
+    }
+
+    var flags =
+        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            Intent.FLAG_ACTIVITY_SINGLE_TOP or
+            Intent.FLAG_ACTIVITY_NEW_TASK
+    if (isWriteSupported) {
+        flags = flags or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+    }
+    if (isDesktop) {
+        flags = flags or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+    }
+    intent.flags = flags
+    return intent
 }

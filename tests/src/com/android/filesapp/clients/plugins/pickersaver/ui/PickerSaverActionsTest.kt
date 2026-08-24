@@ -17,8 +17,11 @@
 package com.android.filesapp.clients.plugins.pickersaver.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.pickersaver.PickerSaverViewModel
@@ -104,6 +107,46 @@ class PickerSaverActionsTest {
         }
 
         composeTestRule.onNodeWithStringResId(R.string.file_name_error_empty).assertExists()
+    }
+
+    @Test
+    fun createDocumentFileTextBox_doesNotDisplaySupportingText_whenErrorIsNull() {
+        val fileNameErrorFlow = MutableStateFlow<Int?>(null)
+        val fileNameFlow = MutableStateFlow("my_file.pdf")
+        whenever(viewModel.fileNameError).thenReturn(fileNameErrorFlow)
+        whenever(viewModel.fileName).thenReturn(fileNameFlow)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalRuntimeConfiguration provides
+                    RuntimeConfiguration(type = SessionType.CreateDocument)
+            ) {
+                CreateDocumentFileTextBox(viewModel = viewModel)
+            }
+        }
+
+        composeTestRule.onNodeWithStringResId(R.string.file_name_error_empty).assertDoesNotExist()
+        composeTestRule.onNodeWithText("my_file.pdf").assertExists()
+    }
+
+    @Test
+    fun createDocumentFileTextBox_onTextChange_callsSetFileName() {
+        val fileNameErrorFlow = MutableStateFlow<Int?>(null)
+        val fileNameFlow = MutableStateFlow("")
+        whenever(viewModel.fileNameError).thenReturn(fileNameErrorFlow)
+        whenever(viewModel.fileName).thenReturn(fileNameFlow)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalRuntimeConfiguration provides
+                    RuntimeConfiguration(type = SessionType.CreateDocument)
+            ) {
+                CreateDocumentFileTextBox(viewModel = viewModel)
+            }
+        }
+
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("new_file.txt")
+        verify(viewModel).setFileName("new_file.txt")
     }
 
     @Test

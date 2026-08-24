@@ -142,6 +142,7 @@
   <string name="select_folder_button">Select this folder</string>
   <string name="file_name_label">File name</string>
   <string name="file_name_error_empty">File name cannot be empty</string>
+  <string name="save_error">Failed to save file</string>
   <string name="no_items">No items</string>
 
   <!-- Preview metadata strings -->

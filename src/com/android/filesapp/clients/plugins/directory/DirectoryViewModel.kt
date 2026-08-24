@@ -22,11 +22,15 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
+import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.configuration.isManager
+import com.android.filesapp.clients.shared.launcher.ItemLauncher
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.SortDirection
 import com.android.filesapp.shared.SortState
@@ -48,6 +52,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class DirectoryUiState(
     val sortState: SortState,
@@ -68,6 +73,8 @@ class DirectoryViewModel
 constructor(
     private val navigator: Navigator,
     private val localServiceForActiveUserConnector: LocalServiceForActiveUserConnector,
+    private val session: Session,
+    private val itemLauncher: ItemLauncher,
 ) : ViewModel() {
 
     private val route: Flow<Route.Directory?> =
@@ -148,9 +155,12 @@ constructor(
                     ),
             )
 
+    /** Handles item activation by navigating into directories or opening files in manager mode. */
     fun onActivate(item: Item) {
         if (item is Directory) {
             navigator.navigate(Route.Directory(item.id))
+        } else if (item is File && session.state.isManager) {
+            viewModelScope.launch { itemLauncher.open(item) }
         }
     }
 

@@ -77,7 +77,7 @@ class IntentExtensionsTest {
 
     @Test
     fun setSafResult_openDocumentTree_setsFlags() {
-        val uri = Uri.parse("content://com.example/tree")
+        val uri = Uri.parse("content://com.example/tree/1")
         val intent = Intent()
 
         intent.setSafResult(listOf(uri), SessionType.OpenDocumentTree, null)
@@ -89,6 +89,48 @@ class IntentExtensionsTest {
                 Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
 
         assertThat(intent.flags and expectedFlags).isEqualTo(expectedFlags)
+    }
+
+    @Test
+    fun setSafResult_openDocumentTree_convertsDocumentUriToTreeUri() {
+        val uri = Uri.parse("content://com.example.provider/document/raw%3A123")
+        val intent = Intent()
+
+        intent.setSafResult(listOf(uri), SessionType.OpenDocumentTree, null)
+
+        assertThat(intent.data)
+            .isEqualTo(Uri.parse("content://com.example.provider/tree/raw%3A123"))
+    }
+
+    @Test
+    fun setSafResult_openDocumentTree_crossUserUri_preservesUserInfo() {
+        val uri = Uri.parse("content://10@com.example.provider/document/raw%3A123")
+        val intent = Intent()
+
+        intent.setSafResult(listOf(uri), SessionType.OpenDocumentTree, null)
+
+        assertThat(intent.data)
+            .isEqualTo(Uri.parse("content://10@com.example.provider/tree/raw%3A123"))
+    }
+
+    @Test
+    fun setSafResult_openDocumentTree_alreadyTreeUri_preservesTreeUri() {
+        val uri = Uri.parse("content://com.example.provider/tree/raw%3A123")
+        val intent = Intent()
+
+        intent.setSafResult(listOf(uri), SessionType.OpenDocumentTree, null)
+
+        assertThat(intent.data).isEqualTo(uri)
+    }
+
+    @Test
+    fun setSafResult_openDocumentTree_invalidNonDocumentUri_throwsIllegalArgumentException() {
+        val uri = Uri.parse("content://com.example.provider/other/123")
+        val intent = Intent()
+
+        assertThrows(IllegalArgumentException::class.java) {
+            intent.setSafResult(listOf(uri), SessionType.OpenDocumentTree, null)
+        }
     }
 
     @Test
@@ -105,5 +147,62 @@ class IntentExtensionsTest {
 
         assertThat(intent.flags and expectedFlags).isEqualTo(expectedFlags)
         assertThat(intent.flags and Intent.FLAG_GRANT_PREFIX_URI_PERMISSION).isEqualTo(0)
+    }
+
+    @Test
+    fun buildViewIntent_standard_setsActionDataAndBaseFlags() {
+        val uri = Uri.parse("content://com.example/doc.pdf")
+        val intent =
+            buildViewIntent(uri, "application/pdf", isWriteSupported = false, isDesktop = false)
+
+        assertThat(intent.action).isEqualTo(Intent.ACTION_VIEW)
+        assertThat(intent.data).isEqualTo(uri)
+        assertThat(intent.type).isEqualTo("application/pdf")
+
+        val expectedFlags =
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_NEW_TASK
+        assertThat(intent.flags and expectedFlags).isEqualTo(expectedFlags)
+        assertThat(intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION).isEqualTo(0)
+        assertThat(intent.flags and Intent.FLAG_ACTIVITY_NEW_DOCUMENT).isEqualTo(0)
+        assertThat(intent.flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK).isEqualTo(0)
+    }
+
+    @Test
+    fun buildViewIntent_withWriteSupported_addsWriteFlag() {
+        val uri = Uri.parse("content://com.example/doc.txt")
+        val intent = buildViewIntent(uri, "text/plain", isWriteSupported = true, isDesktop = false)
+
+        val expectedFlags =
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        assertThat(intent.flags and expectedFlags).isEqualTo(expectedFlags)
+    }
+
+    @Test
+    fun buildViewIntent_withDesktop_addsDesktopFlags() {
+        val uri = Uri.parse("content://com.example/image.png")
+        val intent = buildViewIntent(uri, "image/png", isWriteSupported = false, isDesktop = true)
+
+        val expectedFlags =
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
+                Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+        assertThat(intent.flags and expectedFlags).isEqualTo(expectedFlags)
+    }
+
+    @Test
+    fun buildViewIntent_nullMimeType_setsDataOnly() {
+        val uri = Uri.parse("content://com.example/unknown")
+        val intent = buildViewIntent(uri, null, isWriteSupported = false, isDesktop = false)
+
+        assertThat(intent.action).isEqualTo(Intent.ACTION_VIEW)
+        assertThat(intent.data).isEqualTo(uri)
+        assertThat(intent.type).isNull()
     }
 }

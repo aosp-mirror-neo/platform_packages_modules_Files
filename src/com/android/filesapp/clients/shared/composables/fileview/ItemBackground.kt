@@ -39,7 +39,7 @@ import com.android.filesapp.clients.shared.theme.radii
  * CompositionLocalConsumerModifierNode and DrawModifierNode, preventing recomposition invalidations
  * when window focus transitions occur.
  *
- * @param isSelected True if the item is currently selected.
+ * @param state The [ItemInteractionState] defining selection visual properties.
  * @param selectedColor The background color when the item is selected and the window is focused.
  * @param selectedInactiveColor The background color when the item is selected but the window is
  *   inactive.
@@ -49,7 +49,7 @@ import com.android.filesapp.clients.shared.theme.radii
  */
 @Composable
 fun Modifier.itemBackground(
-    isSelected: Boolean,
+    state: ItemInteractionState = ItemInteractionState.Unselected,
     selectedColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     selectedInactiveColor: Color = selectedColor.copy(alpha = 0.38f),
     unselectedColor: Color = MaterialTheme.colorScheme.surfaceBright,
@@ -57,7 +57,7 @@ fun Modifier.itemBackground(
 ): Modifier =
     this.then(
         ItemBackgroundElement(
-            isSelected = isSelected,
+            isSelected = state is ItemInteractionState.Selected,
             selectedColor = selectedColor,
             selectedInactiveColor = selectedInactiveColor,
             unselectedColor = unselectedColor,

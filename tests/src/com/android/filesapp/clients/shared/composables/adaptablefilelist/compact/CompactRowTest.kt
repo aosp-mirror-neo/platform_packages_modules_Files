@@ -36,7 +36,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
-import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
@@ -86,12 +86,12 @@ class CompactRowTest {
 
     private fun createTestScope(
         item: Item = testItem,
-        selectionState: ItemSelectionState = ItemSelectionState.None,
+        interactionState: ItemInteractionState = ItemInteractionState.Unselected,
         onIntentHandler: (ItemIntent) -> Unit = mock(),
     ): ListItemScope =
         object : ListItemScope {
             override val item: Item = item
-            override val selectionState = mutableStateOf(selectionState)
+            override val interactionState = mutableStateOf(interactionState)
             override val hideBottomDivider = false
             override val onIntent = onIntentHandler
         }
@@ -99,12 +99,12 @@ class CompactRowTest {
     /**
      * Helper to render CompactRow inside a test composition with mocked dependencies
      *
-     * @param selectionState The visual select state of the row under test
+     * @param interactionState The visual interaction state of the row under test
      * @param selectionMode The active mode of the mock selection manager
      */
     private fun withCompactRow(
         item: Item = testItem,
-        selectionState: ItemSelectionState = ItemSelectionState.None,
+        interactionState: ItemInteractionState = ItemInteractionState.Unselected,
         selectionMode: SelectionMode = SelectionMode.Multi,
         selectedItems: Set<Item> = emptySet(),
         selection: Selection<Item> = mock(),
@@ -115,7 +115,7 @@ class CompactRowTest {
         val scope =
             createTestScope(
                 item = item,
-                selectionState = selectionState,
+                interactionState = interactionState,
                 onIntentHandler = onIntent,
             )
         whenever(selection.state)
@@ -231,7 +231,7 @@ class CompactRowTest {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(
-            selectionState = ItemSelectionState.None,
+            interactionState = ItemInteractionState.Unselected,
             onIntent = { receivedIntent = it },
         ) {
             composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
@@ -264,7 +264,7 @@ class CompactRowTest {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(
-            selectionState = ItemSelectionState.None,
+            interactionState = ItemInteractionState.Unselected,
             onIntent = { receivedIntent = it },
         ) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
@@ -297,7 +297,7 @@ class CompactRowTest {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(
-            selectionState = ItemSelectionState.None,
+            interactionState = ItemInteractionState.Unselected,
             onIntent = { receivedIntent = it },
         ) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
@@ -341,7 +341,7 @@ class CompactRowTest {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(
-            selectionState = ItemSelectionState.None,
+            interactionState = ItemInteractionState.Unselected,
             onIntent = { receivedIntent = it },
         ) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
@@ -370,7 +370,7 @@ class CompactRowTest {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(
-            selectionState = ItemSelectionState.None,
+            interactionState = ItemInteractionState.Unselected,
             onIntent = { receivedIntent = it },
         ) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
@@ -421,7 +421,7 @@ class CompactRowTest {
     fun mouseCtrlClickOnRow_whenNoSelection_triggersToggle() {
         val onIntent: (ItemIntent) -> Unit = mock()
 
-        withCompactRow(selectionState = ItemSelectionState.None, onIntent = onIntent) {
+        withCompactRow(interactionState = ItemInteractionState.Unselected, onIntent = onIntent) {
             composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
@@ -466,7 +466,7 @@ class CompactRowTest {
     fun mouseShiftClickOnRow_whenNoSelection_triggersRangeSelect() {
         val onIntent: (ItemIntent) -> Unit = mock()
 
-        withCompactRow(selectionState = ItemSelectionState.None, onIntent = onIntent) {
+        withCompactRow(interactionState = ItemInteractionState.Unselected, onIntent = onIntent) {
             composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
@@ -519,28 +519,40 @@ class CompactRowTest {
 
     @Test
     fun selectionState_highlighted_whenWindowFocused_rendersRow() {
-        withCompactRow(selectionState = ItemSelectionState.Highlighted, isWindowFocused = true) {
+        withCompactRow(
+            interactionState = ItemInteractionState.Selected(showCheckbox = false),
+            isWindowFocused = true,
+        ) {
             composeTestRule.onNodeWithText("test_file.txt").assertExists()
         }
     }
 
     @Test
     fun selectionState_highlighted_whenWindowNotFocused_rendersRow() {
-        withCompactRow(selectionState = ItemSelectionState.Highlighted, isWindowFocused = false) {
+        withCompactRow(
+            interactionState = ItemInteractionState.Selected(showCheckbox = false),
+            isWindowFocused = false,
+        ) {
             composeTestRule.onNodeWithText("test_file.txt").assertExists()
         }
     }
 
     @Test
     fun selectionState_checkSelect_whenWindowFocused_rendersRow() {
-        withCompactRow(selectionState = ItemSelectionState.CheckSelect, isWindowFocused = true) {
+        withCompactRow(
+            interactionState = ItemInteractionState.Selected(showCheckbox = true),
+            isWindowFocused = true,
+        ) {
             composeTestRule.onNodeWithText("test_file.txt").assertExists()
         }
     }
 
     @Test
     fun selectionState_checkSelect_whenWindowNotFocused_rendersRow() {
-        withCompactRow(selectionState = ItemSelectionState.CheckSelect, isWindowFocused = false) {
+        withCompactRow(
+            interactionState = ItemInteractionState.Selected(showCheckbox = true),
+            isWindowFocused = false,
+        ) {
             composeTestRule.onNodeWithText("test_file.txt").assertExists()
         }
     }

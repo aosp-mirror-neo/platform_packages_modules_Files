@@ -17,12 +17,22 @@
 package com.android.filesapp.clients.plugins.directory
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.configuration.SessionType
+import com.android.filesapp.clients.shared.launcher.ItemLauncher
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.Navigator
 import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.shared.Column
+import com.android.filesapp.shared.DataSourceName
+import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.File
+import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.SortDirection
 import com.android.filesapp.shared.ViewMode
+import com.android.filesapp.shared.capability.ItemCapabilities
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,8 +46,12 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -47,6 +61,8 @@ class DirectoryViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val navigator = mock<Navigator>()
     private val localServiceConnector = mock<LocalServiceForActiveUserConnector>()
+    private val session = Session()
+    private val itemLauncher = mock<ItemLauncher>()
     private val primaryRoute = MutableStateFlow<Route?>(null)
 
     @Before
@@ -61,7 +77,8 @@ class DirectoryViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = DirectoryViewModel(navigator, localServiceConnector)
+    private fun createViewModel() =
+        DirectoryViewModel(navigator, localServiceConnector, session, itemLauncher)
 
     @Test
     fun updateSort_togglesDirection() = runTest {
@@ -108,5 +125,58 @@ class DirectoryViewModelTest {
 
         viewModel.updateViewMode(ViewMode.Grid)
         assertThat(viewModel.uiState.value.viewMode).isEqualTo(ViewMode.Grid)
+    }
+
+    @Test
+    fun onActivate_directory_navigatesToDirectory() = runTest {
+        val viewModel = createViewModel()
+        val dir =
+            Directory(
+                id = ItemId(DataSourceName("source"), "folder_id", 0),
+                displayName = "Folder",
+                lastModifiedMs = 123456L,
+            )
+
+        viewModel.onActivate(dir)
+
+        verify(navigator).navigate(eq(Route.Directory(dir.id)), any())
+    }
+
+    @Test
+    fun onActivate_file_whenManagerSession_opensFile() = runTest {
+        session.initialize(RuntimeConfiguration(type = SessionType.Manager))
+        val viewModel = createViewModel()
+        val file =
+            File(
+                id = ItemId(DataSourceName("source"), "file_id", 0),
+                displayName = "photo.jpg",
+                lastModifiedMs = 123456L,
+                mimeType = MimeType.File.Type("image", "jpeg"),
+                size = 1024L,
+                capabilities = ItemCapabilities.NONE,
+            )
+
+        viewModel.onActivate(file)
+
+        verify(itemLauncher).open(file)
+    }
+
+    @Test
+    fun onActivate_file_whenPickerSession_doesNotOpenFile() = runTest {
+        session.initialize(RuntimeConfiguration(type = SessionType.OpenDocument))
+        val viewModel = createViewModel()
+        val file =
+            File(
+                id = ItemId(DataSourceName("source"), "file_id", 0),
+                displayName = "photo.jpg",
+                lastModifiedMs = 123456L,
+                mimeType = MimeType.File.Type("image", "jpeg"),
+                size = 1024L,
+                capabilities = ItemCapabilities.NONE,
+            )
+
+        viewModel.onActivate(file)
+
+        verify(itemLauncher, never()).open(file)
     }
 }
