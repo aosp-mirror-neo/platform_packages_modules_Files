@@ -19,6 +19,7 @@ package com.android.filesapp.clients.shared.composables.adaptablefilelist.column
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -55,6 +56,8 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.tests.extensions.assertDoesNotHaveFocusRing
+import com.android.filesapp.tests.extensions.assertHasFocusRing
 import com.android.filesapp.tests.extensions.assertItemOpacity
 import java.time.Clock
 import java.time.Instant
@@ -93,8 +96,8 @@ class ColumnRowTest {
 
     private fun createTestScope(
         item: Item = testItem,
-        interactionState: MutableState<ItemInteractionState> =
-            mutableStateOf(ItemInteractionState.Unselected),
+        interactionState: State<ItemInteractionState> =
+            mutableStateOf(ItemInteractionState.Unselected()),
         onIntentHandler: (ItemIntent) -> Unit = {},
     ): ListItemScope =
         object : ListItemScope {
@@ -106,7 +109,7 @@ class ColumnRowTest {
 
     private fun withColumnRow(
         item: Item = testItem,
-        interactionState: ItemInteractionState = ItemInteractionState.Unselected,
+        interactionState: ItemInteractionState = ItemInteractionState.Unselected(),
         selectionMode: SelectionMode = SelectionMode.Multi,
         selectedItems: Set<Item> = emptySet(),
         selection: Selection<Item> = mock(),
@@ -198,7 +201,7 @@ class ColumnRowTest {
 
     @Test
     fun interactionOnThumbnail_touch_whenNoSelection_triggersActivate() {
-        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected()) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
             verify(onIntent).invoke(ItemIntent.Activate)
         }
@@ -214,7 +217,7 @@ class ColumnRowTest {
 
     @Test
     fun interactionOnThumbnail_mouse_whenNoSelection_triggersSingleSelect() {
-        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected()) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
             verify(onIntent).invoke(ItemIntent.SingleSelect)
         }
@@ -238,7 +241,7 @@ class ColumnRowTest {
 
     @Test
     fun interactionOnThumbnail_mouseCtrlClick_whenNoSelection_triggersToggle() {
-        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected()) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
@@ -271,7 +274,7 @@ class ColumnRowTest {
 
     @Test
     fun interactionOnThumbnail_mouseShiftClick_whenNoSelection_triggersRangeSelect() {
-        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected()) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
@@ -312,7 +315,7 @@ class ColumnRowTest {
                 }
                 mouse { click() }
             }
-            verify(onIntent).invoke(ItemIntent.RangeSelect)
+            verify(onIntent).invoke(ItemIntent.RangeSelect())
         }
     }
 
@@ -344,7 +347,7 @@ class ColumnRowTest {
 
     @Test
     fun touchLongClick_whenNoSelection_triggersToggle() {
-        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected()) { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performTouchInput { longClick() }
 
             verify(onIntent).invoke(ItemIntent.Toggle)
@@ -380,7 +383,7 @@ class ColumnRowTest {
 
     @Test
     fun mouseCtrlClickOnRow_whenNoSelection_triggersToggle() {
-        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected()) { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMultiModalInput {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
@@ -419,7 +422,7 @@ class ColumnRowTest {
 
     @Test
     fun mouseShiftClickOnRow_whenNoSelection_triggersRangeSelect() {
-        withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
+        withColumnRow(interactionState = ItemInteractionState.Unselected()) { onIntent ->
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).performMultiModalInput {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
@@ -506,6 +509,20 @@ class ColumnRowTest {
     }
 
     @Test
+    fun row_showsFocusRing_whenInteractionStateHasFocusRing() {
+        withColumnRow(interactionState = ItemInteractionState.Unselected(showFocusRing = true)) {
+            composeTestRule.assertHasFocusRing(TEST_DISPLAY_NAME)
+        }
+    }
+
+    @Test
+    fun row_doesNotShowFocusRing_whenInteractionStateDoesNotHaveFocusRing() {
+        withColumnRow(interactionState = ItemInteractionState.Unselected(showFocusRing = false)) {
+            composeTestRule.assertDoesNotHaveFocusRing(TEST_DISPLAY_NAME)
+        }
+    }
+
+    @Test
     fun interactionState_disabled_hasDisabledOpacity() {
         withColumnRow(interactionState = ItemInteractionState.Disabled) {
             composeTestRule.onNodeWithText(TEST_DISPLAY_NAME).assertItemOpacity(ROW_DISABLED_ALPHA)
@@ -542,7 +559,7 @@ class ColumnRowTest {
             verifyNoInteractions(onIntent)
 
             // Re-enable item
-            state.value = ItemInteractionState.Unselected
+            state.value = ItemInteractionState.Unselected()
             composeTestRule.waitForIdle()
 
             // Interactions work after re-enabling

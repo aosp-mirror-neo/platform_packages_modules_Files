@@ -65,7 +65,7 @@ object Thumbnail {
 fun Thumbnail(
     mimeType: MimeType,
     size: Thumbnail.Size = Thumbnail.Size.Small,
-    interactionState: ItemInteractionState = ItemInteractionState.Unselected,
+    interactionState: ItemInteractionState = ItemInteractionState.Unselected(),
     modifier: Modifier = Modifier,
     sourceAttributable: SourceAttributable? = null,
 ) {

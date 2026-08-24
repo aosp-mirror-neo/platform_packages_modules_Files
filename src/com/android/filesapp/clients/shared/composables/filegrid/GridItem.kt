@@ -46,6 +46,7 @@ import com.android.filesapp.clients.shared.composables.fileview.interaction.Loca
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
 import com.android.filesapp.clients.shared.composables.fileview.itemBackground
 import com.android.filesapp.clients.shared.composables.fileview.itemOpacity
+import com.android.filesapp.clients.shared.composables.fileview.thumbnailBackground
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.theme.radii
 import com.android.filesapp.clients.shared.theme.spacing
@@ -84,16 +85,11 @@ fun GridItem(
             mimeType = mimeType,
             size = Thumbnail.Size.Large,
             // Thumbnail itself doesn't change in selected state.
-            interactionState = ItemInteractionState.Unselected,
+            interactionState = ItemInteractionState.Unselected(),
             modifier =
                 // This is the corner radius for the selected ring around the Thumbnail.
                 Modifier.clip(RoundedCornerShape(MaterialTheme.radii.large2))
-                    .itemBackground(
-                        state = interactionState.value,
-                        selectedInactiveColor = MaterialTheme.colorScheme.surfaceDim,
-                        unselectedColor = Color.Transparent,
-                        backgroundCornerRadius = MaterialTheme.radii.large2,
-                    )
+                    .thumbnailBackground(state = interactionState.value)
                     .padding(MaterialTheme.spacing.extraSmall4),
         )
         Column(
@@ -105,6 +101,7 @@ fun GridItem(
                         state = interactionState.value,
                         selectedInactiveColor = MaterialTheme.colorScheme.surfaceDim,
                         unselectedColor = Color.Transparent,
+                        focusRingCornerRadius = MaterialTheme.radii.small,
                         backgroundCornerRadius = MaterialTheme.radii.small,
                     )
                     .padding(MaterialTheme.spacing.extraSmall2)

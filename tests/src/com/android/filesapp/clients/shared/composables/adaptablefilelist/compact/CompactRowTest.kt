@@ -20,6 +20,7 @@ import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -57,6 +58,8 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.tests.extensions.assertDoesNotHaveFocusRing
+import com.android.filesapp.tests.extensions.assertHasFocusRing
 import com.android.filesapp.tests.extensions.assertItemOpacity
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
@@ -95,8 +98,8 @@ class CompactRowTest {
 
     private fun createTestScope(
         item: Item = testItem,
-        interactionState: MutableState<ItemInteractionState> =
-            mutableStateOf(ItemInteractionState.Unselected),
+        interactionState: State<ItemInteractionState> =
+            mutableStateOf(ItemInteractionState.Unselected()),
         onIntentHandler: (ItemIntent) -> Unit = mock(),
     ): ListItemScope =
         object : ListItemScope {
@@ -108,7 +111,7 @@ class CompactRowTest {
 
     private fun withCompactRow(
         item: Item = testItem,
-        interactionState: ItemInteractionState = ItemInteractionState.Unselected,
+        interactionState: ItemInteractionState = ItemInteractionState.Unselected(),
         selectionMode: SelectionMode = SelectionMode.Multi,
         selectedItems: Set<Item> = emptySet(),
         selection: Selection<Item> = mock(),
@@ -257,7 +260,7 @@ class CompactRowTest {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(
-            interactionState = ItemInteractionState.Unselected,
+            interactionState = ItemInteractionState.Unselected(),
             onIntent = { receivedIntent = it },
         ) {
             composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
@@ -290,7 +293,7 @@ class CompactRowTest {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(
-            interactionState = ItemInteractionState.Unselected,
+            interactionState = ItemInteractionState.Unselected(),
             onIntent = { receivedIntent = it },
         ) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
@@ -323,7 +326,7 @@ class CompactRowTest {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(
-            interactionState = ItemInteractionState.Unselected,
+            interactionState = ItemInteractionState.Unselected(),
             onIntent = { receivedIntent = it },
         ) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
@@ -367,7 +370,7 @@ class CompactRowTest {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(
-            interactionState = ItemInteractionState.Unselected,
+            interactionState = ItemInteractionState.Unselected(),
             onIntent = { receivedIntent = it },
         ) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
@@ -377,7 +380,7 @@ class CompactRowTest {
                 }
                 mouse { click() }
             }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.RangeSelect)
+            assertThat(receivedIntent).isEqualTo(ItemIntent.RangeSelect())
         }
     }
 
@@ -396,7 +399,7 @@ class CompactRowTest {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(
-            interactionState = ItemInteractionState.Unselected,
+            interactionState = ItemInteractionState.Unselected(),
             onIntent = { receivedIntent = it },
         ) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMultiModalInput {
@@ -447,7 +450,7 @@ class CompactRowTest {
     fun mouseCtrlClickOnRow_whenNoSelection_triggersToggle() {
         val onIntent: (ItemIntent) -> Unit = mock()
 
-        withCompactRow(interactionState = ItemInteractionState.Unselected, onIntent = onIntent) {
+        withCompactRow(interactionState = ItemInteractionState.Unselected(), onIntent = onIntent) {
             composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
@@ -492,7 +495,7 @@ class CompactRowTest {
     fun mouseShiftClickOnRow_whenNoSelection_triggersRangeSelect() {
         val onIntent: (ItemIntent) -> Unit = mock()
 
-        withCompactRow(interactionState = ItemInteractionState.Unselected, onIntent = onIntent) {
+        withCompactRow(interactionState = ItemInteractionState.Unselected(), onIntent = onIntent) {
             composeTestRule.onNodeWithText("test_file.txt").performMultiModalInput {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
@@ -584,6 +587,20 @@ class CompactRowTest {
     }
 
     @Test
+    fun row_showsFocusRing_whenInteractionStateHasFocusRing() {
+        withCompactRow(interactionState = ItemInteractionState.Unselected(showFocusRing = true)) {
+            composeTestRule.assertHasFocusRing("test_file.txt")
+        }
+    }
+
+    @Test
+    fun row_doesNotShowFocusRing_whenInteractionStateDoesNotHaveFocusRing() {
+        withCompactRow(interactionState = ItemInteractionState.Unselected(showFocusRing = false)) {
+            composeTestRule.assertDoesNotHaveFocusRing("test_file.txt")
+        }
+    }
+
+    @Test
     fun interactionState_disabled_hasDisabledOpacity() {
         withCompactRow(interactionState = ItemInteractionState.Disabled) {
             composeTestRule.onNodeWithText("test_file.txt").assertItemOpacity(ROW_DISABLED_ALPHA)
@@ -625,7 +642,7 @@ class CompactRowTest {
             verifyNoInteractions(onIntent)
 
             // Re-enable item
-            state.value = ItemInteractionState.Unselected
+            state.value = ItemInteractionState.Unselected()
             composeTestRule.waitForIdle()
 
             // Interactions work after re-enabling

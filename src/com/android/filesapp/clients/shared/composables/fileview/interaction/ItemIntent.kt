@@ -50,8 +50,11 @@ sealed interface ItemIntent {
      * Range selects from the anchor to this item (e.g. Shift+Arrow or Ctrl+Shift+Click), preserving
      * any existing selection outside the range. If the anchor was set by a toggle off, it is
      * excluded from the range selection. Updates the lead to this item.
+     *
+     * @param withFocusRing Whether the lead item should display an active focus ring (e.g.
+     *   Shift+Arrow).
      */
-    data object RangeSelect : ItemIntent
+    data class RangeSelect(val withFocusRing: Boolean = false) : ItemIntent
 
     /**
      * Range selects from the anchor to this item (e.g. Shift+Click), replacing any existing
@@ -62,7 +65,14 @@ sealed interface ItemIntent {
 
     /**
      * Sets this newly focused item as the anchor and lead for subsequent range selections without
-     * altering the selection state of any item (e.g. Ctrl+Arrow).
+     * altering the selection state of any item (e.g. Ctrl+Arrow). Always shows a focus ring on the
+     * lead item.
      */
     data object MoveAnchorWithoutSelecting : ItemIntent
+
+    /**
+     * Clears the active focus ring when the item loses focus (e.g. focus moves to another part of
+     * the app).
+     */
+    data object ClearFocusRing : ItemIntent
 }
