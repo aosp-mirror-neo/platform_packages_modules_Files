@@ -59,26 +59,27 @@ fun rememberItemIntentHandler(
                     // range selections exclude it.
                     navigationState.value =
                         NavigationState(
+                            lead = item.id,
                             anchor = item.id,
                             isAnchorDeselected = !selection.isSelected(item),
                         )
                 }
                 ItemIntent.Activate -> {
                     activate(item)
-                    navigationState.value = NavigationState(anchor = item.id)
+                    navigationState.value = NavigationState(lead = item.id, anchor = item.id)
                 }
                 ItemIntent.SingleSelect -> {
                     selection.toggle(item, SelectionMode.Single)
-                    navigationState.value = NavigationState(anchor = item.id)
+                    navigationState.value = NavigationState(lead = item.id, anchor = item.id)
                 }
                 ItemIntent.MoveAnchorWithoutSelecting -> {
-                    navigationState.value = NavigationState(anchor = item.id)
+                    navigationState.value = NavigationState(lead = item.id, anchor = item.id)
                 }
                 ItemIntent.ClearAndRangeSelect,
                 ItemIntent.RangeSelect -> {
                     val currentState = navigationState.value
-                    // Resolve the items between the anchor and the clicked item, falling back to
-                    // the clicked item if no valid range could be computed.
+                    // Resolve the items between the anchor and this item, falling back to this item
+                    // if no valid range could be computed.
                     var newRange = getRange(currentState.anchor, item.id).ifEmpty { setOf(item) }
                     currentState.anchor?.let { anchorId ->
                         if (currentState.isAnchorDeselected) {
@@ -87,11 +88,8 @@ fun rememberItemIntentHandler(
                         }
                     }
 
-                    if (currentState.anchor == null) {
-                        // When no anchor exists, set the clicked item as the anchor for subsequent
-                        // range selections.
-                        navigationState.value = currentState.copy(anchor = item.id)
-                    }
+                    val newAnchor = currentState.anchor ?: item.id
+                    navigationState.value = currentState.copy(lead = item.id, anchor = newAnchor)
 
                     // Only add items in the new range that are not already selected.
                     val toAdd = newRange - selection.state.value.items

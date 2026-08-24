@@ -24,11 +24,15 @@ import kotlinx.parcelize.Parcelize
 /**
  * Tracks navigation and range selection state across items in a file view.
  *
+ * @property lead The active [ItemId] cursor and endpoint of navigation or range selection.
  * @property anchor The origin reference [ItemId] where range selection began.
  * @property isAnchorDeselected Whether the current [anchor] was explicitly toggled off by the user
  *   and should be excluded from subsequent range selections.
  */
 @Immutable
 @Parcelize
-data class NavigationState(val anchor: ItemId? = null, val isAnchorDeselected: Boolean = false) :
-    Parcelable
+data class NavigationState(
+    val lead: ItemId? = null,
+    val anchor: ItemId? = null,
+    val isAnchorDeselected: Boolean = false,
+) : Parcelable
