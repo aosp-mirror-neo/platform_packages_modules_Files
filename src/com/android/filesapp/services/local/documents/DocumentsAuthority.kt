@@ -27,6 +27,7 @@ import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.services.local.PagedQueryManager
 import com.android.filesapp.services.local.SearchQueryable
+import com.android.filesapp.services.local.ServiceSessionContext
 import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.services.local.capabilityBitField
 import com.android.filesapp.shared.DataSourceName
@@ -89,6 +90,7 @@ class DocumentsAuthority(
     private val serviceScope: CoroutineScope,
     private val backgroundDispatcher: CoroutineDispatcher,
     private val pagedQueryManager: PagedQueryManager,
+    private val serviceSessionContext: ServiceSessionContext = ServiceSessionContext(),
 ) : DataSource {
     companion object {
         const val TAG = "DocumentsAuthority"
@@ -274,7 +276,13 @@ class DocumentsAuthority(
 
     override fun hydrate(item: PackedItem): Item {
         val id = item.itemId.toInternalId().getOrThrow()
-        val resolvable = UriResolvable { id.toUri() }
+        val resolvable = UriResolvable {
+            if (userHandle != serviceSessionContext.sessionUserHandle) {
+                id.toUriWithUser()
+            } else {
+                id.toUri()
+            }
+        }
         val childCreatable =
             if ((item.itemCapabilities and Capability.CHILD_CREATABLE.mask) != 0L) {
                 DocumentsChildCreatable(id.toUri())
@@ -617,6 +625,18 @@ class DocumentsAuthority(
             is EntryId.Root -> DocumentsContract.buildRootUri(authority.authorityName, value)
             is EntryId.Document ->
                 DocumentsContract.buildDocumentUri(authority.authorityName, value)
+        }
+    }
+
+    private fun EntryId.toUriWithUser(): Uri {
+        return when (this) {
+            is EntryId.Root -> {
+                // TODO(b/552092386): Support document URIs for roots (these are currently root URIs
+                // instead).
+                toUri()
+            }
+            is EntryId.Document ->
+                DocumentsContract.buildDocumentUriAsUser(authority.authorityName, value, userHandle)
         }
     }
 
