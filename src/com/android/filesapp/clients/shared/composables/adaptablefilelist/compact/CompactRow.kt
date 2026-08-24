@@ -36,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
-import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
 import com.android.filesapp.clients.shared.composables.fileview.Thumbnail
 import com.android.filesapp.clients.shared.composables.fileview.displayMimeType
 import com.android.filesapp.clients.shared.composables.fileview.displaySizeBytes
@@ -83,7 +82,7 @@ fun ListItemScope.CompactRow() {
                 Modifier.fillMaxWidth()
                     .height(56.dp)
                     .clip(RectangleShape)
-                    .itemBackground(isSelected = selectionState.value != ItemSelectionState.None)
+                    .itemBackground(state = interactionState.value)
                     .itemInteraction(
                         currentDownKeyEvent,
                         focusRequester,
@@ -93,7 +92,7 @@ fun ListItemScope.CompactRow() {
         ) {
             Thumbnail(
                 mimeType = mimeType,
-                selectionState = selectionState.value,
+                interactionState = interactionState.value,
                 sourceAttributable =
                     currentItem.capabilities.sourceAttributable.takeIf { currentItem is Root },
                 modifier =

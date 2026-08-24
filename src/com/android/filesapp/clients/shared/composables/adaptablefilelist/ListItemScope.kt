@@ -18,7 +18,7 @@ package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
-import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.shared.Item
 
@@ -27,15 +27,15 @@ import com.android.filesapp.shared.Item
  * [AdaptableFileList].
  *
  * This scope abstracts away the complex selection and interaction logic, providing the item itself,
- * its current selection state, and a way to emit high-level [ItemIntent] signals.
+ * its current visual interaction state, and a way to emit high-level [ItemIntent] signals.
  */
 @Stable
 interface ListItemScope {
     /** The item being rendered. */
     val item: Item
 
-    /** The current selection visual state for this item. */
-    val selectionState: State<ItemSelectionState>
+    /** The current visual interaction state for this item. */
+    val interactionState: State<ItemInteractionState>
 
     /** True if we need to hide the bottom divider for this item. */
     val hideBottomDivider: Boolean

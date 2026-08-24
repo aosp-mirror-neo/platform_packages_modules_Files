@@ -34,7 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.android.filesapp.R
-import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.Thumbnail
 import com.android.filesapp.clients.shared.composables.fileview.displayMimeType
 import com.android.filesapp.clients.shared.composables.fileview.displaySizeBytes
@@ -53,7 +53,7 @@ import com.android.filesapp.shared.Item
 @Composable
 fun GridItem(
     item: Item,
-    selectionState: State<ItemSelectionState>,
+    interactionState: State<ItemInteractionState>,
     onIntent: (ItemIntent) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -79,12 +79,12 @@ fun GridItem(
             mimeType = mimeType,
             size = Thumbnail.Size.Large,
             // Thumbnail itself doesn't change in selected state.
-            selectionState = ItemSelectionState.None,
+            interactionState = ItemInteractionState.Unselected,
             modifier =
                 // This is the corner radius for the selected ring around the Thumbnail.
                 Modifier.clip(RoundedCornerShape(MaterialTheme.radii.large2))
                     .itemBackground(
-                        isSelected = selectionState.value != ItemSelectionState.None,
+                        state = interactionState.value,
                         selectedInactiveColor = MaterialTheme.colorScheme.surfaceDim,
                         unselectedColor = Color.Transparent,
                         backgroundCornerRadius = MaterialTheme.radii.large2,
@@ -97,7 +97,7 @@ fun GridItem(
                 Modifier.padding(top = MaterialTheme.spacing.extraSmall2)
                     .clip(RoundedCornerShape(MaterialTheme.radii.small))
                     .itemBackground(
-                        isSelected = selectionState.value != ItemSelectionState.None,
+                        state = interactionState.value,
                         selectedInactiveColor = MaterialTheme.colorScheme.surfaceDim,
                         unselectedColor = Color.Transparent,
                         backgroundCornerRadius = MaterialTheme.radii.small,

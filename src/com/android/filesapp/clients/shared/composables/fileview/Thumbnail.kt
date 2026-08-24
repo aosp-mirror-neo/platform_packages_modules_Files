@@ -65,7 +65,7 @@ object Thumbnail {
 fun Thumbnail(
     mimeType: MimeType,
     size: Thumbnail.Size = Thumbnail.Size.Small,
-    selectionState: ItemSelectionState = ItemSelectionState.None,
+    interactionState: ItemInteractionState = ItemInteractionState.Unselected,
     modifier: Modifier = Modifier,
     sourceAttributable: SourceAttributable? = null,
 ) {
@@ -80,7 +80,7 @@ fun Thumbnail(
                 .clip(RoundedCornerShape(size.cornerRadius)),
         contentAlignment = Alignment.Center,
     ) {
-        if (selectionState == ItemSelectionState.CheckSelect) {
+        if (interactionState is ItemInteractionState.Selected && interactionState.showCheckbox) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,

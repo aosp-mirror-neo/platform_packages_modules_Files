@@ -39,14 +39,14 @@ import androidx.paging.compose.itemKey
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
 import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
-import com.android.filesapp.clients.shared.composables.fileview.ItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.trackDownKey
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
-import com.android.filesapp.clients.shared.composables.fileview.rememberItemSelectionState
+import com.android.filesapp.clients.shared.composables.fileview.rememberItemInteractionState
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.shared.Item
@@ -107,13 +107,13 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
                             index ->
                             val item = pagingItems[index] ?: return@items
 
-                            val itemSelectionState =
-                                rememberItemSelectionState(item.id, selection, isDesktop)
+                            val interactionState =
+                                rememberItemInteractionState(item.id, selection, isDesktop)
 
                             val scope =
                                 ListItemScopeImpl(
                                     item = item,
-                                    selectionState = itemSelectionState,
+                                    interactionState = interactionState,
                                     // On Mobile we don't show the bottom divider for the last item.
                                     hideBottomDivider =
                                         !isDesktop && (index == pagingItems.itemCount - 1),
@@ -132,7 +132,7 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
 /** Encapsulates list item dependencies for composables defined by the active layout. */
 private data class ListItemScopeImpl(
     override val item: Item,
-    override val selectionState: State<ItemSelectionState>,
+    override val interactionState: State<ItemInteractionState>,
     override val hideBottomDivider: Boolean,
     override val onIntent: (ItemIntent) -> Unit,
 ) : ListItemScope
