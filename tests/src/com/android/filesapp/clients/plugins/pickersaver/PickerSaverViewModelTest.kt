@@ -35,8 +35,10 @@ import com.android.filesapp.clients.shared.user.UserProfileState
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.CapabilityMatch
+import com.android.filesapp.shared.capability.ChildCreatable
 import com.android.filesapp.shared.capability.ItemCapabilities
 import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.shared.localservice.LoadingResponse
@@ -48,6 +50,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -60,6 +63,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -82,7 +86,10 @@ class PickerSaverViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         session = Session()
-        selection = mock { on { state } doReturn selectionStateFlow }
+        selection = mock {
+            on { state } doReturn selectionStateFlow
+            on { match(eq(Capability.URI_RESOLVABLE)) } doReturn flowOf(CapabilityMatch.NoMatch)
+        }
         sessionResult = mock()
         navigator = mock { on { primaryRoute } doReturn MutableStateFlow(null) }
         localServiceConnector = mock { on { service } doReturn MutableStateFlow(null) }
@@ -97,29 +104,63 @@ class PickerSaverViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(
+    private fun TestScope.setupEnvironmentAndCreateViewModel(
         sessionType: SessionType = SessionType.GetContent,
         title: String? = null,
+        mimeTypes: Set<String> = emptySet(),
+        itemCapabilities: ItemCapabilities = ItemCapabilities.NONE,
+        directoryResponse: LoadingResponse<Item>? = null,
+        activeRoute: Route? = null,
     ): PickerSaverViewModel {
-        session.initialize(RuntimeConfiguration(type = sessionType, title = title))
-        return PickerSaverViewModel(
-            session,
-            selection,
-            sessionResult,
-            navigator,
-            localServiceConnector,
-            userMonitor,
+        if (
+            directoryResponse != null ||
+                itemCapabilities != ItemCapabilities.NONE ||
+                activeRoute != null
+        ) {
+            val resolvedResponse =
+                directoryResponse
+                    ?: LoadingResponse.Success(
+                        mock<Item> { on { capabilities } doReturn itemCapabilities }
+                    )
+            val mockService = mock<LocalService>()
+            whenever(mockService.resolve(any(), any())).thenReturn(flowOf(resolvedResponse))
+            localServiceConnector = mock { on { service } doReturn MutableStateFlow(mockService) }
+            navigator = mock {
+                on { primaryRoute } doReturn
+                    MutableStateFlow(
+                        activeRoute ?: Route.Directory(ItemId(DataSourceName("test"), "123", 0))
+                    )
+            }
+        }
+        session.initialize(
+            RuntimeConfiguration(type = sessionType, title = title, mimeTypes = mimeTypes)
         )
+        val vm =
+            PickerSaverViewModel(
+                session,
+                selection,
+                sessionResult,
+                navigator,
+                localServiceConnector,
+                userMonitor,
+            )
+
+        backgroundScope.launch { vm.isPrimaryActionEnabled.collect {} }
+        if (sessionType == SessionType.CreateDocument) {
+            backgroundScope.launch { vm.fileName.collect {} }
+            backgroundScope.launch { vm.fileNameError.collect {} }
+        }
+        testScheduler.runCurrent()
+
+        return vm
     }
 
     @Test
     fun isPrimaryActionEnabled_getContent_noUriResolvable_isFalse() = runTest {
         whenever(selection.match(Capability.URI_RESOLVABLE))
             .thenReturn(flowOf(CapabilityMatch.NoMatch))
-        viewModel = createViewModel()
+        viewModel = setupEnvironmentAndCreateViewModel()
 
-        // Collect to evaluate stateIn
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
         assertThat(viewModel.isPrimaryActionEnabled.value).isFalse()
     }
 
@@ -130,15 +171,14 @@ class PickerSaverViewModelTest {
             .thenReturn(
                 flowOf(CapabilityMatch.Match(listOf(mockItem to UriResolvable { Uri.EMPTY })))
             )
-        viewModel = createViewModel()
+        viewModel = setupEnvironmentAndCreateViewModel()
 
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
         assertThat(viewModel.isPrimaryActionEnabled.value).isTrue()
     }
 
     @Test
     fun onPrimaryActionClick_getContent_callsFinishWithUriResolvers() = runTest {
-        viewModel = createViewModel()
+        viewModel = setupEnvironmentAndCreateViewModel()
         val resolvable = UriResolvable { Uri.EMPTY }
         val mockItem =
             mock<Item> {
@@ -152,16 +192,15 @@ class PickerSaverViewModelTest {
     }
 
     @Test
-    fun onSecondaryActionClick_callsCancel() {
-        viewModel = createViewModel()
+    fun onSecondaryActionClick_callsCancel() = runTest {
+        viewModel = setupEnvironmentAndCreateViewModel()
         viewModel.onSecondaryActionClick()
         verify(sessionResult).cancel()
     }
 
     @Test
     fun fileNameError_emptyString_returnsErrorStringRes() = runTest {
-        viewModel = createViewModel(SessionType.CreateDocument)
-        backgroundScope.launch(testDispatcher) { viewModel.fileNameError.collect {} }
+        viewModel = setupEnvironmentAndCreateViewModel(SessionType.CreateDocument)
 
         viewModel.setFileName("")
         assertThat(viewModel.fileNameError.value).isEqualTo(R.string.file_name_error_empty)
@@ -169,16 +208,15 @@ class PickerSaverViewModelTest {
 
     @Test
     fun fileNameError_emptyStringBeforeInteraction_returnsNull() = runTest {
-        viewModel = createViewModel(SessionType.CreateDocument)
-        backgroundScope.launch(testDispatcher) { viewModel.fileNameError.collect {} }
+        viewModel = setupEnvironmentAndCreateViewModel(SessionType.CreateDocument)
 
         assertThat(viewModel.fileNameError.value).isNull()
     }
 
     @Test
     fun createDocumentState_initializesWithSessionTitleAndUpdatesOnSetFileName() = runTest {
-        viewModel = createViewModel(SessionType.CreateDocument, title = "doc.txt")
-        backgroundScope.launch(testDispatcher) { viewModel.createDocumentState.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(SessionType.CreateDocument, title = "doc.txt")
 
         assertThat(viewModel.createDocumentState.value.fileName).isEqualTo("doc.txt")
         assertThat(viewModel.createDocumentState.value.hasInteracted).isFalse()
@@ -190,70 +228,147 @@ class PickerSaverViewModelTest {
 
     @Test
     fun fileNameError_validString_returnsNull() = runTest {
-        viewModel = createViewModel(SessionType.CreateDocument)
-        backgroundScope.launch(testDispatcher) { viewModel.fileNameError.collect {} }
+        viewModel = setupEnvironmentAndCreateViewModel(SessionType.CreateDocument)
 
         viewModel.setFileName("my_file.txt")
         assertThat(viewModel.fileNameError.value).isNull()
     }
 
-    private fun setupCreateDocumentEnvironment(
-        itemCapabilities: ItemCapabilities = ItemCapabilities.NONE,
-        directoryResponse: LoadingResponse<Item>? = null,
-        title: String,
-    ) {
-        val resolvedResponse =
-            directoryResponse
-                ?: LoadingResponse.Success(
-                    mock<Item> { on { capabilities } doReturn itemCapabilities }
-                )
-        val mockService = mock<LocalService>()
-        whenever(mockService.resolve(any(), any())).thenReturn(flowOf(resolvedResponse))
-        localServiceConnector = mock { on { service } doReturn MutableStateFlow(mockService) }
-        navigator = mock {
-            on { primaryRoute } doReturn
-                MutableStateFlow(Route.Directory(ItemId(DataSourceName("test"), "123", 0)))
-        }
-        viewModel = createViewModel(SessionType.CreateDocument, title = title)
+    @Test
+    fun onPrimaryActionClick_createDocument_createsChildAndFinishesSession() = runTest {
+        val mockResolvable = mock<UriResolvable>()
+        val createdItem =
+            mock<Item> {
+                on { capabilities } doReturn ItemCapabilities.with(uriResolvable = mockResolvable)
+            }
+        val childCreatable =
+            mock<ChildCreatable> {
+                onBlocking { create(eq("doc.txt"), any()) } doReturn Result.success(createdItem)
+            }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.CreateDocument,
+                title = "doc.txt",
+                mimeTypes = setOf("text/plain"),
+                itemCapabilities = ItemCapabilities.with(childCreatable = childCreatable),
+            )
+
+        viewModel.onPrimaryActionClick()
+
+        verify(childCreatable).create("doc.txt", MimeType.File.Type("text", "plain"))
+        verify(sessionResult).finishWithUriResolvers(eq(listOf(mockResolvable)), eq(false))
+    }
+
+    @Test
+    fun onPrimaryActionClick_createDocument_wildcardMimeType_usesOctetStream() = runTest {
+        val mockResolvable = mock<UriResolvable>()
+        val createdItem =
+            mock<Item> {
+                on { capabilities } doReturn ItemCapabilities.with(uriResolvable = mockResolvable)
+            }
+        val childCreatable =
+            mock<ChildCreatable> {
+                onBlocking { create(eq("doc.txt"), any()) } doReturn Result.success(createdItem)
+            }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.CreateDocument,
+                title = "doc.txt",
+                mimeTypes = setOf("*/*"),
+                itemCapabilities = ItemCapabilities.with(childCreatable = childCreatable),
+            )
+
+        viewModel.onPrimaryActionClick()
+
+        verify(childCreatable).create("doc.txt", MimeType.File.Type("application", "octet-stream"))
+        verify(sessionResult).finishWithUriResolvers(eq(listOf(mockResolvable)), eq(false))
+    }
+
+    @Test
+    fun onPrimaryActionClick_createDocument_createFails_setsSaveErrorInFileNameError() = runTest {
+        val childCreatable =
+            mock<ChildCreatable> {
+                onBlocking { create(eq("doc.txt"), any()) } doReturn
+                    Result.failure(Exception("Create failed"))
+            }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.CreateDocument,
+                title = "doc.txt",
+                itemCapabilities = ItemCapabilities.with(childCreatable = childCreatable),
+            )
+
+        viewModel.onPrimaryActionClick()
+
+        verify(sessionResult, never()).finishWithUriResolvers(any(), any())
+        assertThat(viewModel.fileNameError.value).isEqualTo(R.string.save_error)
+    }
+
+    @Test
+    fun setFileName_clearsCustomError() = runTest {
+        val childCreatable =
+            mock<ChildCreatable> {
+                onBlocking { create(eq("doc.txt"), any()) } doReturn
+                    Result.failure(Exception("Create failed"))
+            }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.CreateDocument,
+                title = "doc.txt",
+                itemCapabilities = ItemCapabilities.with(childCreatable = childCreatable),
+            )
+
+        viewModel.onPrimaryActionClick()
+        assertThat(viewModel.fileNameError.value).isEqualTo(R.string.save_error)
+
+        viewModel.setFileName("another_name.txt")
+        assertThat(viewModel.fileNameError.value).isNull()
     }
 
     @Test
     fun isPrimaryActionEnabled_createDocument_validDirectoryAndFileName_isTrue() = runTest {
-        setupCreateDocumentEnvironment(
-            itemCapabilities = ItemCapabilities.with(childCreatable = mock()),
-            title = "doc.txt",
-        )
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.CreateDocument,
+                title = "doc.txt",
+                itemCapabilities = ItemCapabilities.with(childCreatable = mock()),
+            )
 
         assertThat(viewModel.isPrimaryActionEnabled.value).isTrue()
     }
 
     @Test
     fun isPrimaryActionEnabled_createDocument_noChildCreatableCapability_isFalse() = runTest {
-        setupCreateDocumentEnvironment(itemCapabilities = ItemCapabilities.NONE, title = "doc.txt")
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.CreateDocument,
+                title = "doc.txt",
+                itemCapabilities = ItemCapabilities.NONE,
+            )
 
         assertThat(viewModel.isPrimaryActionEnabled.value).isFalse()
     }
 
     @Test
     fun isPrimaryActionEnabled_createDocument_emptyFileName_isFalse() = runTest {
-        setupCreateDocumentEnvironment(
-            itemCapabilities = ItemCapabilities.with(childCreatable = mock()),
-            title = "",
-        )
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.CreateDocument,
+                title = "",
+                itemCapabilities = ItemCapabilities.with(childCreatable = mock()),
+            )
 
         assertThat(viewModel.isPrimaryActionEnabled.value).isFalse()
     }
 
     @Test
     fun isPrimaryActionEnabled_createDocument_emptyFileNameAfterInteraction_isFalse() = runTest {
-        setupCreateDocumentEnvironment(
-            itemCapabilities = ItemCapabilities.with(childCreatable = mock()),
-            title = "doc.txt",
-        )
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.CreateDocument,
+                title = "doc.txt",
+                itemCapabilities = ItemCapabilities.with(childCreatable = mock()),
+            )
         assertThat(viewModel.isPrimaryActionEnabled.value).isTrue()
 
         viewModel.setFileName("")
@@ -262,35 +377,35 @@ class PickerSaverViewModelTest {
 
     @Test
     fun isPrimaryActionEnabled_createDocument_directoryNotSuccess_isFalse() = runTest {
-        setupCreateDocumentEnvironment(
-            directoryResponse = LoadingResponse.Loading(),
-            title = "doc.txt",
-        )
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.CreateDocument,
+                title = "doc.txt",
+                directoryResponse = LoadingResponse.Loading(),
+            )
 
         assertThat(viewModel.isPrimaryActionEnabled.value).isFalse()
     }
 
     @Test
     fun fileName_initializesWithSessionTitle() = runTest {
-        viewModel = createViewModel(SessionType.CreateDocument, title = "doc.txt")
-        backgroundScope.launch(testDispatcher) { viewModel.fileName.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(SessionType.CreateDocument, title = "doc.txt")
 
         assertThat(viewModel.fileName.value).isEqualTo("doc.txt")
     }
 
     @Test
     fun fileName_nullSessionTitle_initializesWithEmptyString() = runTest {
-        viewModel = createViewModel(SessionType.CreateDocument, title = null)
-        backgroundScope.launch(testDispatcher) { viewModel.fileName.collect {} }
+        viewModel = setupEnvironmentAndCreateViewModel(SessionType.CreateDocument, title = null)
 
         assertThat(viewModel.fileName.value).isEmpty()
     }
 
     @Test
     fun fileName_updatesWhenSetFileNameCalled() = runTest {
-        viewModel = createViewModel(SessionType.CreateDocument, title = "doc.txt")
-        backgroundScope.launch(testDispatcher) { viewModel.fileName.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(SessionType.CreateDocument, title = "doc.txt")
 
         viewModel.setFileName("updated_doc.txt")
         assertThat(viewModel.fileName.value).isEqualTo("updated_doc.txt")
@@ -298,56 +413,45 @@ class PickerSaverViewModelTest {
 
     @Test
     fun isPrimaryActionEnabled_createDocument_directoryError_isFalse() = runTest {
-        setupCreateDocumentEnvironment(
-            directoryResponse = LoadingResponse.Error(Exception("Failed to load directory")),
-            title = "doc.txt",
-        )
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.CreateDocument,
+                title = "doc.txt",
+                directoryResponse = LoadingResponse.Error(Exception("Failed to load directory")),
+            )
 
         assertThat(viewModel.isPrimaryActionEnabled.value).isFalse()
     }
 
-    private fun setupOpenDocumentTreeEnvironment(
-        itemCapabilities: ItemCapabilities = ItemCapabilities.NONE,
-        directoryResponse: LoadingResponse<Item>? = null,
-    ) {
-        val resolvedResponse =
-            directoryResponse
-                ?: LoadingResponse.Success(
-                    mock<Item> { on { capabilities } doReturn itemCapabilities }
-                )
-        val mockService = mock<LocalService>()
-        whenever(mockService.resolve(any(), any())).thenReturn(flowOf(resolvedResponse))
-        localServiceConnector = mock { on { service } doReturn MutableStateFlow(mockService) }
-        navigator = mock {
-            on { primaryRoute } doReturn
-                MutableStateFlow(Route.Directory(ItemId(DataSourceName("test"), "123", 0)))
-        }
-        viewModel = createViewModel(SessionType.OpenDocumentTree)
-    }
-
     @Test
     fun isPrimaryActionEnabled_openDocumentTree_withUriResolvable_isTrue() = runTest {
-        setupOpenDocumentTreeEnvironment(
-            itemCapabilities = ItemCapabilities.with(uriResolvable = mock())
-        )
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.OpenDocumentTree,
+                itemCapabilities = ItemCapabilities.with(uriResolvable = mock()),
+            )
 
         assertThat(viewModel.isPrimaryActionEnabled.value).isTrue()
     }
 
     @Test
     fun isPrimaryActionEnabled_openDocumentTree_withoutUriResolvable_isFalse() = runTest {
-        setupOpenDocumentTreeEnvironment(itemCapabilities = ItemCapabilities.NONE)
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.OpenDocumentTree,
+                itemCapabilities = ItemCapabilities.NONE,
+            )
 
         assertThat(viewModel.isPrimaryActionEnabled.value).isFalse()
     }
 
     @Test
     fun isPrimaryActionEnabled_openDocumentTree_loading_isFalse() = runTest {
-        setupOpenDocumentTreeEnvironment(directoryResponse = LoadingResponse.Loading())
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.OpenDocumentTree,
+                directoryResponse = LoadingResponse.Loading(),
+            )
 
         assertThat(viewModel.isPrimaryActionEnabled.value).isFalse()
     }
@@ -355,10 +459,11 @@ class PickerSaverViewModelTest {
     @Test
     fun onPrimaryActionClick_openDocumentTree_callsFinishWithUriResolvers() = runTest {
         val mockResolvable = mock<UriResolvable>()
-        setupOpenDocumentTreeEnvironment(
-            itemCapabilities = ItemCapabilities.with(uriResolvable = mockResolvable)
-        )
-        backgroundScope.launch(testDispatcher) { viewModel.isPrimaryActionEnabled.collect {} }
+        viewModel =
+            setupEnvironmentAndCreateViewModel(
+                sessionType = SessionType.OpenDocumentTree,
+                itemCapabilities = ItemCapabilities.with(uriResolvable = mockResolvable),
+            )
 
         viewModel.onPrimaryActionClick()
 
