@@ -28,13 +28,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -46,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -71,7 +68,8 @@ fun UserSwitchActionButton(viewModel: UserSwitchViewModel = obtainViewModel()) {
     UserSwitchActionButton(
         activeProfile = state.activeProfile,
         allProfiles = state.allProfiles,
-        onProfileSelected = { viewModel.changeProfile(it) },
+        onProfileSelected = viewModel::changeProfile,
+        getBadge = viewModel::getUserBadge,
     )
 }
 
@@ -85,6 +83,7 @@ fun UserSwitchActionButton(viewModel: UserSwitchViewModel = obtainViewModel()) {
  * @param allProfiles The list of all available profiles.
  * @param onProfileSelected Callback invoked when a profile is selected.
  * @param modifier The modifier to apply to this composable.
+ * @param getBadge Optional provider to resolve custom badge bitmaps for a [UserProfile].
  */
 @Composable
 fun UserSwitchActionButton(
@@ -92,42 +91,31 @@ fun UserSwitchActionButton(
     allProfiles: List<UserProfile>,
     onProfileSelected: (UserProfile) -> Unit,
     modifier: Modifier = Modifier,
+    getBadge: suspend (UserProfile) -> ImageBitmap? = { null },
 ) {
     if (allProfiles.size > 1) {
         var expanded by remember { mutableStateOf(false) }
 
         Box(modifier = modifier) {
             ProfileSwitcher(
+                activeProfile = activeProfile,
                 isExpanded = expanded,
                 onClick = { expanded = true },
                 contentDescriptionRes = R.string.user_profile_switcher_content_description,
+                getBadge = getBadge,
             )
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                allProfiles.forEach { profile ->
-                    val isActive = profile == activeProfile
-                    val label = profile.systemLabel ?: stringResource(profile.labelRes)
-
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text =
-                                    if (isActive) {
-                                        stringResource(R.string.active_profile_label, label)
-                                    } else {
-                                        label
-                                    }
-                            )
-                        },
-                        onClick = {
-                            // TODO(b/505227882): Switch the route to the root directory on user
-                            // change.
-                            onProfileSelected(profile)
-                            expanded = false
-                        },
-                        enabled = !isActive,
-                    )
-                }
-            }
+            ProfileDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                activeProfile = activeProfile,
+                allProfiles = allProfiles,
+                onProfileSelected = { profile ->
+                    // TODO(b/505227882): Switch the route to the root directory on user
+                    // change.
+                    onProfileSelected(profile)
+                },
+                getBadge = getBadge,
+            )
         }
     }
 }
@@ -135,17 +123,21 @@ fun UserSwitchActionButton(
 /**
  * A pill-shaped profile switcher component.
  *
+ * @param activeProfile The currently active profile.
  * @param isExpanded Whether the switcher is currently expanded (dropdown open).
  * @param onClick Callback invoked when the switcher is clicked.
  * @param contentDescriptionRes The resource ID for the accessibility description.
  * @param modifier The modifier to apply to this composable.
+ * @param getBadge Optional provider to resolve custom badge bitmaps for a [UserProfile].
  */
 @Composable
 private fun ProfileSwitcher(
+    activeProfile: UserProfile,
     isExpanded: Boolean,
     onClick: () -> Unit,
     @StringRes contentDescriptionRes: Int,
     modifier: Modifier = Modifier,
+    getBadge: suspend (UserProfile) -> ImageBitmap? = { null },
 ) {
     val spacing = MaterialTheme.spacing
     val rotation by
@@ -174,11 +166,12 @@ private fun ProfileSwitcher(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.none),
     ) {
-        Icon(
-            imageVector = Icons.Default.AccountCircle,
-            contentDescription = stringResource(contentDescriptionRes),
-            modifier = Modifier.size(24.dp),
+        ProfileIcon(
+            profile = activeProfile,
             tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp),
+            contentDescription = stringResource(contentDescriptionRes),
+            getBadge = getBadge,
         )
         Icon(
             imageVector = Icons.Default.KeyboardArrowDown,

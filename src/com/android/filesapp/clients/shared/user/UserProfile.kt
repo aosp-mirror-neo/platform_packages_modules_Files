@@ -19,24 +19,37 @@ package com.android.filesapp.clients.shared.user
 import android.os.UserHandle
 import androidx.annotation.StringRes
 import com.android.filesapp.clients.shared.user.UserProfile.DisabledReason
+import com.android.filesapp.clients.shared.user.UserProfile.ProfileType
 
 /**
  * Represents a user profile in the system.
  *
  * @property handle The underlying [UserHandle] for this profile.
+ * @property profileType The type of user profile.
  * @property labelRes The localized string resource for this profile's label. If 0, [systemLabel]
  *   should be used instead.
  * @property systemLabel A dynamic label provided by the system (e.g., for custom profiles).
+ * @property isQuietMode Whether the profile is currently in quiet mode.
+ * @property disabledReasons Reasons why this profile cannot be switched to.
  */
 data class UserProfile(
     val handle: UserHandle,
     @StringRes val labelRes: Int = 0,
+    val profileType: ProfileType = ProfileType.Personal,
     val systemLabel: String? = null,
     val isQuietMode: Boolean = false,
     val disabledReasons: Set<DisabledReason> = emptySet(),
 ) {
     /** Indicates if the profile is enabled for use. */
     val enabled = disabledReasons.isEmpty()
+
+    /** The type of user profile. */
+    enum class ProfileType {
+        Personal,
+        Work,
+        PrivateSpace,
+        Unknown,
+    }
 
     /**
      * Why a particular profile cannot be enabled. (For determining specific error messages and
