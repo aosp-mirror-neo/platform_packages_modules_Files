@@ -41,7 +41,7 @@ class LocalDocumentsProviderTest {
     private lateinit var provider: LocalDocumentsProvider
 
     private val primaryRoot: Path
-        get() = provider.storageVolumeTracker.getVolumePath("primary")!!
+        get() = provider.storageVolumeTracker.getVolumePath(VOLUME_PRIMARY)!!
 
     @Before
     fun setUp() {
@@ -76,45 +76,45 @@ class LocalDocumentsProviderTest {
     fun parseDocumentId_doubleLeadingSlash_resolvesGracefully() {
         val documentId = "path:primary://Downloads/file.txt"
 
-        val uri = provider.parseDocumentId(documentId)
+        val parsedDocumentId = provider.parseDocumentId(documentId)
 
-        assertThat(uri.path).isEqualTo(primaryRoot.resolve("Downloads/file.txt"))
+        assertThat(parsedDocumentId.path).isEqualTo(primaryRoot.resolve("Downloads/file.txt"))
     }
 
     @Test
     fun parseDocumentId_validDocumentId_parsesCorrectly() {
         val documentId = "path:primary:Downloads/file.txt"
 
-        val uri = provider.parseDocumentId(documentId)
+        val parsedDocumentId = provider.parseDocumentId(documentId)
 
-        assertThat(uri.volumeId).isEqualTo("primary")
-        assertThat(uri.path).isEqualTo(primaryRoot.resolve("Downloads/file.txt"))
+        assertThat(parsedDocumentId.volumeId).isEqualTo(VOLUME_PRIMARY)
+        assertThat(parsedDocumentId.path).isEqualTo(primaryRoot.resolve("Downloads/file.txt"))
     }
 
     @Test
-    fun parseDocumentId_rootDirectory_returnsRootFile() {
-        val uri = provider.parseDocumentId("path:primary:")
+    fun parseDocumentId_rootDirectory_returnsRootPath() {
+        val parsedDocumentId = provider.parseDocumentId("path:primary:")
 
-        assertThat(uri.volumeId).isEqualTo("primary")
-        assertThat(uri.path).isEqualTo(primaryRoot)
+        assertThat(parsedDocumentId.volumeId).isEqualTo(VOLUME_PRIMARY)
+        assertThat(parsedDocumentId.path).isEqualTo(primaryRoot)
     }
 
     @Test
     fun parseDocumentId_redactedDocumentId_setsLocationRedactedTrue() {
         val documentId = "path.r:primary:Downloads/file.txt"
 
-        val uri = provider.parseDocumentId(documentId)
+        val parsedDocumentId = provider.parseDocumentId(documentId)
 
-        assertThat(uri.isLocationRedacted).isTrue()
+        assertThat(parsedDocumentId.isLocationRedacted).isTrue()
     }
 
     @Test
     fun parseDocumentId_pathWithTraversal_isCanonicalized() {
         val documentId = "path:primary:Downloads/../Documents/file.txt"
 
-        val uri = provider.parseDocumentId(documentId)
+        val parsedDocumentId = provider.parseDocumentId(documentId)
 
-        assertThat(uri.path).isEqualTo(primaryRoot.resolve("Documents/file.txt"))
+        assertThat(parsedDocumentId.path).isEqualTo(primaryRoot.resolve("Documents/file.txt"))
     }
 
     @Test
@@ -173,10 +173,10 @@ class LocalDocumentsProviderTest {
     }
 
     @Test
-    fun buildDocumentId_validFile_returnsDocumentId() {
-        val file = primaryRoot.resolve("Downloads/file.txt")
+    fun buildDocumentId_validPath_returnsDocumentId() {
+        val targetPath = primaryRoot.resolve("Downloads/file.txt")
 
-        val documentId = provider.buildDocumentId("primary", file)
+        val documentId = provider.buildDocumentId(VOLUME_PRIMARY, targetPath)
 
         assertThat(documentId).isEqualTo("path:primary:Downloads/file.txt")
     }
@@ -184,32 +184,37 @@ class LocalDocumentsProviderTest {
     @Test
     fun buildDocumentId_withLocationRedacted_emitsRedactedPrefix() {
         val rootParsedDocumentId = provider.parseDocumentId("path:primary:")
-        val targetFile = rootParsedDocumentId.path.resolve("Downloads/my_test_file.txt")
+        val targetPath = rootParsedDocumentId.path.resolve("Downloads/my_test_file.txt")
 
-        val documentId = provider.buildDocumentId("primary", targetFile, isLocationRedacted = true)
+        val documentId =
+            provider.buildDocumentId(VOLUME_PRIMARY, targetPath, isLocationRedacted = true)
 
         assertThat(documentId).isEqualTo("path.r:primary:Downloads/my_test_file.txt")
     }
 
     @Test
     fun buildDocumentId_rootDirectory_returnsEmptyRelativePath() {
-        val documentId = provider.buildDocumentId("primary", primaryRoot)
+        val documentId = provider.buildDocumentId(VOLUME_PRIMARY, primaryRoot)
 
         assertThat(documentId).isEqualTo("path:primary:")
     }
 
     @Test
-    fun buildDocumentId_fileOutsideRoot_throwsIllegalArgumentException() {
-        val file = Paths.get("/data/local/tmp/file.txt")
+    fun buildDocumentId_pathOutsideRoot_throwsIllegalArgumentException() {
+        val targetPath = Paths.get("/data/local/tmp/file.txt")
 
-        assertFailsWith<IllegalArgumentException> { provider.buildDocumentId("primary", file) }
+        assertFailsWith<IllegalArgumentException> {
+            provider.buildDocumentId(VOLUME_PRIMARY, targetPath)
+        }
     }
 
     @Test
     fun buildDocumentId_unknownVolume_throwsIllegalArgumentException() {
-        val file = primaryRoot.resolve("file.txt")
+        val targetPath = primaryRoot.resolve("file.txt")
 
-        assertFailsWith<IllegalArgumentException> { provider.buildDocumentId("unknown_vol", file) }
+        assertFailsWith<IllegalArgumentException> {
+            provider.buildDocumentId("unknown_vol", targetPath)
+        }
     }
 
     @Test
@@ -291,5 +296,9 @@ class LocalDocumentsProviderTest {
             }
         provider.attachInfo(ApplicationProvider.getApplicationContext(), info)
         return provider
+    }
+
+    companion object {
+        private const val VOLUME_PRIMARY = "primary"
     }
 }
