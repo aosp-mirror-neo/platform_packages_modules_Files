@@ -190,8 +190,8 @@ class DirectoryScreenTest {
     }
 
     @Test
-    fun directoryScreen_expandedWidth_usesColumnLayout() {
-        setDirectoryContent(DpSize(900.dp, 800.dp))
+    fun directoryScreen_isDesktop_usesColumnLayout() {
+        setDirectoryContent(DpSize(900.dp, 800.dp), isDesktop = true)
 
         // In ColumnLayout, the column header "Name" SHOULD exist.
         composeTestRule.onNodeWithStringResId(R.string.column_name).assertExists()
@@ -206,19 +206,6 @@ class DirectoryScreenTest {
 
         // In GridLayout, the column header "Name" should NOT exist, even on expanded screens.
         composeTestRule.onNodeWithStringResId(R.string.column_name).assertDoesNotExist()
-        composeTestRule.onNodeWithText("vacation.jpg").assertExists()
-    }
-
-    @Test
-    fun directoryScreen_viewModeGridAndNotDesktop_fallsBackToListLayout() {
-        // Not a desktop, but we set view mode to grid.
-        setDirectoryContent(DpSize(900.dp, 800.dp), isDesktop = false)
-
-        viewModel.updateViewMode(ViewMode.Grid)
-
-        // Since it's not desktop, it should fall back to List view. On expanded width (900.dp),
-        // the List view is a ColumnLayout, so the column header "Name" SHOULD exist.
-        composeTestRule.onNodeWithStringResId(R.string.column_name).assertExists()
         composeTestRule.onNodeWithText("vacation.jpg").assertExists()
     }
 

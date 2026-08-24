@@ -16,7 +16,6 @@
 
 package com.android.filesapp.clients.shared.composables.adaptablefilelist.layout
 
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,24 +27,23 @@ import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Item
 
 /**
- * Remembers and returns a [Layout] based on the current window size class.
+ * Remembers and returns a [Layout] based on [LocalAdaptiveProperties.isDesktop].
  *
- * This factory function centralizes the logic for choosing between [ColumnLayout] (for expanded
- * screens) and [CompactLayout] (for smaller screens), ensuring consistent layout behavior across
- * different screens.
+ * This factory function centralizes the logic for choosing between [ColumnLayout] (for desktop
+ * environments) and [CompactLayout] (for mobile/compact environments), ensuring consistent layout
+ * behavior across different screens.
  */
 @Composable
 fun rememberResponsiveFileListLayout(
     onActivate: (Item) -> Unit,
     onColumnHeaderClicked: (Column) -> Unit = {},
 ): Layout {
-    val windowSizeClass = LocalAdaptiveProperties.current.windowSizeClass
+    val isDesktop = LocalAdaptiveProperties.current.isDesktop
     val currentOnActivate by rememberUpdatedState(onActivate)
     val currentOnColumnHeaderClicked by rememberUpdatedState(onColumnHeaderClicked)
 
-    val widthSizeClass = windowSizeClass.widthSizeClass
-    return remember(widthSizeClass) {
-        if (widthSizeClass == WindowWidthSizeClass.Expanded) {
+    return remember(isDesktop) {
+        if (isDesktop) {
             ColumnLayout(
                 onActivate = { currentOnActivate(it) },
                 onColumnHeaderClicked = { currentOnColumnHeaderClicked(it) },
