@@ -35,10 +35,11 @@ data class ParsedLdpId(
 )
 
 /**
- * Utility functions for structural string manipulation of LocalDocumentsProvider (LDP) Document IDs.
+ * Utility functions for structural string manipulation of LocalDocumentsProvider (LDP) Document
+ * IDs.
  *
- * Provides stateless helpers for extracting the volume ID, decoding relative paths, detecting
- * the `.r` location privacy modifier, and safely formatting system IDs.
+ * Provides stateless helpers for extracting the volume ID, decoding relative paths, detecting the
+ * `.r` location privacy modifier, and safely formatting system IDs.
  */
 object LdpUriUtils {
 
@@ -101,9 +102,9 @@ object LdpUriUtils {
     /**
      * Normalizes a literal path string and strips out default ignorable code points (e.g. ZWCs).
      *
-     * In Android ext4 mount configurations, zero-width characters are silently dropped at the kernel
-     * level. If not explicitly filtered prior to Kotlin-level string sandbox checks, this creates a
-     * Canonicalization Mismatch vulnerability (e.g., CVE-2024-43093), allowing restricted
+     * In Android ext4 mount configurations, zero-width characters are silently dropped at the
+     * kernel level. If not explicitly filtered prior to Kotlin-level string sandbox checks, this
+     * creates a Canonicalization Mismatch vulnerability (e.g., CVE-2024-43093), allowing restricted
      * access bypass.
      */
     private fun filterDefaultIgnorableCodepoints(path: String): String {

@@ -27,10 +27,10 @@ import org.junit.runners.Parameterized.Parameters
 class LdpUriUtilsTest {
 
     @Test
-    fun parse_validUri_returnsParsedLdp() {
-        val uri = "path:primary:DCIM/Camera/photo.jpg"
+    fun parse_validDocumentId_returnsParsedLdp() {
+        val documentId = "path:primary:DCIM/Camera/photo.jpg"
 
-        val parsed = LdpUriUtils.parse(uri)!!
+        val parsed = LdpUriUtils.parse(documentId)!!
 
         assertThat(parsed.volumeId).isEqualTo("primary")
         assertThat(parsed.relativePath).isEqualTo("DCIM/Camera/photo.jpg")
@@ -38,77 +38,77 @@ class LdpUriUtilsTest {
     }
 
     @Test
-    fun parse_redactedUri_setsRedactionTrue() {
-        val uri = "path.r:primary:DCIM/Camera/photo.jpg"
+    fun parse_redactedDocumentId_setsRedactionTrue() {
+        val documentId = "path.r:primary:DCIM/Camera/photo.jpg"
 
-        val parsed = LdpUriUtils.parse(uri)!!
+        val parsed = LdpUriUtils.parse(documentId)!!
 
         assertThat(parsed.isLocationRedacted).isTrue()
     }
 
     @Test
     fun parse_emptyRelativePath_extractsEmptyPath() {
-        val uri = "path:primary:"
+        val documentId = "path:primary:"
 
-        val parsed = LdpUriUtils.parse(uri)!!
+        val parsed = LdpUriUtils.parse(documentId)!!
 
         assertThat(parsed.relativePath).isEmpty()
     }
 
     @Test
     fun parse_urlEncodedSpaces_decodesToSpaces() {
-        val uri = "path:primary:My%20Folder/file.txt"
+        val documentId = "path:primary:My%20Folder/file.txt"
 
-        val parsed = LdpUriUtils.parse(uri)!!
+        val parsed = LdpUriUtils.parse(documentId)!!
 
         assertThat(parsed.relativePath).isEqualTo("My Folder/file.txt")
     }
 
     @Test
-    fun parse_uriBreakingCharacters_decodesSpecialCharacters() {
-        val uri = "path:primary:Folder/file%3F%23%3A.txt"
+    fun parse_documentIdBreakingCharacters_decodesSpecialCharacters() {
+        val documentId = "path:primary:Folder/file%3F%23%3A.txt"
 
-        val parsed = LdpUriUtils.parse(uri)!!
+        val parsed = LdpUriUtils.parse(documentId)!!
 
         assertThat(parsed.relativePath).isEqualTo("Folder/file?#:.txt")
     }
 
     @Test
     fun parse_relativePathWithUnencodedColon_parsesCorrectly() {
-        val uri = "path:primary:DCIM/Camera:2026/photo.jpg"
+        val documentId = "path:primary:DCIM/Camera:2026/photo.jpg"
 
-        val parsed = LdpUriUtils.parse(uri)!!
+        val parsed = LdpUriUtils.parse(documentId)!!
 
         assertThat(parsed.relativePath).isEqualTo("DCIM/Camera:2026/photo.jpg")
     }
 
     @Test
-    fun parse_invalidUri_returnsNull() {
-        val uri = "invalid_no_colons"
+    fun parse_invalidDocumentId_returnsNull() {
+        val documentId = "invalid_no_colons"
 
-        assertThat(LdpUriUtils.parse(uri)).isNull()
+        assertThat(LdpUriUtils.parse(documentId)).isNull()
     }
 
     @Test
     fun parse_invalidPrefix_returnsNull() {
-        val uri = "invalid.r:primary:file.txt"
+        val documentId = "invalid.r:primary:file.txt"
 
-        assertThat(LdpUriUtils.parse(uri)).isNull()
+        assertThat(LdpUriUtils.parse(documentId)).isNull()
     }
 
     @Test
     fun parse_emptyVolumeId_returnsNull() {
-        val uri = "path::file.txt"
+        val documentId = "path::file.txt"
 
-        assertThat(LdpUriUtils.parse(uri)).isNull()
+        assertThat(LdpUriUtils.parse(documentId)).isNull()
     }
 
     @Test
     fun parse_accentedCharacters_preservesNfcFormat() {
         val originalNfcPath = "DCIM/Café.jpg"
-        val uri = "path:primary:$originalNfcPath"
+        val documentId = "path:primary:$originalNfcPath"
 
-        val parsed = LdpUriUtils.parse(uri)
+        val parsed = LdpUriUtils.parse(documentId)
 
         assertThat(parsed?.relativePath).isEqualTo(originalNfcPath)
     }

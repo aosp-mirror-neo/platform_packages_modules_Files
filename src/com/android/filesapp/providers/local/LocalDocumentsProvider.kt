@@ -31,7 +31,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.content.getSystemService
 import com.android.filesapp.shared.providers.local.LdpUriUtils
 import dagger.hilt.android.EntryPointAccessors
-import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.nio.file.Files
@@ -87,8 +86,8 @@ class LocalDocumentsProvider : DocumentsProvider() {
     }
 
     /**
-     * Resolves a [documentId] string into an [ParsedDocumentId] pointing to its canonical physical
-     * [File].
+     * Resolves a [documentId] string into a [ParsedDocumentId] pointing to its canonical physical
+     * [Path].
      *
      * Resolves symlinks and `../` relative path segments, throwing a [SecurityException] if the
      * resulting path escapes the storage volume's root directory.
@@ -172,7 +171,7 @@ class LocalDocumentsProvider : DocumentsProvider() {
      * Computes the relative path distance between the underlying volume root and the target file to
      * safely serialize the state-free Provider document identifier.
      *
-     * Throws [IllegalArgumentException] if [volumeId] is not found or [file] is outside the volume
+     * Throws [IllegalArgumentException] if [volumeId] is not found or [path] is outside the volume
      * root (in contrast to [parseDocumentId] which throws [FileNotFoundException] per
      * [DocumentsProvider] contracts).
      *
@@ -292,12 +291,12 @@ class LocalDocumentsProvider : DocumentsProvider() {
     }
 
     override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean {
-        val parentUri = parseDocumentIdOrNull(parentDocumentId) ?: return false
-        val childUri = parseDocumentIdOrNull(documentId) ?: return false
+        val parsedParentDocumentId = parseDocumentIdOrNull(parentDocumentId) ?: return false
+        val parsedChildDocumentId = parseDocumentIdOrNull(documentId) ?: return false
 
-        if (parentUri.volumeId != childUri.volumeId) return false
+        if (parsedParentDocumentId.volumeId != parsedChildDocumentId.volumeId) return false
 
-        return childUri.path.startsWith(parentUri.path)
+        return parsedChildDocumentId.path.startsWith(parsedParentDocumentId.path)
     }
 
     override fun getDocumentMetadata(documentId: String): Bundle? {
