@@ -77,7 +77,7 @@ class IntentExtensionsTest {
 
     @Test
     fun setSafResult_openDocumentTree_setsFlags() {
-        val uri = Uri.parse("content://com.example/tree")
+        val uri = Uri.parse("content://com.example/tree/1")
         val intent = Intent()
 
         intent.setSafResult(listOf(uri), SessionType.OpenDocumentTree, null)
@@ -89,6 +89,48 @@ class IntentExtensionsTest {
                 Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
 
         assertThat(intent.flags and expectedFlags).isEqualTo(expectedFlags)
+    }
+
+    @Test
+    fun setSafResult_openDocumentTree_convertsDocumentUriToTreeUri() {
+        val uri = Uri.parse("content://com.example.provider/document/raw%3A123")
+        val intent = Intent()
+
+        intent.setSafResult(listOf(uri), SessionType.OpenDocumentTree, null)
+
+        assertThat(intent.data)
+            .isEqualTo(Uri.parse("content://com.example.provider/tree/raw%3A123"))
+    }
+
+    @Test
+    fun setSafResult_openDocumentTree_crossUserUri_preservesUserInfo() {
+        val uri = Uri.parse("content://10@com.example.provider/document/raw%3A123")
+        val intent = Intent()
+
+        intent.setSafResult(listOf(uri), SessionType.OpenDocumentTree, null)
+
+        assertThat(intent.data)
+            .isEqualTo(Uri.parse("content://10@com.example.provider/tree/raw%3A123"))
+    }
+
+    @Test
+    fun setSafResult_openDocumentTree_alreadyTreeUri_preservesTreeUri() {
+        val uri = Uri.parse("content://com.example.provider/tree/raw%3A123")
+        val intent = Intent()
+
+        intent.setSafResult(listOf(uri), SessionType.OpenDocumentTree, null)
+
+        assertThat(intent.data).isEqualTo(uri)
+    }
+
+    @Test
+    fun setSafResult_openDocumentTree_invalidNonDocumentUri_throwsIllegalArgumentException() {
+        val uri = Uri.parse("content://com.example.provider/other/123")
+        val intent = Intent()
+
+        assertThrows(IllegalArgumentException::class.java) {
+            intent.setSafResult(listOf(uri), SessionType.OpenDocumentTree, null)
+        }
     }
 
     @Test
