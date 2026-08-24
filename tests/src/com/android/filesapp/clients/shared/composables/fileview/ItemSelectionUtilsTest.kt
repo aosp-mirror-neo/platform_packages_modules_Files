@@ -16,16 +16,109 @@
 
 package com.android.filesapp.clients.shared.composables.fileview
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.resolveClickIntent
 import com.android.filesapp.clients.shared.input.KeyModifier
+import com.android.filesapp.clients.shared.selection.SelectionImpl
+import com.android.filesapp.shared.Item
+import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ItemSelectionUtilsTest {
+    @get:Rule val composeTestRule = createComposeRule()
+
+    @Test
+    fun rememberItemIntentHandler_updatesAnchorOnNonRangeIntents_preservesAnchorOnRangeIntents() {
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
+        val item3 = createTestFile("item3")
+        val item4 = createTestFile("item4")
+        val item5 = createTestFile("item5")
+        val navigationState = mutableStateOf(NavigationState())
+        val selection = SelectionImpl<Item>()
+        lateinit var handler: (Item, ItemIntent) -> Unit
+
+        composeTestRule.setContent {
+            handler =
+                rememberItemIntentHandler(
+                    selection = selection,
+                    navigationState = navigationState,
+                    onActivate = {},
+                    getItemsInRange = { _, _ -> emptySet() },
+                )
+        }
+
+        assertThat(navigationState.value.anchor).isNull()
+
+        // Non-range intent SingleSelect updates anchor.
+        handler(item1, ItemIntent.SingleSelect)
+        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
+
+        // Non-range intent Toggle updates anchor.
+        handler(item2, ItemIntent.Toggle)
+        assertThat(navigationState.value.anchor).isEqualTo(item2.id)
+
+        // Non-range intent MoveAnchorWithoutSelecting updates anchor.
+        handler(item3, ItemIntent.MoveAnchorWithoutSelecting)
+        assertThat(navigationState.value.anchor).isEqualTo(item3.id)
+
+        // RangeSelect preserves the existing anchor.
+        handler(item4, ItemIntent.RangeSelect)
+        assertThat(navigationState.value.anchor).isEqualTo(item3.id)
+
+        // ClearAndRangeSelect preserves the existing anchor.
+        handler(item5, ItemIntent.ClearAndRangeSelect)
+        assertThat(navigationState.value.anchor).isEqualTo(item3.id)
+    }
+
+    @Test
+    fun rememberItemIntentHandler_toggle_setsIsAnchorDeselectedWhenToggledOff() {
+        val item1 = createTestFile("item1")
+        val navigationState = mutableStateOf(NavigationState())
+        val selection = SelectionImpl<Item>()
+        lateinit var handler: (Item, ItemIntent) -> Unit
+
+        composeTestRule.setContent {
+            handler =
+                rememberItemIntentHandler(
+                    selection = selection,
+                    navigationState = navigationState,
+                    onActivate = {},
+                    getItemsInRange = { _, _ -> emptySet() },
+                )
+        }
+
+        // Toggling an unselected item selects it: isAnchorDeselected remains false.
+        handler(item1, ItemIntent.Toggle)
+        assertThat(selection.isSelected(item1)).isTrue()
+        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
+        assertThat(navigationState.value.isAnchorDeselected).isFalse()
+
+        // Toggling the selected item deselects it: isAnchorDeselected becomes true.
+        handler(item1, ItemIntent.Toggle)
+        assertThat(selection.isSelected(item1)).isFalse()
+        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
+        assertThat(navigationState.value.isAnchorDeselected).isTrue()
+
+        // Toggling the selected again item selects it: isAnchorDeselected becomes false.
+        handler(item1, ItemIntent.Toggle)
+        assertThat(selection.isSelected(item1)).isTrue()
+        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
+        assertThat(navigationState.value.isAnchorDeselected).isFalse()
+
+        // SingleSelect on another item resets anchor and isAnchorDeselected.
+        val item2 = createTestFile("item2")
+        handler(item2, ItemIntent.SingleSelect)
+        assertThat(navigationState.value.anchor).isEqualTo(item2.id)
+        assertThat(navigationState.value.isAnchorDeselected).isFalse()
+    }
 
     @Test
     fun resolveClickIntent_returnsExpectedIntentForModifiersAndThumbnail() {

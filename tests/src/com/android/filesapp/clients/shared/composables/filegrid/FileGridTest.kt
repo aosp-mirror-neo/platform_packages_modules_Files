@@ -897,14 +897,14 @@ class FileGridTest {
             assertThat(selection.selectedItems).containsExactly(testFiles[0])
 
             // Shift+Right from item 2 to item 3 performs range selection from anchor 2,
-            // preserving prior selection on item 0 and skipping item 1 (unselected anchor 2 is
-            // excluded)
+            // preserving prior selection on item 0 and skipping item 1
             composeTestRule.performKeyPress(
                 "test_file_2.txt",
                 listOf(Key.ShiftLeft, Key.DirectionRight),
             )
             node3.assertIsFocused()
-            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[3])
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[2], testFiles[3])
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
