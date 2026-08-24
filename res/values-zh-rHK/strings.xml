@@ -83,6 +83,7 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"取消靜音"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"影片位置：第 <xliff:g id="CURRENT">%1$s</xliff:g>，共 <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g>/<xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="no_preview_available" msgid="7657698607577052002">"無法預覽"</string>
     <string name="search_files_everywhere" msgid="781691066963024815">"在所有位置搜尋檔案"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"搜尋「<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>」"</string>
     <string name="filter_results" msgid="6765949461951645406">"篩選結果"</string>
@@ -92,13 +93,30 @@
     <string name="search_filter_location" msgid="944654038767287449">"位置"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"類型"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"上次修改日期"</string>
+    <!-- no translation found for search_results (8456769655358968784) -->
+    <skip />
     <string name="previous_page" msgid="7331503235370346672">"上一頁"</string>
     <string name="next_page" msgid="5323683524162255848">"下一頁"</string>
     <string name="save_button" msgid="3615324582671728848">"儲存"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"選取此資料夾"</string>
     <string name="file_name_label" msgid="6756033430244729029">"檔案名稱"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"檔案名稱不可留空"</string>
-    <string name="error_loading_image" msgid="4172365318769800723">"載入圖片時發生錯誤"</string>
     <string name="no_items" msgid="632018378986275942">"沒有項目"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"檔案資訊"</string>
+    <!-- no translation found for preview_close (4007257529132281992) -->
+    <skip />
+    <!-- no translation found for preview_details_title (5017464055344266386) -->
+    <skip />
+    <!-- no translation found for preview_general_info (2892743160731757528) -->
+    <skip />
+    <!-- no translation found for preview_image_info (7722609144429825508) -->
+    <skip />
+    <!-- no translation found for column_description (7307599655472730252) -->
+    <skip />
+    <!-- no translation found for column_dimensions (4067757875197003511) -->
+    <skip />
+    <!-- no translation found for column_source (7197830744824646456) -->
+    <skip />
+    <!-- no translation found for column_location (3471730417355057215) -->
+    <skip />
 </resources>

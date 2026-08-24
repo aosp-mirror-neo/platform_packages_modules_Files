@@ -83,6 +83,8 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"음소거 해제"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"동영상 위치: <xliff:g id="CURRENT">%1$s</xliff:g>/<xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g>/<xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <!-- no translation found for no_preview_available (7657698607577052002) -->
+    <skip />
     <string name="search_files_everywhere" msgid="781691066963024815">"모든 위치에서 파일 검색"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"\"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\" 검색"</string>
     <string name="filter_results" msgid="6765949461951645406">"검색 결과 필터링"</string>
@@ -92,13 +94,30 @@
     <string name="search_filter_location" msgid="944654038767287449">"위치"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"유형"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"최종 수정 날짜"</string>
+    <!-- no translation found for search_results (8456769655358968784) -->
+    <skip />
     <string name="previous_page" msgid="7331503235370346672">"이전 페이지"</string>
     <string name="next_page" msgid="5323683524162255848">"다음 페이지"</string>
     <string name="save_button" msgid="3615324582671728848">"저장"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"이 폴더 선택"</string>
     <string name="file_name_label" msgid="6756033430244729029">"파일 이름"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"파일 이름을 입력하세요."</string>
-    <string name="error_loading_image" msgid="4172365318769800723">"이미지 로드 오류"</string>
     <string name="no_items" msgid="632018378986275942">"항목 없음"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"파일 정보"</string>
+    <!-- no translation found for preview_close (4007257529132281992) -->
+    <skip />
+    <!-- no translation found for preview_details_title (5017464055344266386) -->
+    <skip />
+    <!-- no translation found for preview_general_info (2892743160731757528) -->
+    <skip />
+    <!-- no translation found for preview_image_info (7722609144429825508) -->
+    <skip />
+    <!-- no translation found for column_description (7307599655472730252) -->
+    <skip />
+    <!-- no translation found for column_dimensions (4067757875197003511) -->
+    <skip />
+    <!-- no translation found for column_source (7197830744824646456) -->
+    <skip />
+    <!-- no translation found for column_location (3471730417355057215) -->
+    <skip />
 </resources>

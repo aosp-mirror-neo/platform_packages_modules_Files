@@ -83,6 +83,8 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"დადუმების მოხსნა"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"ვიდეოს პოზიცია: <xliff:g id="CURRENT">%1$s</xliff:g> / <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g> / <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <!-- no translation found for no_preview_available (7657698607577052002) -->
+    <skip />
     <string name="search_files_everywhere" msgid="781691066963024815">"ფაილების ყველგან მოძიება"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"„<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>“-ის ძიება"</string>
     <string name="filter_results" msgid="6765949461951645406">"შედეგების გაფილტვრა"</string>
@@ -92,13 +94,22 @@
     <string name="search_filter_location" msgid="944654038767287449">"მდებარეობა"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"ტიპი"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"ბოლო ცვლილება:"</string>
+    <!-- no translation found for search_results (8456769655358968784) -->
+    <skip />
     <string name="previous_page" msgid="7331503235370346672">"წინა გვერდი"</string>
     <string name="next_page" msgid="5323683524162255848">"მომდევნო გვერდი"</string>
     <string name="save_button" msgid="3615324582671728848">"შენახვა"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"ამ საქაღალდის არჩევა"</string>
     <string name="file_name_label" msgid="6756033430244729029">"ფაილის სახელი"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"ფაილის სახელი არ შეიძლება იყოს ცარიელი"</string>
-    <string name="error_loading_image" msgid="4172365318769800723">"შეცდომა სურათის ჩატვირთვისას"</string>
     <string name="no_items" msgid="632018378986275942">"ერთეულები არ არის"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"ინფორმაცია ფაილზე"</string>
+    <string name="preview_close" msgid="4007257529132281992">"დახურვა"</string>
+    <string name="preview_details_title" msgid="5017464055344266386">"დეტალები"</string>
+    <string name="preview_general_info" msgid="2892743160731757528">"ზოგადი ინფორმაცია"</string>
+    <string name="preview_image_info" msgid="7722609144429825508">"სურათის ინფორმაცია"</string>
+    <string name="column_description" msgid="7307599655472730252">"აღწერილობა"</string>
+    <string name="column_dimensions" msgid="4067757875197003511">"ზომები"</string>
+    <string name="column_source" msgid="7197830744824646456">"წყარო"</string>
+    <string name="column_location" msgid="3471730417355057215">"მდებარეობა"</string>
 </resources>

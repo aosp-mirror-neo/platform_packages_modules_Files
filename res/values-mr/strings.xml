@@ -83,6 +83,7 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"अनम्यूट करा"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"व्हिडिओचे स्थान: <xliff:g id="TOTAL">%2$s</xliff:g> पैकी <xliff:g id="CURRENT">%1$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g> / <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="no_preview_available" msgid="7657698607577052002">"कोणतेही पूर्वावलोकन उपलब्‍ध नाही"</string>
     <string name="search_files_everywhere" msgid="781691066963024815">"सर्व ठिकाणी फाइल शोधा"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"\"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\" शोधा"</string>
     <string name="filter_results" msgid="6765949461951645406">"परिणाम फिल्टर करा"</string>
@@ -92,13 +93,22 @@
     <string name="search_filter_location" msgid="944654038767287449">"स्थान"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"प्रकार"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"शेवटच्या फेरबदलाचा कालावधी"</string>
+    <!-- no translation found for search_results (8456769655358968784) -->
+    <skip />
     <string name="previous_page" msgid="7331503235370346672">"मागील पेज"</string>
     <string name="next_page" msgid="5323683524162255848">"पुढील पेज"</string>
     <string name="save_button" msgid="3615324582671728848">"सेव्ह करा"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"हे फोल्डर निवडा"</string>
     <string name="file_name_label" msgid="6756033430244729029">"फाइलचे नाव"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"फाइलचे नाव रिकामी ठेवू शकत नाही"</string>
-    <string name="error_loading_image" msgid="4172365318769800723">"इमेज लोड करताना एरर आली"</string>
     <string name="no_items" msgid="632018378986275942">"कोणतेही आयटम नाहीत"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"फाइल माहिती"</string>
+    <string name="preview_close" msgid="4007257529132281992">"बंद करा"</string>
+    <string name="preview_details_title" msgid="5017464055344266386">"तपशील"</string>
+    <string name="preview_general_info" msgid="2892743160731757528">"सामान्य माहिती"</string>
+    <string name="preview_image_info" msgid="7722609144429825508">"इमेजची माहिती"</string>
+    <string name="column_description" msgid="7307599655472730252">"वर्णन"</string>
+    <string name="column_dimensions" msgid="4067757875197003511">"परिमाणे"</string>
+    <string name="column_source" msgid="7197830744824646456">"स्रोत"</string>
+    <string name="column_location" msgid="3471730417355057215">"स्थान"</string>
 </resources>

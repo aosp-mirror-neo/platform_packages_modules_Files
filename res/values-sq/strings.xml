@@ -76,23 +76,17 @@
     <string name="preview_next" msgid="7600852887237330845">"Para"</string>
     <string name="preview_open_in_new" msgid="8193415649155757072">"Hap në një të re"</string>
     <string name="preview_info" msgid="917390490365674173">"Informacione"</string>
-    <!-- no translation found for preview_video_playback_error (3980577730543794941) -->
-    <skip />
-    <!-- no translation found for preview_video_play (1696147942412019922) -->
-    <skip />
-    <!-- no translation found for preview_video_pause (8994192902728065530) -->
-    <skip />
-    <!-- no translation found for preview_video_mute (3603862387344363720) -->
-    <skip />
-    <!-- no translation found for preview_video_unmute (5958296499717517974) -->
-    <skip />
-    <!-- no translation found for preview_video_position (3696361790668881752) -->
-    <skip />
-    <!-- no translation found for preview_video_time_progress (5281260597901545029) -->
+    <string name="preview_video_playback_error" msgid="3980577730543794941">"Kjo video nuk mund të luhet"</string>
+    <string name="preview_video_play" msgid="1696147942412019922">"Luaj"</string>
+    <string name="preview_video_pause" msgid="8994192902728065530">"Vendos në pauzë"</string>
+    <string name="preview_video_mute" msgid="3603862387344363720">"Çaktivizo audion"</string>
+    <string name="preview_video_unmute" msgid="5958296499717517974">"Aktivizo audion"</string>
+    <string name="preview_video_position" msgid="3696361790668881752">"Pozicioni i videos: <xliff:g id="CURRENT">%1$s</xliff:g> nga <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g> / <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <!-- no translation found for no_preview_available (7657698607577052002) -->
     <skip />
     <string name="search_files_everywhere" msgid="781691066963024815">"Kërko skedarët kudo"</string>
-    <!-- no translation found for search_in_directory (3517375015704764526) -->
-    <skip />
+    <string name="search_in_directory" msgid="3517375015704764526">"Kërko në \"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\""</string>
     <string name="filter_results" msgid="6765949461951645406">"Filtro rezultatet"</string>
     <string name="clear_search_query" msgid="6858972442181206511">"Pastro termin e kërkimit"</string>
     <string name="search_back" msgid="4426186829926951682">"Prapa"</string>
@@ -100,15 +94,22 @@
     <string name="search_filter_location" msgid="944654038767287449">"Vendndodhja"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"Lloji"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"Modifikuar së fundi"</string>
+    <!-- no translation found for search_results (8456769655358968784) -->
+    <skip />
     <string name="previous_page" msgid="7331503235370346672">"Faqja e mëparshme"</string>
     <string name="next_page" msgid="5323683524162255848">"Faqja tjetër"</string>
     <string name="save_button" msgid="3615324582671728848">"Ruaj"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"Zgjidh këtë dosje"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Emri i skedarit"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Emri i skedarit nuk mund të jetë bosh"</string>
-    <string name="error_loading_image" msgid="4172365318769800723">"Gabim gjatë ngarkimit të imazhit"</string>
-    <!-- no translation found for no_items (632018378986275942) -->
-    <skip />
-    <!-- no translation found for preview_metadata_header_title (7182567364956881228) -->
-    <skip />
+    <string name="no_items" msgid="632018378986275942">"Nuk ka asnjë artikull"</string>
+    <string name="preview_metadata_header_title" msgid="7182567364956881228">"Informacionet e skedarit"</string>
+    <string name="preview_close" msgid="4007257529132281992">"Mbyll"</string>
+    <string name="preview_details_title" msgid="5017464055344266386">"Detajet"</string>
+    <string name="preview_general_info" msgid="2892743160731757528">"Informacione të përgjithshme"</string>
+    <string name="preview_image_info" msgid="7722609144429825508">"Informacionet e imazhit"</string>
+    <string name="column_description" msgid="7307599655472730252">"Përshkrimi"</string>
+    <string name="column_dimensions" msgid="4067757875197003511">"Përmasat"</string>
+    <string name="column_source" msgid="7197830744824646456">"Burimi"</string>
+    <string name="column_location" msgid="3471730417355057215">"Vendndodhja"</string>
 </resources>
