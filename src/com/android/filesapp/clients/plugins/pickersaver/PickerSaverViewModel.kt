@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.plugins.pickersaver
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.filesapp.R
@@ -28,6 +29,7 @@ import com.android.filesapp.clients.shared.navigation.Route
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.shared.Item
+import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.CapabilityMatch
 import com.android.filesapp.shared.capability.UriResolvable
@@ -55,8 +57,14 @@ import kotlinx.coroutines.launch
  * @property fileName The target file name for the new document.
  * @property hasInteracted Whether the user has interacted with the file name input. This is used to
  *   defer showing validation errors until after interaction occurs.
+ * @property customErrorResId An optional string resource ID representing an asynchronous error,
+ *   such as a creation failure.
  */
-data class CreateDocumentState(val fileName: String = "", val hasInteracted: Boolean = false)
+data class CreateDocumentState(
+    val fileName: String = "",
+    val hasInteracted: Boolean = false,
+    val customErrorResId: Int? = null,
+)
 
 @HiltViewModel
 class PickerSaverViewModel
@@ -91,7 +99,9 @@ constructor(
     /** Updates [fileName] state only when in a CreateDocument session. */
     fun setFileName(name: String) {
         if (session.state.type == SessionType.CreateDocument) {
-            _createDocumentState.update { it.copy(fileName = name, hasInteracted = true) }
+            _createDocumentState.update {
+                it.copy(fileName = name, hasInteracted = true, customErrorResId = null)
+            }
         }
     }
 
@@ -99,10 +109,11 @@ constructor(
     val fileNameError: StateFlow<Int?> by lazy {
         _createDocumentState
             .map { state ->
-                if (state.hasInteracted && state.fileName.isEmpty()) {
-                    R.string.file_name_error_empty
-                } else {
-                    null
+                when {
+                    state.customErrorResId != null -> state.customErrorResId
+                    state.hasInteracted && state.fileName.isEmpty() ->
+                        R.string.file_name_error_empty
+                    else -> null
                 }
             }
             .stateIn(
@@ -201,7 +212,41 @@ constructor(
                     }
                 }
                 SessionType.CreateDocument -> {
-                    // TODO(b/530862787): Implement CreateDocument action
+                    val item = (directoryItem.value as? LoadingResponse.Success)?.data
+                    val creatable = item?.capabilities?.childCreatable
+                    val name = _createDocumentState.value.fileName
+                    if (creatable != null && name.isNotEmpty()) {
+                        val rawMimeType = session.state.mimeTypes.firstOrNull()
+                        val mimeType =
+                            if (rawMimeType.isNullOrBlank() || rawMimeType == "*/*") {
+                                MimeType.File("application/octet-stream")
+                            } else {
+                                MimeType(rawMimeType)
+                            }
+                        // ChildCreatable.create is main-safe and executes its IO operations on the
+                        // background dispatcher.
+                        creatable
+                            .create(name, mimeType)
+                            .onSuccess { createdItem ->
+                                val resolvable = createdItem.capabilities.uriResolvable
+                                if (resolvable != null) {
+                                    sessionResult.finishWithUriResolvers(
+                                        listOf(resolvable),
+                                        redacted = false,
+                                    )
+                                } else {
+                                    Log.e(
+                                        TAG,
+                                        "Created item does not possess UriResolvable capability: $name",
+                                    )
+                                    emitSaveError()
+                                }
+                            }
+                            .onFailure { e ->
+                                Log.e(TAG, "Failed to create document: $name", e)
+                                emitSaveError()
+                            }
+                    }
                 }
                 SessionType.Manager,
                 SessionType.Viewer -> {
@@ -211,7 +256,15 @@ constructor(
         }
     }
 
+    private fun emitSaveError() {
+        _createDocumentState.update { it.copy(customErrorResId = R.string.save_error) }
+    }
+
     fun onSecondaryActionClick() {
         sessionResult.cancel()
+    }
+
+    companion object {
+        private const val TAG = "PickerSaverViewModel"
     }
 }
