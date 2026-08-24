@@ -25,8 +25,10 @@ import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import android.provider.DocumentsProvider
 import android.util.Log
+import android.webkit.MimeTypeMap
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.getSystemService
 import com.android.filesapp.shared.providers.local.LdpUriUtils
@@ -36,6 +38,10 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
+import java.util.Locale
+import kotlin.io.path.extension
+import kotlin.io.path.readAttributes
 
 /**
  * [LocalDocumentsProvider] (LDP) is an internal [DocumentsProvider] implementation that handles
@@ -285,9 +291,37 @@ class LocalDocumentsProvider : DocumentsProvider() {
         throw UnsupportedOperationException("findDocumentPath is not yet implemented.")
     }
 
+    /**
+     * Resolves the MIME type of the requested document.
+     *
+     * @param documentId the document to check.
+     * @return the resolved MIME type, or [MIME_TYPE_DEFAULT] if unknown.
+     * @throws FileNotFoundException if the document does not exist or cannot be accessed.
+     */
     override fun getDocumentType(documentId: String): String {
-        // TODO(b/526662296): Implement document type semantics.
-        throw UnsupportedOperationException("getDocumentType is not yet implemented.")
+        val path = parseDocumentId(documentId).path
+
+        val attrs =
+            try {
+                path.readAttributes<BasicFileAttributes>()
+            } catch (e: IOException) {
+                // DocumentsProvider contract requires throwing FileNotFoundException upon access
+                // failures.
+                throw FileNotFoundException("File not found: $path").apply { initCause(e) }
+            }
+
+        if (attrs.isDirectory) {
+            return Document.MIME_TYPE_DIR
+        }
+
+        val extension = path.extension
+        if (extension.isEmpty()) {
+            return MIME_TYPE_DEFAULT
+        }
+
+        val mimeType =
+            MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase(Locale.ROOT))
+        return mimeType ?: MIME_TYPE_DEFAULT
     }
 
     override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean {
@@ -319,8 +353,10 @@ class LocalDocumentsProvider : DocumentsProvider() {
     }
 
     companion object {
-        private const val TAG = "LocalDocumentsProvider"
         const val AUTHORITY = "com.android.filesapp.local.documents"
+
+        private const val TAG = "LocalDocumentsProvider"
+        private const val MIME_TYPE_DEFAULT = "application/octet-stream"
 
         private val DEFAULT_ROOT_PROJECTION =
             arrayOf(
