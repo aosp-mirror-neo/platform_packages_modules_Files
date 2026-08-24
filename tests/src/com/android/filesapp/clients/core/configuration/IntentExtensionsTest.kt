@@ -124,6 +124,16 @@ class IntentExtensionsTest {
     }
 
     @Test
+    fun setSafResult_openDocumentTree_alreadyTreeDocumentUri_preservesTreeDocumentUri() {
+        val uri = Uri.parse("content://com.example.provider/tree/tree123/document/doc456")
+        val intent = Intent()
+
+        intent.setSafResult(listOf(uri), SessionType.OpenDocumentTree, null)
+
+        assertThat(intent.data).isEqualTo(uri)
+    }
+
+    @Test
     fun setSafResult_openDocumentTree_invalidNonDocumentUri_throwsIllegalArgumentException() {
         val uri = Uri.parse("content://com.example.provider/other/123")
         val intent = Intent()
