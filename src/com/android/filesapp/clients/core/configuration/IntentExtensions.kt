@@ -84,6 +84,29 @@ fun Intent.getPrompt(): String? = getString(DocumentsContract.EXTRA_PROMPT)
 fun Intent.showsAdvanced(): Boolean = getBoolean(DocumentsContract.EXTRA_SHOW_ADVANCED)
 
 /**
+ * Resolves a tree document URI for this [Uri], preserving cross-user information if present.
+ *
+ * @return The tree document URI if this is already a tree URI or a convertible document URI, or
+ *   null otherwise.
+ */
+private fun Uri.treeDocumentUriOrNull(): Uri? {
+    if (DocumentsContract.isTreeUri(this)) {
+        return this
+    }
+    if (pathSegments.size < 2 || pathSegments[0] != "document") {
+        return null
+    }
+    val docId = DocumentsContract.getDocumentId(this)
+    val hostAuthority = host ?: authority ?: return null
+    val baseTreeUri = DocumentsContract.buildTreeDocumentUri(hostAuthority, docId)
+    return if (encodedAuthority != null && encodedAuthority != hostAuthority) {
+        baseTreeUri.buildUpon().encodedAuthority(encodedAuthority).build()
+    } else {
+        baseTreeUri
+    }
+}
+
+/**
  * Mutates and configures this intent with the resulting picked URIs and corresponding intent
  * permissions mimicking standard DocumentsUI behaviour.
  */
@@ -95,7 +118,15 @@ fun Intent.setSafResult(uris: List<Uri>, type: SessionType, mimeTypes: Set<Strin
     require(uris.isNotEmpty()) { "Cannot build SAF result with an empty list of URIs" }
 
     if (uris.size == 1) {
-        this.data = uris.first()
+        val uri = uris.first()
+        this.data =
+            if (type == SessionType.OpenDocumentTree) {
+                requireNotNull(uri.treeDocumentUriOrNull()) {
+                    "Cannot convert non-document URI to a tree document URI: $uri"
+                }
+            } else {
+                uri
+            }
     } else {
         val resolvedMimeTypes = mimeTypes?.toTypedArray() ?: arrayOf("*/*")
         val clipData = ClipData(null, resolvedMimeTypes, ClipData.Item(uris.first()))
