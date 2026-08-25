@@ -15,26 +15,15 @@
  */
 package com.android.filesapp.services.local.documents
 
-import android.annotation.SuppressLint
-import android.content.ContentResolver
 import android.content.Context
-import android.database.ContentObserver
-import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.DocumentsContract
 import androidx.core.database.getLongOrNull
+import com.android.filesapp.services.local.observeQuery
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.localservice.FlowResult
-import com.android.filesapp.shared.localservice.LoadingResponse
-import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOn
 
 sealed interface DocumentsQuery {
     val authority: String
@@ -222,86 +211,3 @@ private fun optional(index: Int): Int? =
     } else {
         index
     }
-
-/**
- * Performs the DocumentsProvider query specified in the [uri], then observes the returned cursor
- * and re-queries when a change is signalled.
- *
- * @param context The ser-specific context where the query is run.
- * @param backgroundDispatcher The dispatcher to run any operations performing Binder calls.
- * @param uri The URI of the root(s) or document(s) to query.
- * @param projection Fields to read from the cursor.
- * @param limit The max number of rows to read from the cursor.
- * @param handler The function to read rows from the cursor. Runs on [backgroundDispatcher].
- */
-@SuppressLint("Recycle")
-private fun <T> observeQuery(
-    context: Context,
-    backgroundDispatcher: CoroutineDispatcher,
-    uri: Uri,
-    projection: Array<String>,
-    limit: Int?,
-    queryArgs: Bundle? = null,
-    handler: (Cursor) -> T,
-): FlowResult<List<T>> =
-    channelFlow {
-            try {
-                // TODO(b/505174337): Configure ANR timeout.
-                context.contentResolver.acquireUnstableContentProviderClient(uri)?.use { client ->
-                    val args = queryArgs ?: Bundle()
-                    if (limit != null) {
-                        args.putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
-                    }
-                    while (true) {
-                        // TODO(b/512281882): A CancellationSignal should cancel this call when the
-                        // coroutine is cancelled, but it's not propagated to the provider right
-                        // now.
-                        client.query(uri, projection, args, /* cancellationSignal= */ null)?.use {
-                            cursor ->
-                            // Start tracking content changes from this cursor immediately.
-                            val contentChanged = MutableStateFlow(false)
-                            val observer =
-                                object : ContentObserver(Handler(Looper.getMainLooper())) {
-                                    override fun onChange(selfChange: Boolean) {
-                                        super.onChange(selfChange)
-                                        // Guard against multiple consecutive notifications that
-                                        // get queued
-                                        // to the handler.
-                                        if (contentChanged.value) {
-                                            return
-                                        }
-                                        contentChanged.value = true
-                                        cursor.unregisterContentObserver(this)
-                                    }
-                                }
-                            cursor.registerContentObserver(observer)
-                            val allItems = sequence {
-                                while (cursor.moveToNext() && !contentChanged.value) {
-                                    yield(handler(cursor))
-                                }
-                            }
-                            if (contentChanged.value) {
-                                continue
-                            }
-                            val items =
-                                if (limit != null) {
-                                        allItems.take(limit)
-                                    } else {
-                                        allItems
-                                    }
-                                    .toList()
-                            send(LoadingResponse.Success(items))
-                            // Wait for a notification change on the cursor.
-                            contentChanged.first { it }
-                        }
-                            ?: run {
-                                send(LoadingResponse.Error(IOException("query: null cursor")))
-                                break
-                            }
-                    }
-                } ?: send(LoadingResponse.Error(IOException("query: null client")))
-            } catch (e: Exception) {
-                send(LoadingResponse.Error(e))
-            }
-        }
-        .flowOn(backgroundDispatcher)
