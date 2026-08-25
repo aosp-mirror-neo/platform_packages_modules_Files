@@ -76,23 +76,17 @@
     <string name="preview_next" msgid="7600852887237330845">"Επόμενο"</string>
     <string name="preview_open_in_new" msgid="8193415649155757072">"Άνοιγμα σε νέο"</string>
     <string name="preview_info" msgid="917390490365674173">"Πληροφορίες"</string>
-    <!-- no translation found for preview_video_playback_error (3980577730543794941) -->
-    <skip />
-    <!-- no translation found for preview_video_play (1696147942412019922) -->
-    <skip />
-    <!-- no translation found for preview_video_pause (8994192902728065530) -->
-    <skip />
-    <!-- no translation found for preview_video_mute (3603862387344363720) -->
-    <skip />
-    <!-- no translation found for preview_video_unmute (5958296499717517974) -->
-    <skip />
-    <!-- no translation found for preview_video_position (3696361790668881752) -->
-    <skip />
-    <!-- no translation found for preview_video_time_progress (5281260597901545029) -->
+    <string name="preview_video_playback_error" msgid="3980577730543794941">"Δεν είναι δυνατή η αναπαραγωγή αυτού του βίντεο"</string>
+    <string name="preview_video_play" msgid="1696147942412019922">"Αναπαραγωγή"</string>
+    <string name="preview_video_pause" msgid="8994192902728065530">"Παύση"</string>
+    <string name="preview_video_mute" msgid="3603862387344363720">"Σίγαση"</string>
+    <string name="preview_video_unmute" msgid="5958296499717517974">"Κατάργηση σίγασης"</string>
+    <string name="preview_video_position" msgid="3696361790668881752">"Θέση βίντεο: <xliff:g id="CURRENT">%1$s</xliff:g> από <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g>/<xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <!-- no translation found for no_preview_available (7657698607577052002) -->
     <skip />
     <string name="search_files_everywhere" msgid="781691066963024815">"Αναζήτηση αρχείων παντού"</string>
-    <!-- no translation found for search_in_directory (3517375015704764526) -->
-    <skip />
+    <string name="search_in_directory" msgid="3517375015704764526">"Αναζήτηση <xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>"</string>
     <string name="filter_results" msgid="6765949461951645406">"Φιλτράρισμα αποτελεσμάτων"</string>
     <string name="clear_search_query" msgid="6858972442181206511">"Διαγραφή ερωτήματος αναζήτησης"</string>
     <string name="search_back" msgid="4426186829926951682">"Πίσω"</string>
@@ -100,15 +94,30 @@
     <string name="search_filter_location" msgid="944654038767287449">"Τοποθεσία"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"Τύπος"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"Τελευταία τροποποίηση"</string>
+    <!-- no translation found for search_results (8456769655358968784) -->
+    <skip />
     <string name="previous_page" msgid="7331503235370346672">"Προηγούμενη σελίδα"</string>
     <string name="next_page" msgid="5323683524162255848">"Επόμενη σελίδα"</string>
     <string name="save_button" msgid="3615324582671728848">"Αποθήκευση"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"Επιλογή αυτού του φακέλου"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Όνομα αρχείου"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Το όνομα αρχείου δεν μπορεί να είναι κενό"</string>
-    <string name="error_loading_image" msgid="4172365318769800723">"Σφάλμα κατά τη φόρτωση εικόνας"</string>
-    <!-- no translation found for no_items (632018378986275942) -->
+    <string name="no_items" msgid="632018378986275942">"Δεν υπάρχουν στοιχεία"</string>
+    <string name="preview_metadata_header_title" msgid="7182567364956881228">"Πληροφορίες αρχείου"</string>
+    <!-- no translation found for preview_close (4007257529132281992) -->
     <skip />
-    <!-- no translation found for preview_metadata_header_title (7182567364956881228) -->
+    <!-- no translation found for preview_details_title (5017464055344266386) -->
+    <skip />
+    <!-- no translation found for preview_general_info (2892743160731757528) -->
+    <skip />
+    <!-- no translation found for preview_image_info (7722609144429825508) -->
+    <skip />
+    <!-- no translation found for column_description (7307599655472730252) -->
+    <skip />
+    <!-- no translation found for column_dimensions (4067757875197003511) -->
+    <skip />
+    <!-- no translation found for column_source (7197830744824646456) -->
+    <skip />
+    <!-- no translation found for column_location (3471730417355057215) -->
     <skip />
 </resources>

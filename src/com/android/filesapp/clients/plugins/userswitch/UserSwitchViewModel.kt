@@ -17,6 +17,12 @@
 package com.android.filesapp.clients.plugins.userswitch
 
 import android.content.Context
+import android.os.UserHandle
+import android.os.UserManager
+import android.util.Log
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.filesapp.R
@@ -27,10 +33,17 @@ import com.android.filesapp.clients.shared.user.UserMonitor
 import com.android.filesapp.clients.shared.user.UserProfile
 import com.android.filesapp.clients.shared.user.UserProfile.DisabledReason
 import com.android.filesapp.clients.shared.user.UserProfileState
+import com.android.filesapp.shared.Background
+import com.android.filesapp.shared.extensions.requireSystemService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -59,7 +72,45 @@ constructor(
     private val userMonitor: UserMonitor,
     private val navigator: Navigator,
     @param:ApplicationContext private val context: Context,
+    @param:Background private val backgroundDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
+
+    private val badgeCache = ConcurrentHashMap<UserHandle, Deferred<ImageBitmap?>>()
+
+    /**
+     * Resolves and returns the cached badge icon for the specified [UserProfile] on the background
+     * dispatcher.
+     *
+     * @param profile The user profile to resolve the badge for.
+     * @return The [ImageBitmap] badge if available, or null.
+     */
+    suspend fun getUserBadge(profile: UserProfile): ImageBitmap? =
+        badgeCache
+            .computeIfAbsent(profile.handle) { handle ->
+                viewModelScope
+                    .async(backgroundDispatcher) {
+                        runCatching {
+                                val userContext = context.createContextAsUser(handle, 0)
+                                val userManager =
+                                    userContext.requireSystemService<UserManager>().getOrThrow()
+                                userManager.userBadge?.toBitmap()?.asImageBitmap()
+                            }
+                            .onFailure { e ->
+                                if (e is CancellationException) throw e
+                                Log.e(TAG, "Failed to get user badge for user $handle", e)
+                            }
+                            .getOrNull()
+                    }
+                    .apply {
+                        // Evict failed or cancelled deferred results to allow subsequent retries.
+                        invokeOnCompletion { err ->
+                            if (err != null) {
+                                badgeCache.remove(handle)
+                            }
+                        }
+                    }
+            }
+            .await()
 
     /** The state of available profiles for the switcher UI. */
     val switchUiState: StateFlow<UserSwitchUiState> =
@@ -186,6 +237,7 @@ constructor(
     }
 
     companion object {
+        private const val TAG = "UserSwitchViewModel"
         private const val STATE_FLOW_STOP_TIMEOUT_MS = 5000L
     }
 }

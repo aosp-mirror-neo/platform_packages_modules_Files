@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
+import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.Thumbnail
 import com.android.filesapp.clients.shared.composables.fileview.displayMimeType
 import com.android.filesapp.clients.shared.composables.fileview.displaySizeBytes
@@ -46,6 +47,7 @@ import com.android.filesapp.clients.shared.composables.fileview.interaction.Loca
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
 import com.android.filesapp.clients.shared.composables.fileview.interaction.thumbnailInteraction
 import com.android.filesapp.clients.shared.composables.fileview.itemBackground
+import com.android.filesapp.clients.shared.composables.fileview.itemOpacity
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.shared.Root
@@ -75,7 +77,9 @@ fun ListItemScope.CompactRow() {
             .joinToString(" • ")
             .ifEmpty { null }
 
-    Column {
+    val isEnabled = interactionState.value !is ItemInteractionState.Disabled
+
+    Column(modifier = Modifier.itemOpacity(interactionState.value)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
@@ -88,6 +92,7 @@ fun ListItemScope.CompactRow() {
                         focusRequester,
                         isSelectionActive = { selection.state.value.items.isNotEmpty() },
                         onIntent,
+                        enabled = isEnabled,
                     ),
         ) {
             Thumbnail(
@@ -100,7 +105,7 @@ fun ListItemScope.CompactRow() {
                             start = MaterialTheme.spacing.small1,
                             end = MaterialTheme.spacing.small4,
                         )
-                        .thumbnailInteraction(focusRequester, onIntent),
+                        .thumbnailInteraction(focusRequester, onIntent, enabled = isEnabled),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(

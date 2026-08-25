@@ -42,6 +42,7 @@ import androidx.paging.testing.asPagingSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.core.shell.FilesTheme
+import com.android.filesapp.clients.shared.composables.fileview.GRID_DISABLED_ALPHA
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
@@ -50,6 +51,7 @@ import com.android.filesapp.clients.shared.selection.SelectionMode
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.MimeType
+import com.android.filesapp.tests.extensions.assertItemOpacity
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.android.filesapp.tests.extensions.performKeyPress
 import com.android.filesapp.tests.helpers.createTestFile
@@ -101,6 +103,7 @@ class FileGridTest {
         onActivate: (Item) -> Unit = {},
         items: List<Item> = createTestFiles(2),
         selection: SelectionImpl<Item> = SelectionImpl(),
+        isItemEnabled: (Item) -> Boolean = { true },
         block: (SelectionImpl<Item>) -> Unit,
     ) {
         val state =
@@ -121,7 +124,12 @@ class FileGridTest {
                     // Fixed 320dp width ensures exactly 2 columns fit (320dp / 160dp minSize)
                     // deterministically across all screen sizes and prevents overflowing screen
                     // bounds.
-                    FileGrid(state = state, onActivate, modifier = Modifier.width(320.dp))
+                    FileGrid(
+                        state = state,
+                        onActivate = onActivate,
+                        modifier = Modifier.width(320.dp),
+                        isItemEnabled = isItemEnabled,
+                    )
                 }
             }
         }
@@ -897,14 +905,14 @@ class FileGridTest {
             assertThat(selection.selectedItems).containsExactly(testFiles[0])
 
             // Shift+Right from item 2 to item 3 performs range selection from anchor 2,
-            // preserving prior selection on item 0 and skipping item 1 (unselected anchor 2 is
-            // excluded)
+            // preserving prior selection on item 0 and skipping item 1
             composeTestRule.performKeyPress(
                 "test_file_2.txt",
                 listOf(Key.ShiftLeft, Key.DirectionRight),
             )
             node3.assertIsFocused()
-            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[3])
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[2], testFiles[3])
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
@@ -1029,6 +1037,39 @@ class FileGridTest {
         nodeB0.assertIsNotFocused()
         nodeB1.assertIsNotFocused()
         assertThat(selection2.selectedItems).isEmpty()
+    }
+
+    @Test
+    fun fileGrid_withIsItemEnabledPredicate_disablesNonMatchingItems() {
+        val testFiles = createTestFiles(3)
+        val onActivate: (Item) -> Unit = mock()
+
+        withFileGrid(
+            onActivate = onActivate,
+            items = testFiles,
+            isItemEnabled = { it.displayName != "test_file_1.txt" },
+        ) { selection ->
+            // Disabled item has disabled opacity
+            composeTestRule.onNodeWithText("test_file_1.txt").assertItemOpacity(GRID_DISABLED_ALPHA)
+
+            // Enabled items have full opacity
+            composeTestRule.onNodeWithText("test_file_0.txt").assertItemOpacity(1f)
+            composeTestRule.onNodeWithText("test_file_2.txt").assertItemOpacity(1f)
+
+            // Disabled item cannot be clicked/selected
+            composeTestRule.onNodeWithText("test_file_1.txt").performTouchInput { click() }
+            verifyNoInteractions(onActivate)
+            assertThat(selection.selectedItems).isEmpty()
+
+            // Disabled item is not focusable
+            composeTestRule
+                .onNode(isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt"))))
+                .assertDoesNotExist()
+
+            // Enabled items are interactive
+            composeTestRule.onNodeWithText("test_file_0.txt").performTouchInput { click() }
+            verify(onActivate).invoke(testFiles[0])
+        }
     }
 }
 

@@ -18,15 +18,23 @@ package com.android.filesapp.providers.local
 
 import android.Manifest.permission.MANAGE_DOCUMENTS
 import android.content.pm.ProviderInfo
+import android.provider.DocumentsContract.Document
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import java.io.FileNotFoundException
+import java.io.IOException
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.util.UUID
+import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteRecursively
+import kotlin.io.path.writeText
 import kotlin.test.assertFailsWith
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +55,14 @@ class LocalDocumentsProviderTest {
     fun setUp() {
         hiltRule.inject()
         provider = attachProvider()
+    }
+
+    @OptIn(ExperimentalPathApi::class)
+    @After
+    fun tearDown() {
+        try {
+            primaryRoot.resolve(TEST_DIR_NAME).deleteRecursively()
+        } catch (ignored: IOException) {}
     }
 
     @Test
@@ -284,6 +300,53 @@ class LocalDocumentsProviderTest {
         assertThat(isChild).isFalse()
     }
 
+    @Test
+    fun getDocumentType_directories_returnsDirectoryMimeType() {
+        val standardDir =
+            provider.getDocumentType(createTestDocument("testDir", isDirectory = true))
+        val extDir = provider.getDocumentType(createTestDocument("archive.zip", isDirectory = true))
+        val rootDir =
+            provider.getDocumentType(provider.buildDocumentId(VOLUME_PRIMARY, primaryRoot))
+
+        assertThat(standardDir).isEqualTo(Document.MIME_TYPE_DIR)
+        assertThat(extDir).isEqualTo(Document.MIME_TYPE_DIR)
+        assertThat(rootDir).isEqualTo(Document.MIME_TYPE_DIR)
+    }
+
+    @Test
+    fun getDocumentType_unknownExtensions_returnsDefaultMimeType() {
+        val noExt = provider.getDocumentType(createTestDocument("README"))
+        val unknownExt = provider.getDocumentType(createTestDocument("test.customext123"))
+        val dotfile = provider.getDocumentType(createTestDocument(".gitignore"))
+        val trailingDot = provider.getDocumentType(createTestDocument("file."))
+
+        assertThat(noExt).isEqualTo(MIME_TYPE_DEFAULT)
+        assertThat(unknownExt).isEqualTo(MIME_TYPE_DEFAULT)
+        assertThat(dotfile).isEqualTo(MIME_TYPE_DEFAULT)
+        assertThat(trailingDot).isEqualTo(MIME_TYPE_DEFAULT)
+    }
+
+    @Test
+    fun getDocumentType_knownExtensions_returnsCorrectMimeTypes() {
+        val text = provider.getDocumentType(createTestDocument("test.txt"))
+        val uppercase = provider.getDocumentType(createTestDocument("IMAGE.PnG"))
+        val multiDot = provider.getDocumentType(createTestDocument("archive.tar.gz"))
+        val dotfileWithExt = provider.getDocumentType(createTestDocument(".config.json"))
+
+        assertThat(text).isEqualTo(MIME_TYPE_TEXT_PLAIN)
+        assertThat(uppercase).isEqualTo(MIME_TYPE_IMAGE_PNG)
+        assertThat(multiDot).isEqualTo(MIME_TYPE_APP_GZIP)
+        assertThat(dotfileWithExt).isEqualTo(MIME_TYPE_APP_JSON)
+    }
+
+    @Test
+    fun getDocumentType_nonExistentFile_throwsFileNotFoundException() {
+        val targetPath = primaryRoot.resolve("does_not_exist.txt")
+        val documentId = provider.buildDocumentId(VOLUME_PRIMARY, targetPath)
+
+        assertFailsWith<FileNotFoundException> { provider.getDocumentType(documentId) }
+    }
+
     private fun attachProvider(): LocalDocumentsProvider {
         val provider = LocalDocumentsProvider()
         val info =
@@ -298,7 +361,24 @@ class LocalDocumentsProviderTest {
         return provider
     }
 
+    private fun createTestDocument(filename: String, isDirectory: Boolean = false): String {
+        val path = primaryRoot.resolve(TEST_DIR_NAME).resolve(filename)
+        if (isDirectory) {
+            path.createDirectories()
+        } else {
+            path.parent?.createDirectories()
+            path.writeText("test")
+        }
+        return provider.buildDocumentId(VOLUME_PRIMARY, path)
+    }
+
     companion object {
+        private val TEST_DIR_NAME = "Downloads/LdpTests_tmp_${UUID.randomUUID()}"
         private const val VOLUME_PRIMARY = "primary"
+        private const val MIME_TYPE_DEFAULT = "application/octet-stream"
+        private const val MIME_TYPE_TEXT_PLAIN = "text/plain"
+        private const val MIME_TYPE_IMAGE_PNG = "image/png"
+        private const val MIME_TYPE_APP_GZIP = "application/gzip"
+        private const val MIME_TYPE_APP_JSON = "application/json"
     }
 }

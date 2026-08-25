@@ -83,6 +83,8 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"Укључи звук"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"Позиција видеа: <xliff:g id="CURRENT">%1$s</xliff:g> од <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g>/<xliff:g id="TOTAL">%2$s</xliff:g>"</string>
+    <!-- no translation found for no_preview_available (7657698607577052002) -->
+    <skip />
     <string name="search_files_everywhere" msgid="781691066963024815">"Претражи фајлове свуда"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"Претражите „<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>“"</string>
     <string name="filter_results" msgid="6765949461951645406">"Филтрирај резултате"</string>
@@ -92,13 +94,22 @@
     <string name="search_filter_location" msgid="944654038767287449">"Локација"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"Тип"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"Датум последње измене"</string>
+    <!-- no translation found for search_results (8456769655358968784) -->
+    <skip />
     <string name="previous_page" msgid="7331503235370346672">"Претходна страница"</string>
     <string name="next_page" msgid="5323683524162255848">"Следећа страница"</string>
     <string name="save_button" msgid="3615324582671728848">"Сачувај"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"Изабери овај фолдер"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Назив фајла"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Назив фајла не може да буде празан"</string>
-    <string name="error_loading_image" msgid="4172365318769800723">"Грешка при учитавању слике"</string>
     <string name="no_items" msgid="632018378986275942">"Нема ставки"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Информације о фајлу"</string>
+    <string name="preview_close" msgid="4007257529132281992">"Затвори"</string>
+    <string name="preview_details_title" msgid="5017464055344266386">"Детаљи"</string>
+    <string name="preview_general_info" msgid="2892743160731757528">"Опште информације"</string>
+    <string name="preview_image_info" msgid="7722609144429825508">"Информације о слици"</string>
+    <string name="column_description" msgid="7307599655472730252">"Опис"</string>
+    <string name="column_dimensions" msgid="4067757875197003511">"Димензије"</string>
+    <string name="column_source" msgid="7197830744824646456">"Извор"</string>
+    <string name="column_location" msgid="3471730417355057215">"Локација"</string>
 </resources>

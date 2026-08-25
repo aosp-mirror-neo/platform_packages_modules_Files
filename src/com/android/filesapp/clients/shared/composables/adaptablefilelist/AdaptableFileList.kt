@@ -29,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEvent
@@ -41,6 +42,7 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.
 import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
 import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
+import com.android.filesapp.clients.shared.composables.fileview.NavigationState
 import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
@@ -57,12 +59,21 @@ import com.android.filesapp.shared.Item
  *
  * This component acts as a central coordinator for selection, interaction, and data fetching,
  * delegating the actual UI rendering of headers and items to the [Layout] slot-based system.
+ *
+ * @param isItemEnabled Predicate that determines whether an item is enabled and interactive.
+ *   Disabled items cannot be selected, focused, or activated.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Modifier) {
+fun AdaptableFileList(
+    state: ItemsState,
+    layout: Layout,
+    modifier: Modifier = Modifier,
+    isItemEnabled: (Item) -> Boolean = { true },
+) {
     val lazyListState = rememberLazyListState()
     val selection = LocalSelection.current
+    val navigationState = rememberSaveable { mutableStateOf(NavigationState()) }
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
     val currentDownKeyEvent = remember { mutableStateOf<KeyEvent?>(null) }
     val pagingItems = state.items.collectAsLazyPagingItems()
@@ -70,6 +81,7 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
     val handleIntent =
         rememberItemIntentHandler(
             selection = selection,
+            navigationState = navigationState,
             onActivate = layout.onActivate,
             getItemsInRange = { start, end ->
                 getLinearRange(pagingItems.itemSnapshotList.items, start, end)
@@ -108,7 +120,12 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
                             val item = pagingItems[index] ?: return@items
 
                             val interactionState =
-                                rememberItemInteractionState(item.id, selection, isDesktop)
+                                rememberItemInteractionState(
+                                    itemId = item.id,
+                                    selection = selection,
+                                    isDesktop = isDesktop,
+                                    isEnabled = isItemEnabled(item),
+                                )
 
                             val scope =
                                 ListItemScopeImpl(

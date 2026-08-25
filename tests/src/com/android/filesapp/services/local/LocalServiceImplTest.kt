@@ -33,7 +33,6 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +60,7 @@ class LocalServiceImplTest {
     fun setUp() {
         dataSourceProvider = FakeDataSourceProvider()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = DbTestUtils.createInMemoryDb(context, testDispatcher.asExecutor())
+        database = DbTestUtils.createInMemoryDb(context, testDispatcher)
     }
 
     @After

@@ -44,4 +44,4 @@ interface LocalServiceForActiveUser {
     /** Enqueues a batch of items for deletion across all necessary backends. */
     suspend fun enqueueDelete(deletables: List<Deletable>): Result<OperationId>
 }
-// LINT.ThenChange(packages/modules/Files/src/com/android/filesapp/shared/localservice/LocalService.kt:LocalService)
+// LINT.ThenChange(/src/com/android/filesapp/shared/localservice/LocalService.kt:LocalService)

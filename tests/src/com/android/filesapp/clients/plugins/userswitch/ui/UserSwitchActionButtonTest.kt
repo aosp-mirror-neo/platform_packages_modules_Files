@@ -51,34 +51,6 @@ class UserSwitchActionButtonTest {
     private val workProfile = UserProfile(otherHandle, R.string.profile_label_work)
 
     @Test
-    fun activeProfile_showsWithActiveLabel() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val contentDescription =
-            context.getString(R.string.user_profile_switcher_content_description)
-
-        composeTestRule.setContent {
-            UserSwitchActionButton(
-                activeProfile = personalProfile,
-                allProfiles = listOf(personalProfile, workProfile),
-                onProfileSelected = {},
-            )
-        }
-
-        // Open menu
-        composeTestRule.onNodeWithContentDescription(contentDescription).performClick()
-
-        // Verify Personal is (Active)
-        val personalLabel = context.getString(R.string.profile_label_personal)
-        val activeLabel = context.getString(R.string.active_profile_label, personalLabel)
-
-        composeTestRule.onNodeWithText(activeLabel).assertExists()
-
-        // Verify Work is not (Active)
-        val workLabel = context.getString(R.string.profile_label_work)
-        composeTestRule.onNodeWithText(workLabel).assertExists()
-    }
-
-    @Test
     fun clickProfile_callsChangeProfile() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val contentDescription =

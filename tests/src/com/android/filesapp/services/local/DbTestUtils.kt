@@ -17,16 +17,15 @@
 package com.android.filesapp.services.local
 
 import android.content.Context
-import androidx.room.Room
-import java.util.concurrent.Executor
+import androidx.room3.Room
+import kotlin.coroutines.CoroutineContext
 
 object DbTestUtils {
     /** Creates a configured in-memory [CacheDatabase] for tests. */
-    fun createInMemoryDb(context: Context, executor: Executor): CacheDatabase {
+    fun createInMemoryDb(context: Context, coroutineContext: CoroutineContext): CacheDatabase {
         return Room.inMemoryDatabaseBuilder(context, CacheDatabase::class.java)
             .allowMainThreadQueries()
-            .setQueryExecutor(executor)
-            .setTransactionExecutor(executor)
+            .setQueryCoroutineContext(coroutineContext)
             .build()
     }
 }

@@ -21,6 +21,8 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
@@ -30,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
+import com.android.filesapp.clients.shared.composables.fileview.ItemOpacity
 
 /**
  * Extension function to find a node with a given string resource ID by resolving it to its actual
@@ -83,3 +86,11 @@ fun ComposeTestRule.performKeyPress(matcher: SemanticsMatcher, keys: List<Key>) 
 fun ComposeTestRule.performKeyPress(fileName: String, keys: List<Key>) {
     performKeyPress(isFocusable().and(hasAnyDescendant(hasText(fileName))), keys)
 }
+
+/** Returns a [SemanticsMatcher] that matches nodes with the specified [ItemOpacity]. */
+fun hasItemOpacity(opacity: Float): SemanticsMatcher =
+    SemanticsMatcher.expectValue(ItemOpacity, opacity)
+
+/** Asserts that the node or any of its ancestors has the specified [ItemOpacity]. */
+fun SemanticsNodeInteraction.assertItemOpacity(opacity: Float): SemanticsNodeInteraction =
+    assert(hasItemOpacity(opacity).or(hasAnyAncestor(hasItemOpacity(opacity))))

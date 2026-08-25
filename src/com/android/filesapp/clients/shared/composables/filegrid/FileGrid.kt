@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEvent
@@ -39,6 +40,7 @@ import androidx.paging.compose.itemKey
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
+import com.android.filesapp.clients.shared.composables.fileview.NavigationState
 import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
 import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.trackDownKey
@@ -51,17 +53,27 @@ import com.android.filesapp.shared.Item
  * FileGrid renders a grid of items based on the provided [ItemsState]. It acts similarly to
  * [com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList] but uses
  * [LazyVerticalGrid] for layout.
+ *
+ * @param isItemEnabled Predicate that determines whether an item is enabled and interactive.
+ *   Disabled items cannot be selected, focused, or activated.
  */
 @Composable
-fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier = Modifier) {
+fun FileGrid(
+    state: ItemsState,
+    onActivate: (Item) -> Unit,
+    modifier: Modifier = Modifier,
+    isItemEnabled: (Item) -> Boolean = { true },
+) {
     val lazyGridState = rememberLazyGridState()
     val selection = LocalSelection.current
+    val navigationState = rememberSaveable { mutableStateOf(NavigationState()) }
     val currentDownKeyEvent = remember { mutableStateOf<KeyEvent?>(null) }
     val pagingItems = state.items.collectAsLazyPagingItems()
 
     val handleIntent =
         rememberItemIntentHandler(
             selection = selection,
+            navigationState = navigationState,
             onActivate = onActivate,
             getItemsInRange = { start, end ->
                 getLinearRange(pagingItems.itemSnapshotList.items, start, end)
@@ -98,7 +110,12 @@ fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier =
                             index ->
                             val item = pagingItems[index] ?: return@items
 
-                            val interactionState = rememberItemInteractionState(item.id, selection)
+                            val interactionState =
+                                rememberItemInteractionState(
+                                    itemId = item.id,
+                                    selection = selection,
+                                    isEnabled = isItemEnabled(item),
+                                )
 
                             GridItem(item, interactionState) { intent ->
                                 handleIntent(item, intent)

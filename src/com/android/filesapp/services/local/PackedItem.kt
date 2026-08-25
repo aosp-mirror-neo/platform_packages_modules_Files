@@ -16,8 +16,8 @@
 
 package com.android.filesapp.services.local
 
-import androidx.room.ColumnInfo
-import com.android.filesapp.shared.DataSourceName
+import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.RootCategory
 import com.android.filesapp.shared.capability.Capability
@@ -44,19 +44,10 @@ sealed interface PackedItemType {
 
 /**
  * Value type representation of an item (file or directory) from any backend, suitable for storage.
- *
- * NOTE: In Soong, annotations are processed via KAPT on generated Java stubs rather than Kotlin
- * AST. In the generated Java code, the JvmInline value class type "DataSourceName" is stripped and
- * replaced with a raw String. As a result, the Room compiler cannot find a matching constructor for
- * nested ItemId objects. We store the fields flatly (source, internalId, userId) to avoid this
- * constructor mapping issue. This workaround would be unnecessary if Soong supported KSP, which is
- * tracked in b/301063825.
  */
 data class PackedItem(
     val type: PackedItemType,
-    val source: String,
-    val internalId: String,
-    val userId: Int,
+    @Embedded val itemId: ItemId,
     @ColumnInfo(collate = ColumnInfo.UNICODE) val displayName: String,
     val size: Long?,
     val lastModifiedMs: Long?,
@@ -67,41 +58,7 @@ data class PackedItem(
     val itemCapabilities: Long = 0L,
     val isLocalOnly: Boolean = false,
     val category: RootCategory = RootCategory.Other,
-) {
-    val itemId: ItemId
-        get() = ItemId(DataSourceName(source), internalId, userId)
-
-    companion object {
-        operator fun invoke(
-            type: PackedItemType,
-            itemId: ItemId,
-            displayName: String,
-            size: Long?,
-            lastModifiedMs: Long?,
-            mimeType: String?,
-            totalBytes: Long? = null,
-            availableBytes: Long? = null,
-            itemCapabilities: Long = 0L,
-            isLocalOnly: Boolean = false,
-            category: RootCategory = RootCategory.Other,
-        ): PackedItem =
-            PackedItem(
-                type = type,
-                source = itemId.source.value,
-                internalId = itemId.internalId,
-                userId = itemId.userId,
-                displayName = displayName,
-                size = size,
-                lastModifiedMs = lastModifiedMs,
-                mimeType = mimeType,
-                totalBytes = totalBytes,
-                availableBytes = availableBytes,
-                itemCapabilities = itemCapabilities,
-                isLocalOnly = isLocalOnly,
-                category = category,
-            )
-    }
-}
+)
 
 fun capabilityBitField(vararg capabilities: Pair<Capability<*>, Boolean>): Long {
     return capabilities.sumOf { (cap, enabled) -> if (enabled) cap.mask else 0 }

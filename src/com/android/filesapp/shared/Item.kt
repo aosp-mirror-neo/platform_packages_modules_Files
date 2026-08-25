@@ -47,8 +47,7 @@ data class ItemId(
     /** The profile/user this item belongs to. */
     val userId: Int,
 ) : Parcelable {
-    val value: String
-        get() = "${source.value}:$internalId:$userId"
+    override fun toString(): String = "${source.value}:$internalId:$userId"
 }
 
 /**

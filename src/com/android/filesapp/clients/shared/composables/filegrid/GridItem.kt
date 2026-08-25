@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.android.filesapp.R
+import com.android.filesapp.clients.shared.composables.fileview.GRID_DISABLED_ALPHA
 import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.Thumbnail
 import com.android.filesapp.clients.shared.composables.fileview.displayMimeType
@@ -44,6 +45,7 @@ import com.android.filesapp.clients.shared.composables.fileview.interaction.Item
 import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
 import com.android.filesapp.clients.shared.composables.fileview.itemBackground
+import com.android.filesapp.clients.shared.composables.fileview.itemOpacity
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.theme.radii
 import com.android.filesapp.clients.shared.theme.spacing
@@ -62,17 +64,20 @@ fun GridItem(
 
     val mimeType = item.displayMimeType
     val sizeBytes = item.displaySizeBytes
+    val isEnabled = interactionState.value !is ItemInteractionState.Disabled
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             Modifier.fillMaxWidth()
                 .padding(MaterialTheme.spacing.small4)
+                .itemOpacity(interactionState.value, disabledAlpha = GRID_DISABLED_ALPHA)
                 .itemInteraction(
                     currentDownKeyEvent,
                     focusRequester,
                     isSelectionActive = { selection.state.value.items.isNotEmpty() },
                     onIntent,
+                    enabled = isEnabled,
                 ),
     ) {
         Thumbnail(

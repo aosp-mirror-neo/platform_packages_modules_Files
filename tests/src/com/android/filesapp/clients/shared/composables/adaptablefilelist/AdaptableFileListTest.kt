@@ -44,6 +44,7 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.column.
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.compact.CompactLayout
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
+import com.android.filesapp.clients.shared.composables.fileview.ROW_DISABLED_ALPHA
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionImpl
@@ -52,6 +53,7 @@ import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.MimeType
+import com.android.filesapp.tests.extensions.assertItemOpacity
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.android.filesapp.tests.extensions.performKeyPress
 import com.android.filesapp.tests.helpers.createTestFile
@@ -104,6 +106,7 @@ class AdaptableFileListTest {
         items: List<Item> = createTestFiles(2),
         selection: SelectionImpl<Item> = SelectionImpl(),
         isDesktop: Boolean = false,
+        isItemEnabled: (Item) -> Boolean = { true },
         block: (SelectionImpl<Item>) -> Unit,
     ) {
         val state =
@@ -121,7 +124,7 @@ class AdaptableFileListTest {
                     LocalSelection provides selection,
                     LocalClock provides systemClock,
                 ) {
-                    AdaptableFileList(state = state, layout = layout)
+                    AdaptableFileList(state = state, layout = layout, isItemEnabled = isItemEnabled)
                 }
             }
         }
@@ -871,14 +874,14 @@ class AdaptableFileListTest {
             assertThat(selection.selectedItems).containsExactly(testFiles[0])
 
             // Shift+Down from item 2 to item 3 performs range selection from anchor 2,
-            // preserving prior selection on item 0 and skipping item 1 (unselected anchor 2 is
-            // excluded)
+            // preserving prior selection on item 0 and skipping item 1
             composeTestRule.performKeyPress(
                 "test_file_2.txt",
                 listOf(Key.ShiftLeft, Key.DirectionDown),
             )
             node3.assertIsFocused()
-            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[3])
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[2], testFiles[3])
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
@@ -1028,6 +1031,40 @@ class AdaptableFileListTest {
 
         withAdaptableFileList(layout = layout, items = emptyList()) {
             composeTestRule.onNodeWithStringResId(R.string.no_items).assertExists()
+        }
+    }
+
+    @Test
+    fun adaptableFileList_withIsItemEnabledPredicate_disablesNonMatchingItems() {
+        val testFiles = createTestFiles(3)
+        val onActivate: (Item) -> Unit = mock()
+        val layout = CompactLayout(onActivate = onActivate)
+
+        withAdaptableFileList(
+            layout = layout,
+            items = testFiles,
+            isItemEnabled = { it.displayName != "test_file_1.txt" },
+        ) { selection ->
+            // Disabled item has disabled opacity
+            composeTestRule.onNodeWithText("test_file_1.txt").assertItemOpacity(ROW_DISABLED_ALPHA)
+
+            // Enabled items have full opacity
+            composeTestRule.onNodeWithText("test_file_0.txt").assertItemOpacity(1f)
+            composeTestRule.onNodeWithText("test_file_2.txt").assertItemOpacity(1f)
+
+            // Disabled item cannot be clicked/selected
+            composeTestRule.onNodeWithText("test_file_1.txt").performTouchInput { click() }
+            verifyNoInteractions(onActivate)
+            assertThat(selection.selectedItems).isEmpty()
+
+            // Disabled item is not focusable
+            composeTestRule
+                .onNode(isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt"))))
+                .assertDoesNotExist()
+
+            // Enabled items are interactive
+            composeTestRule.onNodeWithText("test_file_0.txt").performTouchInput { click() }
+            verify(onActivate).invoke(testFiles[0])
         }
     }
 }

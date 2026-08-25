@@ -17,12 +17,14 @@
 package com.android.filesapp.clients.shared.composables.fileview
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionMode
@@ -33,56 +35,61 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
- * Creates and remembers an intent handler that maps [ItemIntent]s to either selection state updates
- * or layout action callbacks.
+ * Creates and remembers an intent handler that maps [ItemIntent]s to either [Selection] state
+ * updates or layout action callbacks, while updating the [NavigationState].
  */
 @Composable
 fun rememberItemIntentHandler(
     selection: Selection<Item>,
+    navigationState: MutableState<NavigationState> = rememberSaveable {
+        mutableStateOf(NavigationState())
+    },
     onActivate: (Item) -> Unit,
-    getItemsInRange: (start: Item?, end: Item?) -> Set<Item>,
+    getItemsInRange: (start: ItemId?, end: ItemId?) -> Set<Item>,
 ): (Item, ItemIntent) -> Unit {
-    // Tracks the anchor of a range selection (the last toggled item).
-    val anchor = remember { mutableStateOf<Item?>(null) }
     val activate by rememberUpdatedState(onActivate)
     val getRange by rememberUpdatedState(getItemsInRange)
 
-    return remember(selection) {
+    return remember(selection, navigationState) {
         { item, intent ->
             when (intent) {
                 ItemIntent.Toggle -> {
-                    // Anchor is the last toggled item.
-                    anchor.value = item
                     selection.toggle(item, SelectionMode.Multi)
+                    // If this item was toggled off, mark the anchor as deselected so subsequent
+                    // range selections exclude it.
+                    navigationState.value =
+                        NavigationState(
+                            lead = item.id,
+                            anchor = item.id,
+                            isAnchorDeselected = !selection.isSelected(item),
+                        )
                 }
                 ItemIntent.Activate -> {
                     activate(item)
+                    navigationState.value = NavigationState(lead = item.id, anchor = item.id)
                 }
                 ItemIntent.SingleSelect -> {
-                    // Anchor is the last toggled item.
-                    anchor.value = item
                     selection.toggle(item, SelectionMode.Single)
+                    navigationState.value = NavigationState(lead = item.id, anchor = item.id)
                 }
                 ItemIntent.MoveAnchorWithoutSelecting -> {
-                    // Update anchor to newly focused item without altering selection.
-                    anchor.value = item
+                    navigationState.value = NavigationState(lead = item.id, anchor = item.id)
                 }
                 ItemIntent.ClearAndRangeSelect,
                 ItemIntent.RangeSelect -> {
-                    val anchorItem = anchor.value
-                    // Resolve the items between the anchor and the clicked item, falling back to
-                    // the clicked item if no valid range could be computed.
-                    var newRange = getRange(anchorItem, item).ifEmpty { setOf(item) }
-                    if (anchorItem != null && !selection.isSelected(anchorItem)) {
-                        // If the anchor was toggled off, exclude it from the range selection.
-                        newRange -= anchorItem
+                    val currentState = navigationState.value
+                    // Resolve the items between the anchor and this item, falling back to this item
+                    // if no valid range could be computed.
+                    var newRange = getRange(currentState.anchor, item.id).ifEmpty { setOf(item) }
+                    currentState.anchor?.let { anchorId ->
+                        if (currentState.isAnchorDeselected) {
+                            // If the anchor was toggled off, exclude it from the range selection.
+                            newRange = newRange.filterNot { it.id == anchorId }.toSet()
+                        }
                     }
 
-                    if (anchorItem == null) {
-                        // When no anchor exists, set the clicked item as the anchor for subsequent
-                        // range selections.
-                        anchor.value = item
-                    }
+                    val newAnchor = currentState.anchor ?: item.id
+                    navigationState.value = currentState.copy(lead = item.id, anchor = newAnchor)
 
                     // Only add items in the new range that are not already selected.
                     val toAdd = newRange - selection.state.value.items
@@ -113,7 +120,11 @@ fun rememberItemInteractionState(
     itemId: ItemId,
     selection: Selection<Item>,
     isDesktop: Boolean = LocalAdaptiveProperties.current.isDesktop,
+    isEnabled: Boolean = true,
 ): State<ItemInteractionState> {
+    if (!isEnabled) {
+        return remember(itemId) { mutableStateOf(ItemInteractionState.Disabled) }
+    }
     return remember(itemId, selection, isDesktop) {
             selection.state
                 .map { state ->
@@ -136,19 +147,19 @@ fun rememberItemInteractionState(
  * range begins at the first element in [items]. Returns an empty set if [items] is empty or if
  * [end] is null or not found in [items].
  */
-fun getLinearRange(items: List<Item>, start: Item?, end: Item?): Set<Item> {
+fun getLinearRange(items: List<Item>, start: ItemId?, end: ItemId?): Set<Item> {
     if (items.isEmpty() || end == null) {
         return emptySet()
     }
     // Default to the first item when start is null.
-    val effectiveStart = start ?: items.first()
+    val effectiveStart = start ?: items.first().id
     var startIndex = -1
     var endIndex = -1
 
     for (i in items.indices) {
         val id = items[i].id
-        if (startIndex == -1 && id == effectiveStart.id) startIndex = i
-        if (endIndex == -1 && id == end.id) endIndex = i
+        if (startIndex == -1 && id == effectiveStart) startIndex = i
+        if (endIndex == -1 && id == end) endIndex = i
         if (startIndex != -1 && endIndex != -1) break
     }
 

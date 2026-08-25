@@ -17,7 +17,7 @@
 package com.android.filesapp.services.local
 
 import android.content.Context
-import androidx.room.Room
+import androidx.room3.Room
 import dagger.Binds
 import dagger.Module
 import dagger.Provides

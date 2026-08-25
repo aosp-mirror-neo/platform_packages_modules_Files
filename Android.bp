@@ -44,9 +44,9 @@ java_defaults {
         "androidx.paging_paging-common",
         "androidx.paging_paging-common-ktx",
         "androidx.paging_paging-compose",
-        "androidx.room_room-common",
-        "androidx.room_room-paging",
-        "androidx.room_room-runtime",
+        "androidx.room3_room3-common",
+        "androidx.room3_room3-paging",
+        "androidx.room3_room3-runtime",
         "androidx.hilt_hilt-navigation-compose",
         "androidx.lifecycle_lifecycle-runtime-compose",
         "androidx.lifecycle_lifecycle-runtime-ktx",
@@ -74,13 +74,14 @@ java_defaults {
     kotlincflags: [
         "-Xjvm-default=all",
     ],
+    enable_ksp: true,
     // This plugin generates a serializer for @Serializable classes
     kotlin_plugins: [
         "kotlin-serialize-compiler-plugin",
         "kotlin-parcelize-compiler-plugin",
     ],
     plugins: [
-        "androidx.room_room-compiler-plugin",
+        "androidx.room3_room3-compiler-plugin",
         "glide-annotation-processor",
     ],
     lint: {
