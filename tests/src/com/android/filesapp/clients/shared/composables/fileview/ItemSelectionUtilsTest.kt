@@ -35,6 +35,53 @@ class ItemSelectionUtilsTest {
     @get:Rule val composeTestRule = createComposeRule()
 
     @Test
+    fun rememberItemIntentHandler_updatesLead_onEveryIntent() {
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
+        val item3 = createTestFile("item3")
+        val item4 = createTestFile("item4")
+        val item5 = createTestFile("item5")
+        val item6 = createTestFile("item6")
+        val navigationState = mutableStateOf(NavigationState())
+        val selection = SelectionImpl<Item>()
+        lateinit var handler: (Item, ItemIntent) -> Unit
+
+        composeTestRule.setContent {
+            handler =
+                rememberItemIntentHandler(
+                    selection = selection,
+                    navigationState = navigationState,
+                    onActivate = {},
+                    getItemsInRange = { _, _ -> emptySet() },
+                )
+        }
+
+        assertThat(navigationState.value.lead).isNull()
+
+        handler(item1, ItemIntent.SingleSelect)
+        assertThat(navigationState.value.lead).isEqualTo(item1.id)
+
+        handler(item2, ItemIntent.Toggle)
+        assertThat(navigationState.value.lead).isEqualTo(item2.id)
+
+        handler(item3, ItemIntent.Activate)
+        assertThat(navigationState.value.lead).isEqualTo(item3.id)
+
+        handler(item4, ItemIntent.MoveAnchorWithoutSelecting)
+        assertThat(navigationState.value.lead).isEqualTo(item4.id)
+
+        handler(item5, ItemIntent.RangeSelect)
+        assertThat(navigationState.value.lead).isEqualTo(item5.id)
+
+        handler(item6, ItemIntent.ClearAndRangeSelect)
+        assertThat(navigationState.value.lead).isEqualTo(item6.id)
+
+        // An intent on the same item keeps the lead.
+        handler(item6, ItemIntent.Toggle)
+        assertThat(navigationState.value.lead).isEqualTo(item6.id)
+    }
+
+    @Test
     fun rememberItemIntentHandler_updatesAnchorOnNonRangeIntents_preservesAnchorOnRangeIntents() {
         val item1 = createTestFile("item1")
         val item2 = createTestFile("item2")

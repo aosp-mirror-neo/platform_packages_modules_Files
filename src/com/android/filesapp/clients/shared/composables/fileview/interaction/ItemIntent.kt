@@ -30,39 +30,39 @@ package com.android.filesapp.clients.shared.composables.fileview.interaction
 sealed interface ItemIntent {
     /**
      * Explicit activation of the item (e.g. mouse double-click, Enter key press). Triggers the
-     * primary action callback. Updates the anchor to this item.
+     * primary action callback. Updates both the anchor and lead to this item.
      */
     data object Activate : ItemIntent
 
     /**
      * Toggles the selection state of this item between selected and unselected (e.g. Ctrl+Click or
-     * checkbox tap). Updates the anchor to this item.
+     * checkbox tap). Updates both the anchor and lead to this item.
      */
     data object Toggle : ItemIntent
 
     /**
      * Selects only this item, replacing any existing selection (e.g. mouse single-click or plain
-     * Arrow navigation). Updates the anchor to this item.
+     * Arrow navigation). Updates both the anchor and lead to this item.
      */
     data object SingleSelect : ItemIntent
 
     /**
      * Range selects from the anchor to this item (e.g. Shift+Arrow or Ctrl+Shift+Click), preserving
      * any existing selection outside the range. If the anchor was set by a toggle off, it is
-     * excluded from the range selection.
+     * excluded from the range selection. Updates the lead to this item.
      */
     data object RangeSelect : ItemIntent
 
     /**
      * Range selects from the anchor to this item (e.g. Shift+Click), replacing any existing
      * selection outside the range. If the anchor was set by a toggle off, it is excluded from the
-     * range selection.
+     * range selection. Updates the lead to this item.
      */
     data object ClearAndRangeSelect : ItemIntent
 
     /**
-     * Sets this newly focused item as the anchor for subsequent range selections without altering
-     * the selection state of any item (e.g. Ctrl+Arrow).
+     * Sets this newly focused item as the anchor and lead for subsequent range selections without
+     * altering the selection state of any item (e.g. Ctrl+Arrow).
      */
     data object MoveAnchorWithoutSelecting : ItemIntent
 }
