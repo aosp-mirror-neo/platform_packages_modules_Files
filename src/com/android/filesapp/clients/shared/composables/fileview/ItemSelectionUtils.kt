@@ -120,7 +120,11 @@ fun rememberItemInteractionState(
     itemId: ItemId,
     selection: Selection<Item>,
     isDesktop: Boolean = LocalAdaptiveProperties.current.isDesktop,
+    isEnabled: Boolean = true,
 ): State<ItemInteractionState> {
+    if (!isEnabled) {
+        return remember(itemId) { mutableStateOf(ItemInteractionState.Disabled) }
+    }
     return remember(itemId, selection, isDesktop) {
             selection.state
                 .map { state ->
