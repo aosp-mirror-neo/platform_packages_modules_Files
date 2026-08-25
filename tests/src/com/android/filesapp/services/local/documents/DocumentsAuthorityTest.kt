@@ -58,7 +58,6 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -120,7 +119,7 @@ class DocumentsAuthorityTest {
     @Before
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = DbTestUtils.createInMemoryDb(context, testDispatcher.asExecutor())
+        database = DbTestUtils.createInMemoryDb(context, testDispatcher)
 
         // Fake authorities.
         fakeRoots =

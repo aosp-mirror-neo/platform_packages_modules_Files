@@ -26,7 +26,6 @@ import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.ItemId
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -58,7 +57,7 @@ class PagedQueryManagerTest {
     @Before
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = DbTestUtils.createInMemoryDb(context, testDispatcher.asExecutor())
+        database = DbTestUtils.createInMemoryDb(context, testDispatcher)
         spyDao = spy(database.cacheDatabaseDao())
     }
 

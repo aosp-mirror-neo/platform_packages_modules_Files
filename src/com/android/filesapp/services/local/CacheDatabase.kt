@@ -17,17 +17,19 @@
 package com.android.filesapp.services.local
 
 import androidx.paging.PagingSource
-import androidx.room.Dao
-import androidx.room.Database
-import androidx.room.Embedded
-import androidx.room.Entity
-import androidx.room.Index
-import androidx.room.Query
-import androidx.room.RoomDatabase
-import androidx.room.Transaction
-import androidx.room.TypeConverter
-import androidx.room.TypeConverters
-import androidx.room.Upsert
+import androidx.room3.ColumnTypeConverter
+import androidx.room3.ColumnTypeConverters
+import androidx.room3.Dao
+import androidx.room3.DaoReturnTypeConverters
+import androidx.room3.Database
+import androidx.room3.Embedded
+import androidx.room3.Entity
+import androidx.room3.Index
+import androidx.room3.Query
+import androidx.room3.RoomDatabase
+import androidx.room3.Transaction
+import androidx.room3.Upsert
+import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 import com.android.filesapp.shared.Column
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.SortDirection
@@ -117,7 +119,7 @@ interface CacheDatabaseDao {
         val updateTimeNs = System.nanoTime()
 
         for (update in updates) {
-            val rootId = update.rootId.value
+            val rootId = update.rootId.toString()
             val items = update.items
             if (items.isEmpty()) {
                 deleteQueryRoot(queryKey, rootId)
@@ -139,7 +141,7 @@ interface CacheDatabaseDao {
 }
 
 class CacheDatabaseConverters {
-    @TypeConverter
+    @ColumnTypeConverter
     fun toPackedItemType(value: Int): PackedItemType {
         return when (value) {
             0 -> PackedItemType.Root
@@ -149,14 +151,15 @@ class CacheDatabaseConverters {
         }
     }
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun fromPackedItemType(type: PackedItemType): Int {
         return type.value
     }
 }
 
 @Database(entities = [ItemEntity::class], version = 1, exportSchema = false)
-@TypeConverters(CacheDatabaseConverters::class)
+@DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
+@ColumnTypeConverters(CacheDatabaseConverters::class)
 abstract class CacheDatabase : RoomDatabase() {
     abstract fun cacheDatabaseDao(): CacheDatabaseDao
 }
