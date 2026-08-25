@@ -78,7 +78,13 @@ fun Modifier.itemInteraction(
     focusRequester: FocusRequester,
     isSelectionActive: () -> Boolean,
     onIntent: (ItemIntent) -> Unit,
+    enabled: Boolean = true,
 ): Modifier {
+    if (!enabled) {
+        // Disabled items ignore all interactions and are not focusable, preventing them from being
+        // selected, activated, or focused during keyboard navigation.
+        return this
+    }
     return this.onFocusChanged {
             val keyEvent = currentDownKeyEvent.value
             if (it.isFocused && keyEvent != null && keyEvent.key in NavigationKeys) {
@@ -160,11 +166,17 @@ fun itemMouseInputHandler(
 fun Modifier.thumbnailInteraction(
     focusRequester: FocusRequester,
     onIntent: (ItemIntent) -> Unit,
-): Modifier =
-    this.pointerGestures(
+    enabled: Boolean = true,
+): Modifier {
+    if (!enabled) {
+        // Suppress pointer gestures on disabled item thumbnails.
+        return this
+    }
+    return this.pointerGestures(
         touch = TouchInputHandler(onTap = { onIntent(ItemIntent.Toggle) }),
         mouse = itemMouseInputHandler(focusRequester, onIntent, isThumbnail = true),
     )
+}
 
 /**
  * Resolves the appropriate [ItemIntent] for a mouse single-click based on key modifiers and whether

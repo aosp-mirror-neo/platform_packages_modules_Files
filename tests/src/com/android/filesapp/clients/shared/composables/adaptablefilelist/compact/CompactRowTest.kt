@@ -19,24 +19,31 @@ package com.android.filesapp.clients.shared.composables.adaptablefilelist.compac
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
 import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
+import com.android.filesapp.clients.shared.composables.fileview.ROW_DISABLED_ALPHA
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.selection.Selection
@@ -50,6 +57,7 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.tests.extensions.assertItemOpacity
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
 import java.time.Instant
@@ -63,6 +71,7 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -86,25 +95,42 @@ class CompactRowTest {
 
     private fun createTestScope(
         item: Item = testItem,
-        interactionState: ItemInteractionState = ItemInteractionState.Unselected,
+        interactionState: MutableState<ItemInteractionState> =
+            mutableStateOf(ItemInteractionState.Unselected),
         onIntentHandler: (ItemIntent) -> Unit = mock(),
     ): ListItemScope =
         object : ListItemScope {
             override val item: Item = item
-            override val interactionState = mutableStateOf(interactionState)
+            override val interactionState = interactionState
             override val hideBottomDivider = false
             override val onIntent = onIntentHandler
         }
 
-    /**
-     * Helper to render CompactRow inside a test composition with mocked dependencies
-     *
-     * @param interactionState The visual interaction state of the row under test
-     * @param selectionMode The active mode of the mock selection manager
-     */
     private fun withCompactRow(
         item: Item = testItem,
         interactionState: ItemInteractionState = ItemInteractionState.Unselected,
+        selectionMode: SelectionMode = SelectionMode.Multi,
+        selectedItems: Set<Item> = emptySet(),
+        selection: Selection<Item> = mock(),
+        isWindowFocused: Boolean = true,
+        onIntent: (ItemIntent) -> Unit = mock(),
+        block: () -> Unit = {},
+    ) {
+        withCompactRow(
+            item = item,
+            interactionState = mutableStateOf(interactionState),
+            selectionMode = selectionMode,
+            selectedItems = selectedItems,
+            selection = selection,
+            isWindowFocused = isWindowFocused,
+            onIntent = onIntent,
+            block = block,
+        )
+    }
+
+    private fun withCompactRow(
+        item: Item = testItem,
+        interactionState: MutableState<ItemInteractionState>,
         selectionMode: SelectionMode = SelectionMode.Multi,
         selectedItems: Set<Item> = emptySet(),
         selection: Selection<Item> = mock(),
@@ -554,6 +580,66 @@ class CompactRowTest {
             isWindowFocused = false,
         ) {
             composeTestRule.onNodeWithText("test_file.txt").assertExists()
+        }
+    }
+
+    @Test
+    fun interactionState_disabled_hasDisabledOpacity() {
+        withCompactRow(interactionState = ItemInteractionState.Disabled) {
+            composeTestRule.onNodeWithText("test_file.txt").assertItemOpacity(ROW_DISABLED_ALPHA)
+        }
+    }
+
+    @Test
+    fun interactionState_disabled_ignoresInteractions() {
+        val intents = mutableListOf<ItemIntent>()
+
+        withCompactRow(
+            interactionState = ItemInteractionState.Disabled,
+            onIntent = { intents.add(it) },
+        ) {
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { longClick() }
+            composeTestRule.onNodeWithText("test_file.txt").performMouseInput { click() }
+            composeTestRule.onNodeWithText("test_file.txt").performMouseInput { doubleClick() }
+            composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
+            composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
+            composeTestRule.onNodeWithText("test_file.txt").performKeyInput {
+                pressKey(Key.Enter)
+                keyDown(Key.CtrlLeft)
+                pressKey(Key.Spacebar)
+                keyUp(Key.CtrlLeft)
+            }
+            assertThat(intents).isEmpty()
+        }
+    }
+
+    @Test
+    fun interactionState_whenReEnabled_acceptsInteractions() {
+        val state = mutableStateOf<ItemInteractionState>(ItemInteractionState.Disabled)
+        val onIntent: (ItemIntent) -> Unit = mock()
+
+        withCompactRow(interactionState = state, onIntent = onIntent) {
+            // While disabled, touch interactions are ignored
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
+            verifyNoInteractions(onIntent)
+
+            // Re-enable item
+            state.value = ItemInteractionState.Unselected
+            composeTestRule.waitForIdle()
+
+            // Interactions work after re-enabling
+            composeTestRule.onNodeWithText("test_file.txt").performTouchInput { click() }
+            verify(onIntent).invoke(ItemIntent.Activate)
+        }
+    }
+
+    @Test
+    fun interactionState_disabled_isNotFocusable() {
+        withCompactRow(interactionState = ItemInteractionState.Disabled) {
+            composeTestRule
+                .onNode(isFocusable().and(hasAnyDescendant(hasText("test_file.txt"))))
+                .assertDoesNotExist()
         }
     }
 }

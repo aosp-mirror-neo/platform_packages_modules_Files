@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.ListItemScope
+import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.Thumbnail
 import com.android.filesapp.clients.shared.composables.fileview.displayMimeType
 import com.android.filesapp.clients.shared.composables.fileview.displaySizeBytes
@@ -46,6 +47,7 @@ import com.android.filesapp.clients.shared.composables.fileview.interaction.Loca
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
 import com.android.filesapp.clients.shared.composables.fileview.interaction.thumbnailInteraction
 import com.android.filesapp.clients.shared.composables.fileview.itemBackground
+import com.android.filesapp.clients.shared.composables.fileview.itemOpacity
 import com.android.filesapp.clients.shared.selection.LocalSelection
 import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.shared.Root
@@ -65,8 +67,9 @@ fun ListItemScope.ColumnRow() {
     val mimeType = currentItem.displayMimeType
 
     val sizeBytes = currentItem.displaySizeBytes
+    val isEnabled = interactionState.value !is ItemInteractionState.Disabled
 
-    Column {
+    Column(modifier = Modifier.itemOpacity(interactionState.value)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
@@ -79,6 +82,7 @@ fun ListItemScope.ColumnRow() {
                         focusRequester,
                         isSelectionActive = { selection.state.value.items.isNotEmpty() },
                         onIntent,
+                        enabled = isEnabled,
                     ),
         ) {
             // Wrap the Thumbnail and Name column together so it's easier to do vertical alignment
@@ -91,7 +95,7 @@ fun ListItemScope.ColumnRow() {
                         currentItem.capabilities.sourceAttributable.takeIf { currentItem is Root },
                     modifier =
                         Modifier.padding(MaterialTheme.spacing.extraSmall4)
-                            .thumbnailInteraction(focusRequester, onIntent),
+                            .thumbnailInteraction(focusRequester, onIntent, enabled = isEnabled),
                 )
                 Spacer(modifier = Modifier.width(MaterialTheme.spacing.extraSmall2))
 
