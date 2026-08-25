@@ -17,11 +17,12 @@
 package com.android.filesapp.clients.shared.composables.fileview
 
 /**
- * Defines the visual interaction state for a single row in the file list or a single item in the
- * file grid.
+ * Defines the interaction and presentation state for a single row in the file list or a single item
+ * in the file grid.
  *
- * This sealed hierarchy allows the UI to represent an item's visual presentation (such as selection
- * and checkbox visibility) while remaining agnostic of the underlying selection manager logic.
+ * This sealed hierarchy controls both visual styling (such as selection highlights, reduced
+ * opacity, and checkbox visibility) and how the item responds to user interactions (such as clicks,
+ * gestures, focus traversal, and keyboard shortcuts).
  */
 sealed interface ItemInteractionState {
     /** The item is not currently selected. */
@@ -29,4 +30,13 @@ sealed interface ItemInteractionState {
 
     /** The item is currently selected. */
     data class Selected(val showCheckbox: Boolean = false) : ItemInteractionState
+
+    /**
+     * The item is disabled.
+     *
+     * It is rendered with reduced opacity and cannot be selected or activated. Disabled items do
+     * not gain focus, allowing keyboard navigation to skip directly past them to the next enabled
+     * item.
+     */
+    data object Disabled : ItemInteractionState
 }

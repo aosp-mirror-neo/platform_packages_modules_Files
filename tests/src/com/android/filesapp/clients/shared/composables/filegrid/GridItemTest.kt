@@ -19,20 +19,26 @@ package com.android.filesapp.clients.shared.composables.filegrid
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
+import com.android.filesapp.clients.shared.composables.fileview.GRID_DISABLED_ALPHA
 import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.selection.LocalSelection
@@ -47,6 +53,7 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.tests.extensions.assertItemOpacity
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -59,6 +66,7 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -88,6 +96,24 @@ class GridItemTest {
         onIntent: (ItemIntent) -> Unit = mock(),
         block: ((ItemIntent) -> Unit) -> Unit,
     ) {
+        withGridItem(
+            item = item,
+            interactionState = mutableStateOf(interactionState),
+            selectionMode = selectionMode,
+            selectedItems = selectedItems,
+            onIntent = onIntent,
+            block = block,
+        )
+    }
+
+    private fun withGridItem(
+        item: Item = testItem,
+        interactionState: MutableState<ItemInteractionState>,
+        selectionMode: SelectionMode = SelectionMode.Multi,
+        selectedItems: Set<Item> = emptySet(),
+        onIntent: (ItemIntent) -> Unit = mock(),
+        block: ((ItemIntent) -> Unit) -> Unit,
+    ) {
         val selection = mock<Selection<Item>>()
         whenever(selection.state)
             .thenReturn(
@@ -101,8 +127,7 @@ class GridItemTest {
                 LocalClock provides fixedClock,
                 LocalSelection provides selection,
             ) {
-                val state = remember { mutableStateOf(interactionState) }
-                GridItem(item, state, onIntent)
+                GridItem(item, interactionState, onIntent)
             }
         }
         block(onIntent)
@@ -279,6 +304,59 @@ class GridItemTest {
         withGridItem { onIntent ->
             composeTestRule.onNodeWithText(TEST_FILE_NAME).performMouseInput { doubleClick() }
             verify(onIntent).invoke(ItemIntent.Activate)
+        }
+    }
+
+    @Test
+    fun interactionState_disabled_hasDisabledOpacity() {
+        withGridItem(interactionState = ItemInteractionState.Disabled) {
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).assertItemOpacity(GRID_DISABLED_ALPHA)
+        }
+    }
+
+    @Test
+    fun interactionState_disabled_ignoresInteractions() {
+        withGridItem(interactionState = ItemInteractionState.Disabled) { onIntent ->
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performTouchInput { click() }
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performTouchInput { longClick() }
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performMouseInput { click() }
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performMouseInput { doubleClick() }
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performKeyInput {
+                pressKey(Key.Enter)
+                keyDown(Key.CtrlLeft)
+                pressKey(Key.Spacebar)
+                keyUp(Key.CtrlLeft)
+            }
+            verifyNoInteractions(onIntent)
+        }
+    }
+
+    @Test
+    fun interactionState_whenReEnabled_acceptsInteractions() {
+        val state = mutableStateOf<ItemInteractionState>(ItemInteractionState.Disabled)
+        val onIntent: (ItemIntent) -> Unit = mock()
+
+        withGridItem(interactionState = state, onIntent = onIntent) {
+            // While disabled, touch interactions are ignored
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performTouchInput { click() }
+            verifyNoInteractions(onIntent)
+
+            // Re-enable item
+            state.value = ItemInteractionState.Unselected
+            composeTestRule.waitForIdle()
+
+            // Interactions work after re-enabling
+            composeTestRule.onNodeWithText(TEST_FILE_NAME).performTouchInput { click() }
+            verify(onIntent).invoke(ItemIntent.Activate)
+        }
+    }
+
+    @Test
+    fun interactionState_disabled_isNotFocusable() {
+        withGridItem(interactionState = ItemInteractionState.Disabled) {
+            composeTestRule
+                .onNode(isFocusable().and(hasAnyDescendant(hasText(TEST_FILE_NAME))))
+                .assertDoesNotExist()
         }
     }
 

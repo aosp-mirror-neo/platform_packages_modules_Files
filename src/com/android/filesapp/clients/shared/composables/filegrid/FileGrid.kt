@@ -53,9 +53,17 @@ import com.android.filesapp.shared.Item
  * FileGrid renders a grid of items based on the provided [ItemsState]. It acts similarly to
  * [com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList] but uses
  * [LazyVerticalGrid] for layout.
+ *
+ * @param isItemEnabled Predicate that determines whether an item is enabled and interactive.
+ *   Disabled items cannot be selected, focused, or activated.
  */
 @Composable
-fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier = Modifier) {
+fun FileGrid(
+    state: ItemsState,
+    onActivate: (Item) -> Unit,
+    modifier: Modifier = Modifier,
+    isItemEnabled: (Item) -> Boolean = { true },
+) {
     val lazyGridState = rememberLazyGridState()
     val selection = LocalSelection.current
     val navigationState = rememberSaveable { mutableStateOf(NavigationState()) }
@@ -106,6 +114,7 @@ fun FileGrid(state: ItemsState, onActivate: (Item) -> Unit, modifier: Modifier =
                                 rememberItemInteractionState(
                                     itemId = item.id,
                                     selection = selection,
+                                    isEnabled = isItemEnabled(item),
                                 )
 
                             GridItem(item, interactionState) { intent ->

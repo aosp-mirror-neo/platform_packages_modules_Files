@@ -59,10 +59,18 @@ import com.android.filesapp.shared.Item
  *
  * This component acts as a central coordinator for selection, interaction, and data fetching,
  * delegating the actual UI rendering of headers and items to the [Layout] slot-based system.
+ *
+ * @param isItemEnabled Predicate that determines whether an item is enabled and interactive.
+ *   Disabled items cannot be selected, focused, or activated.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Modifier) {
+fun AdaptableFileList(
+    state: ItemsState,
+    layout: Layout,
+    modifier: Modifier = Modifier,
+    isItemEnabled: (Item) -> Boolean = { true },
+) {
     val lazyListState = rememberLazyListState()
     val selection = LocalSelection.current
     val navigationState = rememberSaveable { mutableStateOf(NavigationState()) }
@@ -112,7 +120,12 @@ fun AdaptableFileList(state: ItemsState, layout: Layout, modifier: Modifier = Mo
                             val item = pagingItems[index] ?: return@items
 
                             val interactionState =
-                                rememberItemInteractionState(item.id, selection, isDesktop)
+                                rememberItemInteractionState(
+                                    itemId = item.id,
+                                    selection = selection,
+                                    isDesktop = isDesktop,
+                                    isEnabled = isItemEnabled(item),
+                                )
 
                             val scope =
                                 ListItemScopeImpl(
