@@ -168,33 +168,19 @@ class ItemSelectionUtilsTest {
     }
 
     @Test
-    fun resolveClickIntent_returnsExpectedIntentForModifiersAndThumbnail() {
-        // Verify Shift+Ctrl triggers RangeSelect for both regular items and thumbnails.
-        assertThat(
-                resolveClickIntent(setOf(KeyModifier.SHIFT, KeyModifier.CTRL), isThumbnail = false)
-            )
-            .isEqualTo(ItemIntent.RangeSelect)
-        assertThat(
-                resolveClickIntent(setOf(KeyModifier.SHIFT, KeyModifier.CTRL), isThumbnail = true)
-            )
+    fun resolveClickIntent_returnsExpectedIntentForModifiers() {
+        // Verify Shift+Ctrl triggers RangeSelect.
+        assertThat(resolveClickIntent(setOf(KeyModifier.SHIFT, KeyModifier.CTRL)))
             .isEqualTo(ItemIntent.RangeSelect)
 
-        // Verify Shift triggers ClearAndRangeSelect for both regular items and thumbnails.
-        assertThat(resolveClickIntent(setOf(KeyModifier.SHIFT), isThumbnail = false))
-            .isEqualTo(ItemIntent.ClearAndRangeSelect)
-        assertThat(resolveClickIntent(setOf(KeyModifier.SHIFT), isThumbnail = true))
+        // Verify Shift triggers ClearAndRangeSelect.
+        assertThat(resolveClickIntent(setOf(KeyModifier.SHIFT)))
             .isEqualTo(ItemIntent.ClearAndRangeSelect)
 
-        // Verify Ctrl triggers Toggle for both regular items and thumbnails.
-        assertThat(resolveClickIntent(setOf(KeyModifier.CTRL), isThumbnail = false))
-            .isEqualTo(ItemIntent.Toggle)
-        assertThat(resolveClickIntent(setOf(KeyModifier.CTRL), isThumbnail = true))
-            .isEqualTo(ItemIntent.Toggle)
+        // Verify Ctrl triggers Toggle.
+        assertThat(resolveClickIntent(setOf(KeyModifier.CTRL))).isEqualTo(ItemIntent.Toggle)
 
-        // Verify clicking without modifiers single selects on regular items and toggles on
-        // thumbnails.
-        assertThat(resolveClickIntent(emptySet(), isThumbnail = false))
-            .isEqualTo(ItemIntent.SingleSelect)
-        assertThat(resolveClickIntent(emptySet(), isThumbnail = true)).isEqualTo(ItemIntent.Toggle)
+        // Verify clicking without modifiers single selects.
+        assertThat(resolveClickIntent(emptySet())).isEqualTo(ItemIntent.SingleSelect)
     }
 }

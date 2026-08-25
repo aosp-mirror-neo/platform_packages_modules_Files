@@ -213,20 +213,20 @@ class CompactRowTest {
     }
 
     @Test
-    fun touchTapOnThumbnail_whenSingleSelectActive_triggersToggle() {
+    fun touchTapOnThumbnail_whenNoSelection_triggersActivate() {
         var receivedIntent: ItemIntent? = null
 
-        withCompactRow(selectionMode = SelectionMode.Single, onIntent = { receivedIntent = it }) {
+        withCompactRow(onIntent = { receivedIntent = it }) {
             composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+            assertThat(receivedIntent).isEqualTo(ItemIntent.Activate)
         }
     }
 
     @Test
-    fun touchTapOnThumbnail_whenMultiSelectActive_triggersToggle() {
+    fun touchTapOnThumbnail_whenSelectionActive_triggersToggle() {
         var receivedIntent: ItemIntent? = null
 
-        withCompactRow(selectionMode = SelectionMode.Multi, onIntent = { receivedIntent = it }) {
+        withCompactRow(selectedItems = setOf(testItem), onIntent = { receivedIntent = it }) {
             composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
             assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
         }
@@ -286,7 +286,7 @@ class CompactRowTest {
     }
 
     @Test
-    fun mouseClickOnThumbnail_whenNoSelection_triggersToggle() {
+    fun mouseClickOnThumbnail_whenNoSelection_triggersSingleSelect() {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(
@@ -294,27 +294,27 @@ class CompactRowTest {
             onIntent = { receivedIntent = it },
         ) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+            assertThat(receivedIntent).isEqualTo(ItemIntent.SingleSelect)
         }
     }
 
     @Test
-    fun mouseClickOnThumbnail_whenSingleSelectActive_triggersToggle() {
+    fun mouseClickOnThumbnail_whenSingleSelectActive_triggersSingleSelect() {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(selectionMode = SelectionMode.Single, onIntent = { receivedIntent = it }) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+            assertThat(receivedIntent).isEqualTo(ItemIntent.SingleSelect)
         }
     }
 
     @Test
-    fun mouseClickOnThumbnail_whenMultiSelectActive_triggersToggle() {
+    fun mouseClickOnThumbnail_whenMultiSelectActive_triggersSingleSelect() {
         var receivedIntent: ItemIntent? = null
 
         withCompactRow(selectionMode = SelectionMode.Multi, onIntent = { receivedIntent = it }) {
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
-            assertThat(receivedIntent).isEqualTo(ItemIntent.Toggle)
+            assertThat(receivedIntent).isEqualTo(ItemIntent.SingleSelect)
         }
     }
 

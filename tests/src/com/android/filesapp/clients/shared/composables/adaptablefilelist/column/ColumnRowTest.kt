@@ -197,50 +197,42 @@ class ColumnRowTest {
     }
 
     @Test
-    fun interactionOnThumbnail_touch_whenNoSelection_triggersToggle() {
+    fun interactionOnThumbnail_touch_whenNoSelection_triggersActivate() {
         withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
-            verify(onIntent).invoke(ItemIntent.Toggle)
+            verify(onIntent).invoke(ItemIntent.Activate)
         }
     }
 
     @Test
-    fun interactionOnThumbnail_touch_whenSingleSelectActive_triggersToggle() {
-        withColumnRow(selectionMode = SelectionMode.Single) { onIntent ->
+    fun interactionOnThumbnail_touch_whenSelectionActive_triggersToggle() {
+        withColumnRow(selectedItems = setOf(testItem)) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
             verify(onIntent).invoke(ItemIntent.Toggle)
         }
     }
 
     @Test
-    fun interactionOnThumbnail_touch_whenMultiSelectActive_triggersToggle() {
-        withColumnRow(selectionMode = SelectionMode.Multi) { onIntent ->
-            composeTestRule.onNodeWithTag("thumbnail_image").performTouchInput { click() }
-            verify(onIntent).invoke(ItemIntent.Toggle)
-        }
-    }
-
-    @Test
-    fun interactionOnThumbnail_mouse_whenNoSelection_triggersToggle() {
+    fun interactionOnThumbnail_mouse_whenNoSelection_triggersSingleSelect() {
         withColumnRow(interactionState = ItemInteractionState.Unselected) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
-            verify(onIntent).invoke(ItemIntent.Toggle)
+            verify(onIntent).invoke(ItemIntent.SingleSelect)
         }
     }
 
     @Test
-    fun interactionOnThumbnail_mouse_whenSingleSelectActive_triggersToggle() {
+    fun interactionOnThumbnail_mouse_whenSingleSelectActive_triggersSingleSelect() {
         withColumnRow(selectionMode = SelectionMode.Single) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
-            verify(onIntent).invoke(ItemIntent.Toggle)
+            verify(onIntent).invoke(ItemIntent.SingleSelect)
         }
     }
 
     @Test
-    fun interactionOnThumbnail_mouse_whenMultiSelectActive_triggersToggle() {
+    fun interactionOnThumbnail_mouse_whenMultiSelectActive_triggersSingleSelect() {
         withColumnRow(selectionMode = SelectionMode.Multi) { onIntent ->
             composeTestRule.onNodeWithTag("thumbnail_image").performMouseInput { click() }
-            verify(onIntent).invoke(ItemIntent.Toggle)
+            verify(onIntent).invoke(ItemIntent.SingleSelect)
         }
     }
 
