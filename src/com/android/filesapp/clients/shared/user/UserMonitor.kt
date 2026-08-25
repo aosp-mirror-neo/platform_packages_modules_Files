@@ -22,7 +22,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.CrossProfileApps
 import android.content.pm.UserProperties
-import android.content.res.Resources
+import android.content.res.Resources.NotFoundException
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -30,6 +30,7 @@ import android.util.Log
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.user.UserProfile.DisabledReason
+import com.android.filesapp.clients.shared.user.UserProfile.ProfileType
 import com.android.filesapp.shared.extensions.requireSystemService
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -155,22 +156,22 @@ class UserMonitor(
      * resolve identity.
      */
     private fun UserHandle.toUserProfile(): UserProfile {
-        val systemLabel =
+        val userContextManager =
             runCatching {
-                    val userContext = context.createContextAsUser(this, 0)
-                    val userContextManager =
-                        userContext.requireSystemService<UserManager>().getOrThrow()
-                    userContextManager.profileLabel?.toString()
+                    context
+                        .createContextAsUser(this, 0)
+                        .requireSystemService<UserManager>()
+                        .getOrThrow()
                 }
                 .onFailure { e ->
-                    val message =
-                        when (e) {
-                            is SecurityException -> "Failed to create context or fetch resources"
-                            is Resources.NotFoundException -> "Failed to resolve resources"
-                            is IllegalStateException -> "Failed to fetch resources"
-                            else -> "Unknown exception fetching resources"
-                        }
-                    Log.e(TAG, "$message for user $this", e)
+                    Log.e(TAG, "${mapResourceExceptionMessage(e)} for user $this", e)
+                }
+                .getOrNull()
+
+        val systemLabel =
+            runCatching { userContextManager?.profileLabel?.toString() }
+                .onFailure { e ->
+                    Log.e(TAG, "${mapResourceExceptionMessage(e)} for user $this", e)
                 }
                 .getOrNull()
 
@@ -182,12 +183,25 @@ class UserMonitor(
                 true // Treat as quiet/unavailable if removed
             }
 
+        val isPrivate =
+            runCatching { userContextManager?.isPrivateProfile == true }
+                .onFailure { e -> Log.e(TAG, "Failed to check isPrivateProfile for user $this", e) }
+                .getOrDefault(false)
+
+        val profileType =
+            when {
+                userManager.isManagedProfile(this.identifier) -> ProfileType.Work
+                isPrivate -> ProfileType.PrivateSpace
+                else -> ProfileType.Personal
+            }
+
         val labelRes =
             if (systemLabel == null) {
-                if (userManager.isManagedProfile(this.identifier)) {
-                    R.string.profile_label_work
-                } else {
-                    R.string.profile_label_personal
+                when (profileType) {
+                    ProfileType.Work -> R.string.profile_label_work
+                    ProfileType.PrivateSpace -> R.string.profile_label_private_space
+                    ProfileType.Personal -> R.string.profile_label_personal
+                    ProfileType.Unknown -> 0
                 }
             } else {
                 0
@@ -199,7 +213,23 @@ class UserMonitor(
                 add(DisabledReason.CrossProfileNotAllowed)
             }
         }
-        return UserProfile(this, labelRes, systemLabel, isQuietMode, disabledReasons)
+        return UserProfile(
+            handle = this,
+            labelRes = labelRes,
+            profileType = profileType,
+            systemLabel = systemLabel,
+            isQuietMode = isQuietMode,
+            disabledReasons = disabledReasons,
+        )
+    }
+
+    private fun mapResourceExceptionMessage(e: Throwable): String {
+        return when (e) {
+            is SecurityException -> "Failed to create context or fetch resources"
+            is NotFoundException -> "Failed to resolve resources"
+            is IllegalStateException -> "Failed to fetch resources"
+            else -> "Unknown exception fetching resources"
+        }
     }
 
     private fun observeAvailableProfiles(): Flow<List<UserProfile>> =

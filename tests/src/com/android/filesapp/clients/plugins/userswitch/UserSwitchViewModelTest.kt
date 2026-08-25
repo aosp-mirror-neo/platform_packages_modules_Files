@@ -76,15 +76,16 @@ class UserSwitchViewModelTest {
     private val primaryRoute = MutableStateFlow<Route?>(null)
     private val activeRoute = MutableStateFlow<Route?>(null)
 
+    private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: UserSwitchViewModel
 
     @Before
     fun setup() {
-        Dispatchers.setMain(StandardTestDispatcher())
+        Dispatchers.setMain(testDispatcher)
         whenever(userMonitor.state).thenReturn(userState)
         whenever(navigator.primaryRoute).thenReturn(primaryRoute)
         whenever(navigator.activeRoute).thenReturn(activeRoute)
-        viewModel = UserSwitchViewModel(userMonitor, navigator, context)
+        viewModel = UserSwitchViewModel(userMonitor, navigator, context, testDispatcher)
     }
 
     @After
@@ -190,5 +191,13 @@ class UserSwitchViewModelTest {
     fun dismissDialog_callsNavigateUp() {
         viewModel.dismissDialog()
         verify(navigator).navigateUp()
+    }
+
+    @Test
+    fun getUserBadge_returnsWithoutThrowing() = runTest {
+        val badge = viewModel.getUserBadge(personalProfile)
+        // Caches result and does not crash even if context has no badge
+        val cachedBadge = viewModel.getUserBadge(personalProfile)
+        assertThat(badge).isEqualTo(cachedBadge)
     }
 }
