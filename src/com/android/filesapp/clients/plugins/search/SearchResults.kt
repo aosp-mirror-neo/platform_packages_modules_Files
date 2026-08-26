@@ -16,18 +16,27 @@
 
 package com.android.filesapp.clients.plugins.search
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
+import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.rememberResponsiveFileListLayout
-import com.android.filesapp.clients.shared.composables.fileview.ItemsState
+import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
 import com.android.filesapp.clients.shared.theme.spacing
+import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /**
@@ -37,9 +46,12 @@ import com.android.filesapp.clients.shared.ui.obtainViewModel
 @Composable
 fun SearchResults(viewModel: SearchViewModel = obtainViewModel()) {
     val showFilters by viewModel.showFilters.collectAsStateWithLifecycle()
+    val isDesktop = LocalAdaptiveProperties.current.isDesktop
     val spacing = MaterialTheme.spacing
+    val pagingItems = viewModel.searchResults.collectAsLazyPagingItems()
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    val columnModifier = if (isDesktop) Modifier.fillMaxSize() else Modifier
+    Column(modifier = columnModifier) {
         if (showFilters) {
             SearchFilterChips(
                 onLocationClick = { /* TODO(b/530869796): Implement location dropdown. */ },
@@ -49,11 +61,32 @@ fun SearchResults(viewModel: SearchViewModel = obtainViewModel()) {
             )
         }
 
-        val layout = rememberResponsiveFileListLayout(onActivate = viewModel::onActivate)
-        AdaptableFileList(
-            state = ItemsState(viewModel.searchResults),
-            layout = layout,
-            modifier = Modifier.weight(1f),
-        )
+        val listModifier = if (isDesktop) Modifier.weight(1f) else Modifier
+        when {
+            pagingItems.loadState.refresh is LoadState.Loading && pagingItems.itemCount == 0 -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            pagingItems.loadState.refresh is LoadState.Error -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.file_list_failed_loading_files))
+                }
+            }
+
+            pagingItems.itemCount == 0 -> {
+                EmptyDirectoryView()
+            }
+
+            else -> {
+                val layout = rememberResponsiveFileListLayout(onActivate = viewModel::onActivate)
+                AdaptableFileList(
+                    pagingItems = pagingItems,
+                    layout = layout,
+                    modifier = listModifier,
+                )
+            }
+        }
     }
 }

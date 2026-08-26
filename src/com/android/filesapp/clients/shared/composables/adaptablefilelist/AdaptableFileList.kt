@@ -17,29 +17,25 @@
 package com.android.filesapp.clients.shared.composables.adaptablefilelist
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.res.stringResource
-import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
-import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.Layout
-import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
 import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.composables.fileview.NavigationState
@@ -50,23 +46,52 @@ import com.android.filesapp.clients.shared.composables.fileview.interaction.trac
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemInteractionState
 import com.android.filesapp.clients.shared.selection.LocalSelection
+import com.android.filesapp.clients.shared.theme.radii
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.shared.Item
 
 /**
- * AdaptableFileList renders a list of items based on the provided [ItemsState]. It handles paging
- * and adapts to different row layouts depending on the active layout strategy.
+ * AdaptableFileList renders a list of items based on the provided [ItemsState]. It collects the
+ * items into [LazyPagingItems] and delegates to the [LazyPagingItems] overload.
  *
- * This component acts as a central coordinator for selection, interaction, and data fetching,
- * delegating the actual UI rendering of headers and items to the [Layout] slot-based system.
+ * @param state State holder containing the items flow to display.
+ * @param layout Active layout strategy for rendering headers and items.
+ * @param modifier Modifier to be applied to the layout.
+ * @param isItemEnabled Predicate that determines whether an item is enabled and interactive.
+ *   Disabled items cannot be selected, focused, or activated.
+ */
+@Composable
+fun AdaptableFileList(
+    state: ItemsState,
+    layout: Layout,
+    modifier: Modifier = Modifier,
+    isItemEnabled: (Item) -> Boolean = { true },
+) {
+    val pagingItems = state.items.collectAsLazyPagingItems()
+    AdaptableFileList(
+        pagingItems = pagingItems,
+        layout = layout,
+        modifier = modifier,
+        isItemEnabled = isItemEnabled,
+    )
+}
+
+/**
+ * AdaptableFileList renders a list of items from the provided [LazyPagingItems].
  *
+ * This component acts as a central coordinator for selection and interaction, delegating the actual
+ * UI rendering of headers and items to the [Layout] slot-based system.
+ *
+ * @param pagingItems Paging items representing the items to display.
+ * @param layout Active layout strategy for rendering headers and items.
+ * @param modifier Modifier to be applied to the layout.
  * @param isItemEnabled Predicate that determines whether an item is enabled and interactive.
  *   Disabled items cannot be selected, focused, or activated.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AdaptableFileList(
-    state: ItemsState,
+    pagingItems: LazyPagingItems<Item>,
     layout: Layout,
     modifier: Modifier = Modifier,
     isItemEnabled: (Item) -> Boolean = { true },
@@ -76,7 +101,6 @@ fun AdaptableFileList(
     val navigationState = rememberSaveable { mutableStateOf(NavigationState()) }
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
     val currentDownKeyEvent = remember { mutableStateOf<KeyEvent?>(null) }
-    val pagingItems = state.items.collectAsLazyPagingItems()
 
     val handleIntent =
         rememberItemIntentHandler(
@@ -88,59 +112,38 @@ fun AdaptableFileList(
             },
         )
     // Make it wrap-content only on Mobile.
-    val columnModifier = if (isDesktop) modifier.fillMaxSize() else modifier
+    val columnModifier =
+        if (isDesktop) modifier.fillMaxSize()
+        else modifier.clip(RoundedCornerShape(MaterialTheme.radii.large1))
     val childModifier = if (isDesktop) Modifier.fillMaxSize() else Modifier
 
     CompositionLocalProvider(LocalCurrentDownKeyEvent provides currentDownKeyEvent) {
         Column(modifier = columnModifier.trackDownKey(currentDownKeyEvent)) {
-            when {
-                pagingItems.loadState.refresh is LoadState.Loading &&
-                    pagingItems.itemCount == 0 -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
+            LazyColumn(state = lazyListState, modifier = childModifier) {
+                with(layout) { Header() }
 
-                pagingItems.loadState.refresh is LoadState.Error -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.file_list_failed_loading_files))
-                    }
-                }
+                items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id }) { index ->
+                    val item = pagingItems[index] ?: return@items
 
-                pagingItems.itemCount == 0 -> {
-                    EmptyDirectoryView()
-                }
+                    val interactionState =
+                        rememberItemInteractionState(
+                            itemId = item.id,
+                            selection = selection,
+                            navigationState = navigationState,
+                            isDesktop = isDesktop,
+                            isEnabled = isItemEnabled(item),
+                        )
 
-                else -> {
-                    LazyColumn(state = lazyListState, modifier = childModifier) {
-                        with(layout) { Header() }
+                    val scope =
+                        ListItemScopeImpl(
+                            item = item,
+                            interactionState = interactionState,
+                            // On Mobile we don't show the bottom divider for the last item.
+                            hideBottomDivider = !isDesktop && (index == pagingItems.itemCount - 1),
+                            onIntent = { intent -> handleIntent(item, intent) },
+                        )
 
-                        items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id }) {
-                            index ->
-                            val item = pagingItems[index] ?: return@items
-
-                            val interactionState =
-                                rememberItemInteractionState(
-                                    itemId = item.id,
-                                    selection = selection,
-                                    navigationState = navigationState,
-                                    isDesktop = isDesktop,
-                                    isEnabled = isItemEnabled(item),
-                                )
-
-                            val scope =
-                                ListItemScopeImpl(
-                                    item = item,
-                                    interactionState = interactionState,
-                                    // On Mobile we don't show the bottom divider for the last item.
-                                    hideBottomDivider =
-                                        !isDesktop && (index == pagingItems.itemCount - 1),
-                                    onIntent = { intent -> handleIntent(item, intent) },
-                                )
-
-                            with(layout) { scope.ItemContent() }
-                        }
-                    }
+                    with(layout) { scope.ItemContent() }
                 }
             }
         }

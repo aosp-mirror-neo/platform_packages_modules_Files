@@ -1028,15 +1028,6 @@ class AdaptableFileListTest {
     }
 
     @Test
-    fun adaptableFileList_empty_rendersEmptyDirectoryState() {
-        val layout = CompactLayout()
-
-        withAdaptableFileList(layout = layout, items = emptyList()) {
-            composeTestRule.onNodeWithStringResId(R.string.no_items).assertExists()
-        }
-    }
-
-    @Test
     fun adaptableFileList_withIsItemEnabledPredicate_disablesNonMatchingItems() {
         val testFiles = createTestFiles(3)
         val onActivate: (Item) -> Unit = mock()

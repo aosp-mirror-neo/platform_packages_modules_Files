@@ -16,15 +16,48 @@
 
 package com.android.filesapp.clients.plugins.recents.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
+import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.recents.RecentsViewModel
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.rememberResponsiveFileListLayout
+import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /** RecentsScreen renders the list of recently accessed files. */
 @Composable
 fun RecentsScreen(viewModel: RecentsViewModel = obtainViewModel()) {
-    val layout = rememberResponsiveFileListLayout(onActivate = viewModel::onActivate)
-    AdaptableFileList(state = viewModel.uiState.itemsState, layout = layout)
+    val pagingItems = viewModel.uiState.itemsState.items.collectAsLazyPagingItems()
+
+    when {
+        pagingItems.loadState.refresh is LoadState.Loading && pagingItems.itemCount == 0 -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
+
+        pagingItems.loadState.refresh is LoadState.Error -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.file_list_failed_loading_files))
+            }
+        }
+
+        pagingItems.itemCount == 0 -> {
+            EmptyDirectoryView()
+        }
+
+        else -> {
+            val layout = rememberResponsiveFileListLayout(onActivate = viewModel::onActivate)
+            AdaptableFileList(pagingItems = pagingItems, layout = layout)
+        }
+    }
 }
