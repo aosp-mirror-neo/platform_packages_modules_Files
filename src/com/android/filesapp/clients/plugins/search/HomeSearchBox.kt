@@ -32,13 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.android.filesapp.R
 import com.android.filesapp.clients.shared.input.MouseInputHandler
 import com.android.filesapp.clients.shared.input.TouchInputHandler
 import com.android.filesapp.clients.shared.input.pointerGestures
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
 import com.android.filesapp.clients.shared.navigation.Route
+import com.android.filesapp.clients.shared.theme.sizes
 import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
@@ -63,7 +63,7 @@ fun HomeSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
         shape = SearchBarDefaults.inputFieldShape,
         modifier =
             Modifier.fillMaxWidth()
-                .height(56.dp)
+                .height(MaterialTheme.sizes.medium6)
                 .pointerGestures(
                     touch = TouchInputHandler(onTap = navigateToSearch),
                     mouse = MouseInputHandler(onSingleClick = navigateToSearch),

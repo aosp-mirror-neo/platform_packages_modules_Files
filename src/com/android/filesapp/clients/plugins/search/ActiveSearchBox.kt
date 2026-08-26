@@ -17,8 +17,10 @@
 package com.android.filesapp.clients.plugins.search
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.rememberSearchBarState
@@ -32,6 +34,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
+import com.android.filesapp.clients.shared.theme.sizes
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /** The active, expanded search input field displayed in the TopAppBar when on Route.Search. */
@@ -48,10 +51,12 @@ fun ActiveSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
     // Request focus on launch
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    // Use fullScreenShape to match the style of a full-screen search box, however, instead of
-    // allowing the full screen to take over the entire screen the search results will be shown in
-    // the [SingleSlot.MainContent] slot.
-    SearchSurface(shape = SearchBarDefaults.fullScreenShape, modifier = Modifier.fillMaxWidth()) {
+    // Search results are decoupled and shown in the [SingleSlot.MainContent] slot instead of having
+    // a full-screen search overlay take over the screen.
+    SearchSurface(
+        shape = SearchBarDefaults.inputFieldShape,
+        modifier = Modifier.fillMaxWidth().height(MaterialTheme.sizes.medium6),
+    ) {
         SearchInputField(
             textFieldState = viewModel.textFieldState,
             searchBarState = searchBarState,
