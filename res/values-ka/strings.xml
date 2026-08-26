@@ -62,6 +62,8 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"არჩევანის გასუფთავება"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"პირადი"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"სამსახურებრივი"</string>
+    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
+    <skip />
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (აქტიური)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"მომხმარებლის პროფილის გადართვა"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> პროფილის აპები დაპაუზებულია"</string>
@@ -83,8 +85,7 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"დადუმების მოხსნა"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"ვიდეოს პოზიცია: <xliff:g id="CURRENT">%1$s</xliff:g> / <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g> / <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
-    <!-- no translation found for no_preview_available (7657698607577052002) -->
-    <skip />
+    <string name="no_preview_available" msgid="7657698607577052002">"გადახედვა შეუძლებელია"</string>
     <string name="search_files_everywhere" msgid="781691066963024815">"ფაილების ყველგან მოძიება"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"„<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>“-ის ძიება"</string>
     <string name="filter_results" msgid="6765949461951645406">"შედეგების გაფილტვრა"</string>
@@ -94,14 +95,14 @@
     <string name="search_filter_location" msgid="944654038767287449">"მდებარეობა"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"ტიპი"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"ბოლო ცვლილება:"</string>
-    <!-- no translation found for search_results (8456769655358968784) -->
-    <skip />
+    <string name="search_results" msgid="8456769655358968784">"ძიების შედეგები"</string>
     <string name="previous_page" msgid="7331503235370346672">"წინა გვერდი"</string>
     <string name="next_page" msgid="5323683524162255848">"მომდევნო გვერდი"</string>
     <string name="save_button" msgid="3615324582671728848">"შენახვა"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"ამ საქაღალდის არჩევა"</string>
     <string name="file_name_label" msgid="6756033430244729029">"ფაილის სახელი"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"ფაილის სახელი არ შეიძლება იყოს ცარიელი"</string>
+    <string name="save_error" msgid="4774759795701299226">"ფაილის შენახვა ვერ მოხერხდა"</string>
     <string name="no_items" msgid="632018378986275942">"ერთეულები არ არის"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"ინფორმაცია ფაილზე"</string>
     <string name="preview_close" msgid="4007257529132281992">"დახურვა"</string>

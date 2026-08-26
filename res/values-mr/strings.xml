@@ -62,6 +62,8 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"निवड साफ करा"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"वैयक्तिक"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"ऑफिस"</string>
+    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
+    <skip />
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (ॲक्टिव्ह)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"वापरकर्ता प्रोफाइल स्विच करा"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> ॲप्स थांबवली आहेत"</string>
@@ -93,14 +95,14 @@
     <string name="search_filter_location" msgid="944654038767287449">"स्थान"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"प्रकार"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"शेवटच्या फेरबदलाचा कालावधी"</string>
-    <!-- no translation found for search_results (8456769655358968784) -->
-    <skip />
+    <string name="search_results" msgid="8456769655358968784">"शोध परिणाम"</string>
     <string name="previous_page" msgid="7331503235370346672">"मागील पेज"</string>
     <string name="next_page" msgid="5323683524162255848">"पुढील पेज"</string>
     <string name="save_button" msgid="3615324582671728848">"सेव्ह करा"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"हे फोल्डर निवडा"</string>
     <string name="file_name_label" msgid="6756033430244729029">"फाइलचे नाव"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"फाइलचे नाव रिकामी ठेवू शकत नाही"</string>
+    <string name="save_error" msgid="4774759795701299226">"फाइल सेव्ह करता आली नाही"</string>
     <string name="no_items" msgid="632018378986275942">"कोणतेही आयटम नाहीत"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"फाइल माहिती"</string>
     <string name="preview_close" msgid="4007257529132281992">"बंद करा"</string>

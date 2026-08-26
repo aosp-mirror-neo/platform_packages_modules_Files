@@ -62,6 +62,8 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"Esborra la selecció"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"Personal"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"Feina"</string>
+    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
+    <skip />
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (actiu)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"Canvia el perfil d\'usuari"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"Les aplicacions de <xliff:g id="PROFILE_NAME">%1$s</xliff:g> s\'han posat en pausa"</string>
@@ -83,8 +85,7 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"Deixa de silenciar"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"Posició del vídeo: <xliff:g id="CURRENT">%1$s</xliff:g> de <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g>/<xliff:g id="TOTAL">%2$s</xliff:g>"</string>
-    <!-- no translation found for no_preview_available (7657698607577052002) -->
-    <skip />
+    <string name="no_preview_available" msgid="7657698607577052002">"No hi ha cap previsualització disponible"</string>
     <string name="search_files_everywhere" msgid="781691066963024815">"Cerca fitxers a tot arreu"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"Cerca a \"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\""</string>
     <string name="filter_results" msgid="6765949461951645406">"Filtra els resultats"</string>
@@ -102,22 +103,16 @@
     <string name="select_folder_button" msgid="3895553506332373539">"Selecciona aquesta carpeta"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Nom del fitxer"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"El nom del fitxer no pot ser buit"</string>
+    <!-- no translation found for save_error (4774759795701299226) -->
+    <skip />
     <string name="no_items" msgid="632018378986275942">"No hi ha cap element"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Informació del fitxer"</string>
-    <!-- no translation found for preview_close (4007257529132281992) -->
-    <skip />
-    <!-- no translation found for preview_details_title (5017464055344266386) -->
-    <skip />
-    <!-- no translation found for preview_general_info (2892743160731757528) -->
-    <skip />
-    <!-- no translation found for preview_image_info (7722609144429825508) -->
-    <skip />
-    <!-- no translation found for column_description (7307599655472730252) -->
-    <skip />
-    <!-- no translation found for column_dimensions (4067757875197003511) -->
-    <skip />
-    <!-- no translation found for column_source (7197830744824646456) -->
-    <skip />
-    <!-- no translation found for column_location (3471730417355057215) -->
-    <skip />
+    <string name="preview_close" msgid="4007257529132281992">"Tanca"</string>
+    <string name="preview_details_title" msgid="5017464055344266386">"Detalls"</string>
+    <string name="preview_general_info" msgid="2892743160731757528">"Informació general"</string>
+    <string name="preview_image_info" msgid="7722609144429825508">"Informació de la imatge"</string>
+    <string name="column_description" msgid="7307599655472730252">"Descripció"</string>
+    <string name="column_dimensions" msgid="4067757875197003511">"Dimensions"</string>
+    <string name="column_source" msgid="7197830744824646456">"Font"</string>
+    <string name="column_location" msgid="3471730417355057215">"Ubicació"</string>
 </resources>
