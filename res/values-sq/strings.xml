@@ -62,6 +62,8 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"Pastro zgjedhjen"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"Personal"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"Puna"</string>
+    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
+    <skip />
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (aktivizuar)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"Ndërro profilin e përdoruesit"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"Aplikacionet e profilit \"<xliff:g id="PROFILE_NAME">%1$s</xliff:g>\" janë vendosur në pauzë"</string>
@@ -83,8 +85,7 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"Aktivizo audion"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"Pozicioni i videos: <xliff:g id="CURRENT">%1$s</xliff:g> nga <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g> / <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
-    <!-- no translation found for no_preview_available (7657698607577052002) -->
-    <skip />
+    <string name="no_preview_available" msgid="7657698607577052002">"Nuk ofrohet pamje paraprake"</string>
     <string name="search_files_everywhere" msgid="781691066963024815">"Kërko skedarët kudo"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"Kërko në \"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\""</string>
     <string name="filter_results" msgid="6765949461951645406">"Filtro rezultatet"</string>
@@ -102,6 +103,8 @@
     <string name="select_folder_button" msgid="3895553506332373539">"Zgjidh këtë dosje"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Emri i skedarit"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Emri i skedarit nuk mund të jetë bosh"</string>
+    <!-- no translation found for save_error (4774759795701299226) -->
+    <skip />
     <string name="no_items" msgid="632018378986275942">"Nuk ka asnjë artikull"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Informacionet e skedarit"</string>
     <string name="preview_close" msgid="4007257529132281992">"Mbyll"</string>

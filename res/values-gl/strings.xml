@@ -62,6 +62,8 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"Borrar selección"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"Persoal"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"Traballo"</string>
+    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
+    <skip />
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (activo)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"Cambiar de perfil de usuario"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"As aplicacións do perfil <xliff:g id="PROFILE_NAME">%1$s</xliff:g> están en pausa"</string>
@@ -83,8 +85,7 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"Activar o son"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"Posición do vídeo: <xliff:g id="CURRENT">%1$s</xliff:g> de <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g>/<xliff:g id="TOTAL">%2$s</xliff:g>"</string>
-    <!-- no translation found for no_preview_available (7657698607577052002) -->
-    <skip />
+    <string name="no_preview_available" msgid="7657698607577052002">"Non hai ningunha vista previa dispoñible"</string>
     <string name="search_files_everywhere" msgid="781691066963024815">"Busca ficheiros en todas partes"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"Buscar en <xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>"</string>
     <string name="filter_results" msgid="6765949461951645406">"Filtrar resultados"</string>
@@ -102,6 +103,8 @@
     <string name="select_folder_button" msgid="3895553506332373539">"Seleccionar este cartafol"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Nome do ficheiro"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"O nome do ficheiro non pode estar baleiro"</string>
+    <!-- no translation found for save_error (4774759795701299226) -->
+    <skip />
     <string name="no_items" msgid="632018378986275942">"Non hai elementos"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Información do ficheiro"</string>
     <string name="preview_close" msgid="4007257529132281992">"Pechar"</string>

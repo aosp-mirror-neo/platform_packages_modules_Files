@@ -62,6 +62,8 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"Ondoa uteuzi"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"Binafsi"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"Kazini"</string>
+    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
+    <skip />
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (Inatumika)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"Badilisha Wasifu wa Mtumiaji"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"Programu za <xliff:g id="PROFILE_NAME">%1$s</xliff:g> zimesitishwa"</string>
@@ -83,8 +85,7 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"Rejesha sauti"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"Sehemu ya video: <xliff:g id="CURRENT">%1$s</xliff:g> kati ya <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g> kati ya <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
-    <!-- no translation found for no_preview_available (7657698607577052002) -->
-    <skip />
+    <string name="no_preview_available" msgid="7657698607577052002">"Hakuna toleo tangulizi linalopatikana"</string>
     <string name="search_files_everywhere" msgid="781691066963024815">"Tafuta faili kila mahali"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"Tafuta \"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\""</string>
     <string name="filter_results" msgid="6765949461951645406">"Chuja matokeo"</string>
@@ -94,30 +95,23 @@
     <string name="search_filter_location" msgid="944654038767287449">"Mahali"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"Aina"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"Mara ya mwisho kubadilishwa"</string>
-    <!-- no translation found for search_results (8456769655358968784) -->
-    <skip />
+    <string name="search_results" msgid="8456769655358968784">"Matokeo ya utafutaji"</string>
     <string name="previous_page" msgid="7331503235370346672">"Ukurasa uliotangulia"</string>
     <string name="next_page" msgid="5323683524162255848">"Ukurasa unaofuata"</string>
     <string name="save_button" msgid="3615324582671728848">"Hifadhi"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"Chagua folda hii"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Jina la faili"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Ni sharti uweke jina la faili"</string>
+    <!-- no translation found for save_error (4774759795701299226) -->
+    <skip />
     <string name="no_items" msgid="632018378986275942">"Hakuna vipengee"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Maelezo ya faili"</string>
-    <!-- no translation found for preview_close (4007257529132281992) -->
-    <skip />
-    <!-- no translation found for preview_details_title (5017464055344266386) -->
-    <skip />
-    <!-- no translation found for preview_general_info (2892743160731757528) -->
-    <skip />
-    <!-- no translation found for preview_image_info (7722609144429825508) -->
-    <skip />
-    <!-- no translation found for column_description (7307599655472730252) -->
-    <skip />
-    <!-- no translation found for column_dimensions (4067757875197003511) -->
-    <skip />
-    <!-- no translation found for column_source (7197830744824646456) -->
-    <skip />
-    <!-- no translation found for column_location (3471730417355057215) -->
-    <skip />
+    <string name="preview_close" msgid="4007257529132281992">"Funga"</string>
+    <string name="preview_details_title" msgid="5017464055344266386">"Maelezo"</string>
+    <string name="preview_general_info" msgid="2892743160731757528">"Maelezo ya Jumla"</string>
+    <string name="preview_image_info" msgid="7722609144429825508">"Maelezo ya Picha"</string>
+    <string name="column_description" msgid="7307599655472730252">"Maelezo"</string>
+    <string name="column_dimensions" msgid="4067757875197003511">"Vipimo"</string>
+    <string name="column_source" msgid="7197830744824646456">"Chanzo"</string>
+    <string name="column_location" msgid="3471730417355057215">"Mahali"</string>
 </resources>
