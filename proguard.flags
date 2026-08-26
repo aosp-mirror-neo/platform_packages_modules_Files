@@ -31,10 +31,21 @@
 -keep class * extends androidx.room.EntityInsertionAdapter { *; }
 -keep class * extends androidx.room.EntityDeletionOrUpdateAdapter { *; }
 
-# Keeps AppGlideModule discovered via manifest metadata reflection.
--keep public class * implements com.bumptech.glide.module.GlideModule
--keep class * extends com.bumptech.glide.module.AppGlideModule {
-    <init>(...);
+# Keeps AppGlideModule and GlideModule implementations discovered via manifest metadata reflection or instantiated at runtime.
+-keep public class ** implements com.bumptech.glide.module.GlideModule {
+    public <init>();
+}
+-keep class ** extends com.bumptech.glide.module.AppGlideModule {
+    public <init>(...);
+}
+-keep class com.android.filesapp.clients.shared.glide.** {
+    *;
+}
+-keep class com.bumptech.glide.GeneratedAppGlideModuleImpl {
+    *;
+}
+-keep class ** extends com.bumptech.glide.GeneratedAppGlideModule {
+    *;
 }
 # Keeps ImageHeaderParser enum values and ParcelFileDescriptorRewinder for image thumbnail downsampling.
 -keep public enum com.bumptech.glide.load.ImageHeaderParser$** {

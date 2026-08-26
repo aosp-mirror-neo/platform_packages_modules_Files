@@ -17,6 +17,15 @@
 package com.android.filesapp
 
 import android.app.Application
+import com.android.filesapp.clients.shared.glide.FilesAppGlideModule
+import com.bumptech.glide.Glide
 import dagger.hilt.android.HiltAndroidApp
 
-@HiltAndroidApp(Application::class) class FilesApplication : Hilt_FilesApplication()
+/** Main application class for FilesApp. */
+@HiltAndroidApp(Application::class)
+class FilesApplication : Hilt_FilesApplication() {
+    override fun onCreate() {
+        super.onCreate()
+        FilesAppGlideModule().registerComponents(this, Glide.get(this), Glide.get(this).registry)
+    }
+}
