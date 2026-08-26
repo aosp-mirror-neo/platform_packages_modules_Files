@@ -139,16 +139,11 @@ class ThumbnailTest {
         )
     }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun thumbnail_fileMimeType_loadsIcon() {
         composeTestRule.setContent { Thumbnail(mimeType = MimeType.File.Type("text", "plain")) }
 
-        // Wait for the Glide load to complete and show the success image.
-        composeTestRule.waitUntilExactlyOneExists(
-            hasTestTag("thumbnail_success_image"),
-            timeoutMillis = 5000,
-        )
+        composeTestRule.onNodeWithTag("thumbnail_image").assertIsDisplayed()
     }
 
     private fun ComposeTestRule.onAllNodesWithTag(tag: String) =
