@@ -186,8 +186,11 @@ class DocumentsAuthorityTest {
             }
         whenever(
                 mockContentProviderClient.query(
-                    // Raw string check to avoid calls into package manager.
-                    argThat { path?.startsWith("/document") ?: false },
+                    argThat {
+                        path?.startsWith("/document") == true ||
+                            path?.contains("/search") == true ||
+                            path?.contains("/recent") == true
+                    },
                     anyOrNull(),
                     anyOrNull<Bundle>(),
                     anyOrNull(),
@@ -225,18 +228,6 @@ class DocumentsAuthorityTest {
                 val extras = invocation.getArgument<Bundle>(3)
                 val uri = extras.getParcelable("uri", Uri::class.java)!!
                 fakeDocumentMetadata[uri]
-            }
-        whenever(
-                mockContentProviderClient.query(
-                    argThat { path?.contains("/search") ?: false },
-                    anyOrNull(),
-                    anyOrNull<Bundle>(),
-                    anyOrNull(),
-                )
-            )
-            .thenAnswer { invocation ->
-                val uri = invocation.getArgument<Uri>(0)
-                fakeDocuments[uri]?.let { testDocumentsCursor(uri, it) }
             }
 
         // Fake findDocumentPath.
@@ -1453,6 +1444,20 @@ class DocumentsAuthorityTest {
                         flags = DocumentsContract.Root.FLAG_SUPPORTS_RECENTS,
                     )
                 )
+            val recentsUri = DocumentsContract.buildRecentDocumentsUri(AUTHORITY, rootId)
+            fakeDocuments[recentsUri] =
+                listOf(
+                    FakeDocument(
+                        "doc-recent-1",
+                        displayName = "Recent File 1",
+                        mimeType = "text/plain",
+                    ),
+                    FakeDocument(
+                        "doc-recent-2",
+                        displayName = "Recent File 2",
+                        mimeType = "image/jpeg",
+                    ),
+                )
             val dataSource = createDataSource()
             val rootItemId =
                 createTestItemId(AUTHORITY, DocumentsContract.buildRootUri(AUTHORITY, rootId))
@@ -1461,7 +1466,10 @@ class DocumentsAuthorityTest {
             val response = flow.first()
 
             assertThat(response).isInstanceOf(LoadingResponse.Success::class.java)
-            assertThat((response as LoadingResponse.Success).data).isEmpty()
+            val data = (response as LoadingResponse.Success).data
+            assertThat(data).hasSize(2)
+            assertThat(data[0].displayName).isEqualTo("Recent File 1")
+            assertThat(data[1].displayName).isEqualTo("Recent File 2")
         }
 
     @Test

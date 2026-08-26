@@ -16,13 +16,16 @@
 
 package com.android.filesapp.services.local.localstorage
 
+import android.content.ContentProviderClient
 import android.content.ContentResolver
 import android.content.Context
+import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import android.os.storage.StorageManager
 import android.os.storage.StorageVolume
+import android.provider.MediaStore
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -56,8 +59,10 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -71,18 +76,19 @@ class LocalStorageDataSourceTest {
     private val testScope = TestScope(testDispatcher)
 
     private val mockContext = mock<Context>()
-    private val mockContentResolver = mock<ContentResolver>()
     private val mockObservationManager = mock<ObservationManager>()
     private val mockStorageManager = mock<StorageManager>()
 
     private lateinit var database: CacheDatabase
+    private lateinit var spyContentResolver: ContentResolver
 
     @Before
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         database = DbTestUtils.createInMemoryDb(context, testDispatcher)
 
-        whenever(mockContext.contentResolver).thenReturn(context.contentResolver)
+        spyContentResolver = spy(context.contentResolver)
+        whenever(mockContext.contentResolver).thenReturn(spyContentResolver)
         whenever(mockContext.getSystemService(StorageManager::class.java))
             .thenReturn(mockStorageManager)
         whenever(mockObservationManager.observeBroadcast(any(), any()))
@@ -449,17 +455,57 @@ class LocalStorageDataSourceTest {
             whenever(mockVolume.isEmulated).thenReturn(true)
             whenever(mockVolume.getDescription(any())).thenReturn("Internal Storage")
             whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
+            // Create some fake files on disk to pass the file.exists() check
+            val file1 = tempFolder.newFile("primary/file1.txt")
+            val file2 = tempFolder.newFile("primary/file2.jpg")
+
+            // Mock MediaStore cursor results
+            val cursor =
+                MatrixCursor(
+                    arrayOf(
+                        MediaStore.Files.FileColumns.DATA,
+                        MediaStore.Files.FileColumns.DISPLAY_NAME,
+                        MediaStore.Files.FileColumns.SIZE,
+                        MediaStore.Files.FileColumns.DATE_MODIFIED,
+                        MediaStore.Files.FileColumns.MIME_TYPE,
+                    )
+                )
+            cursor.addRow(arrayOf(file1.absolutePath, "file1.txt", 100L, 1000L, "text/plain"))
+            cursor.addRow(arrayOf(file2.absolutePath, "file2.jpg", 200L, 2000L, "image/jpeg"))
+
+            val mockProviderClient = mock<ContentProviderClient>()
+            whenever(
+                    spyContentResolver.acquireUnstableContentProviderClient(
+                        eq(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL))
+                    )
+                )
+                .thenReturn(mockProviderClient)
+            whenever(
+                    mockProviderClient.query(
+                        eq(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)),
+                        anyOrNull(),
+                        anyOrNull(),
+                        anyOrNull(),
+                    )
+                )
+                .thenReturn(cursor)
+
             val dataSource = createDataSource()
             val roots = dataSource.observeRoots().first()
             val primaryRootId = roots.first().itemId
 
             val flow = dataSource.recents(primaryRootId)
-            val response = flow.first()
+            val response =
+                flow.filterIsInstance<LoadingResponse.Success<List<PackedItem>>>().first()
+            val data = response.data
 
-            assertThat(response).isInstanceOf(LoadingResponse.Success::class.java)
-            // TODO(b/532001076): Update assertions to verify actual fetched files once local
-            // storage recents support is implemented.
-            assertThat((response as LoadingResponse.Success).data).isEmpty()
+            assertThat(data).hasSize(2)
+            assertThat(data[0].displayName).isEqualTo("file1.txt")
+            assertThat(data[0].size).isEqualTo(100L)
+            assertThat(data[0].mimeType).isEqualTo("text/plain")
+            assertThat(data[1].displayName).isEqualTo("file2.jpg")
+            assertThat(data[1].size).isEqualTo(200L)
+            assertThat(data[1].mimeType).isEqualTo("image/jpeg")
         }
 
     @Test

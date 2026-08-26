@@ -16,14 +16,18 @@
 
 package com.android.filesapp.services.local.localstorage
 
+import android.content.ContentResolver
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.UserHandle
 import android.os.storage.StorageManager
+import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
 import android.webkit.MimeTypeMap
+import androidx.core.database.getLongOrNull
 import androidx.exifinterface.media.ExifInterface
 import androidx.paging.InvalidatingPagingSourceFactory
 import com.android.filesapp.R
@@ -34,6 +38,7 @@ import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.services.local.PagedQueryManager
 import com.android.filesapp.services.local.capabilityBitField
+import com.android.filesapp.services.local.observeQuery
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.ExifData
@@ -57,6 +62,7 @@ import com.android.filesapp.shared.isVideo
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.toExifData
+import java.io.File as IoFile
 import java.io.FileNotFoundException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -77,6 +83,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -325,8 +332,87 @@ class LocalStorageDataSource(
             return@flow
         }
 
-        // TODO(b/532001076): Implement MediaStore recents capability query
-        emit(LoadingResponse.Success(emptyList()))
+        emit(LoadingResponse.Loading(null))
+
+        val projection =
+            arrayOf(
+                MediaStore.Files.FileColumns.DATA,
+                MediaStore.Files.FileColumns.DISPLAY_NAME,
+                MediaStore.Files.FileColumns.SIZE,
+                MediaStore.Files.FileColumns.DATE_MODIFIED,
+                MediaStore.Files.FileColumns.MIME_TYPE,
+            )
+
+        val selection = "${MediaStore.Files.FileColumns.MIME_TYPE} IS NOT NULL"
+
+        val queryArgs =
+            Bundle().apply {
+                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
+                putStringArray(
+                    ContentResolver.QUERY_ARG_SORT_COLUMNS,
+                    arrayOf(MediaStore.Files.FileColumns.DATE_MODIFIED),
+                )
+                putInt(
+                    ContentResolver.QUERY_ARG_SORT_DIRECTION,
+                    ContentResolver.QUERY_SORT_DIRECTION_DESCENDING,
+                )
+                putInt(ContentResolver.QUERY_ARG_LIMIT, DataSource.MAX_RECENTS_LIMIT)
+            }
+
+        emitAll(
+            observeQuery(
+                context = userContext,
+                backgroundDispatcher = backgroundDispatcher,
+                uri = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL),
+                projection = projection,
+                limit = DataSource.MAX_RECENTS_LIMIT,
+                queryArgs = queryArgs,
+            ) { cursor ->
+                val dataIndex = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATA)
+                val displayNameIndex =
+                    cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DISPLAY_NAME)
+                val sizeIndex = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.SIZE)
+                val dateModifiedIndex =
+                    cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_MODIFIED)
+                val mimeTypeIndex =
+                    cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MIME_TYPE)
+
+                val pathString = cursor.getString(dataIndex) ?: return@observeQuery null
+                val file = IoFile(pathString)
+                if (!file.exists() || file.isDirectory) {
+                    return@observeQuery null
+                }
+
+                val displayName = cursor.getString(displayNameIndex)
+                val size = cursor.getLongOrNull(sizeIndex)
+                val dateModifiedSeconds = cursor.getLongOrNull(dateModifiedIndex)
+                val mimeType = cursor.getString(mimeTypeIndex)
+
+                val itemId = ItemId(sourceName, pathString, userHandle.identifier)
+                val mime = MimeType(mimeType)
+
+                val isWritable = file.canWrite()
+                val canDelete = isWritable
+                val hasMetadata = mime.isImage() || mime.isVideo()
+
+                val capabilities =
+                    capabilityBitField(
+                        Capability.DELETABLE to canDelete,
+                        Capability.EXIF_METADATA_RETRIEVABLE to hasMetadata,
+                        Capability.PATH_QUERYABLE to true,
+                    )
+
+                PackedItem(
+                    type = PackedItemType.File,
+                    itemId = itemId,
+                    displayName = displayName ?: file.name,
+                    size = size,
+                    lastModifiedMs = dateModifiedSeconds?.let { it * 1000L },
+                    mimeType = mimeType,
+                    itemCapabilities = capabilities,
+                )
+            }
+        )
     }
 
     override fun hydrate(item: PackedItem): Item {
