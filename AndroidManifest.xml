@@ -114,5 +114,9 @@
       </intent-filter>
     </provider>
 
+    <meta-data
+        android:name="com.android.filesapp.clients.shared.glide.FilesAppGlideModule"
+        android:value="GlideModule" />
+
   </application>
 </manifest>
