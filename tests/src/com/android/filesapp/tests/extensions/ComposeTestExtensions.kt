@@ -32,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
+import com.android.filesapp.clients.shared.composables.fileview.HasFocusRing
 import com.android.filesapp.clients.shared.composables.fileview.ItemOpacity
 
 /**
@@ -94,3 +95,20 @@ fun hasItemOpacity(opacity: Float): SemanticsMatcher =
 /** Asserts that the node or any of its ancestors has the specified [ItemOpacity]. */
 fun SemanticsNodeInteraction.assertItemOpacity(opacity: Float): SemanticsNodeInteraction =
     assert(hasItemOpacity(opacity).or(hasAnyAncestor(hasItemOpacity(opacity))))
+
+/**
+ * Extension function to assert that a node matching [fileName] has a focus ring drawn around it.
+ */
+fun ComposeTestRule.assertHasFocusRing(fileName: String) {
+    onNode(SemanticsMatcher.keyIsDefined(HasFocusRing).and(hasAnyDescendant(hasText(fileName))))
+        .assert(SemanticsMatcher.expectValue(HasFocusRing, true))
+}
+
+/**
+ * Extension function to assert that a node matching [fileName] does not have a focus ring drawn
+ * around it.
+ */
+fun ComposeTestRule.assertDoesNotHaveFocusRing(fileName: String) {
+    onNode(SemanticsMatcher.keyIsDefined(HasFocusRing).and(hasAnyDescendant(hasText(fileName))))
+        .assert(SemanticsMatcher.expectValue(HasFocusRing, false))
+}

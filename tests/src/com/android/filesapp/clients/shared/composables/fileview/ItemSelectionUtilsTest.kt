@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.shared.composables.fileview
 
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -70,7 +71,7 @@ class ItemSelectionUtilsTest {
         handler(item4, ItemIntent.MoveAnchorWithoutSelecting)
         assertThat(navigationState.value.lead).isEqualTo(item4.id)
 
-        handler(item5, ItemIntent.RangeSelect)
+        handler(item5, ItemIntent.RangeSelect())
         assertThat(navigationState.value.lead).isEqualTo(item5.id)
 
         handler(item6, ItemIntent.ClearAndRangeSelect)
@@ -79,6 +80,74 @@ class ItemSelectionUtilsTest {
         // An intent on the same item keeps the lead.
         handler(item6, ItemIntent.Toggle)
         assertThat(navigationState.value.lead).isEqualTo(item6.id)
+    }
+
+    @Test
+    fun rememberItemIntentHandler_focusRingVisibility_updatedByIntents() {
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
+        val item3 = createTestFile("item3")
+        val navigationState = mutableStateOf(NavigationState())
+        val selection = SelectionImpl<Item>()
+        lateinit var handler: (Item, ItemIntent) -> Unit
+
+        composeTestRule.setContent {
+            handler =
+                rememberItemIntentHandler(
+                    selection = selection,
+                    navigationState = navigationState,
+                    onActivate = {},
+                    getItemsInRange = { _, _ -> emptySet() },
+                )
+        }
+
+        // MoveAnchorWithoutSelecting shows focus ring.
+        handler(item1, ItemIntent.MoveAnchorWithoutSelecting)
+        assertThat(navigationState.value.showLeadFocusRing).isTrue()
+
+        // ClearFocusRing clears focus ring.
+        handler(item1, ItemIntent.ClearFocusRing)
+        assertThat(navigationState.value.showLeadFocusRing).isFalse()
+
+        // RangeSelect with withFocusRing = true shows focus ring.
+        handler(item1, ItemIntent.RangeSelect(withFocusRing = true))
+        assertThat(navigationState.value.showLeadFocusRing).isTrue()
+
+        // RangeSelect with withFocusRing = false clears focus ring.
+        handler(item2, ItemIntent.RangeSelect(withFocusRing = false))
+        assertThat(navigationState.value.showLeadFocusRing).isFalse()
+
+        // MoveAnchorWithoutSelecting shows focus ring again.
+        handler(item2, ItemIntent.MoveAnchorWithoutSelecting)
+        assertThat(navigationState.value.showLeadFocusRing).isTrue()
+
+        // SingleSelect clears focus ring.
+        handler(item3, ItemIntent.SingleSelect)
+        assertThat(navigationState.value.showLeadFocusRing).isFalse()
+
+        // RangeSelect with withFocusRing = true shows focus ring again.
+        handler(item3, ItemIntent.RangeSelect(withFocusRing = true))
+        assertThat(navigationState.value.showLeadFocusRing).isTrue()
+
+        // ClearAndRangeSelect clears focus ring.
+        handler(item1, ItemIntent.ClearAndRangeSelect)
+        assertThat(navigationState.value.showLeadFocusRing).isFalse()
+
+        // MoveAnchorWithoutSelecting shows focus ring again.
+        handler(item1, ItemIntent.MoveAnchorWithoutSelecting)
+        assertThat(navigationState.value.showLeadFocusRing).isTrue()
+
+        // Toggle clears focus ring.
+        handler(item2, ItemIntent.Toggle)
+        assertThat(navigationState.value.showLeadFocusRing).isFalse()
+
+        // MoveAnchorWithoutSelecting shows focus ring again.
+        handler(item2, ItemIntent.MoveAnchorWithoutSelecting)
+        assertThat(navigationState.value.showLeadFocusRing).isTrue()
+
+        // Activate clears focus ring.
+        handler(item3, ItemIntent.Activate)
+        assertThat(navigationState.value.showLeadFocusRing).isFalse()
     }
 
     @Test
@@ -117,7 +186,7 @@ class ItemSelectionUtilsTest {
         assertThat(navigationState.value.anchor).isEqualTo(item3.id)
 
         // RangeSelect preserves the existing anchor.
-        handler(item4, ItemIntent.RangeSelect)
+        handler(item4, ItemIntent.RangeSelect())
         assertThat(navigationState.value.anchor).isEqualTo(item3.id)
 
         // ClearAndRangeSelect preserves the existing anchor.
@@ -171,7 +240,7 @@ class ItemSelectionUtilsTest {
     fun resolveClickIntent_returnsExpectedIntentForModifiers() {
         // Verify Shift+Ctrl triggers RangeSelect.
         assertThat(resolveClickIntent(setOf(KeyModifier.SHIFT, KeyModifier.CTRL)))
-            .isEqualTo(ItemIntent.RangeSelect)
+            .isEqualTo(ItemIntent.RangeSelect())
 
         // Verify Shift triggers ClearAndRangeSelect.
         assertThat(resolveClickIntent(setOf(KeyModifier.SHIFT)))
@@ -182,5 +251,35 @@ class ItemSelectionUtilsTest {
 
         // Verify clicking without modifiers single selects.
         assertThat(resolveClickIntent(emptySet())).isEqualTo(ItemIntent.SingleSelect)
+    }
+
+    @Test
+    fun rememberItemInteractionState_showsFocusRing_onlyWhenDesktopAndLeadWithFocusRingEnabled() {
+        val item1 = createTestFile("item1")
+        val selection = SelectionImpl<Item>()
+        val navigationState =
+            mutableStateOf(NavigationState(lead = item1.id, showLeadFocusRing = true))
+        lateinit var stateDesktop: State<ItemInteractionState>
+        lateinit var stateNonDesktop: State<ItemInteractionState>
+
+        composeTestRule.setContent {
+            stateDesktop =
+                rememberItemInteractionState(
+                    itemId = item1.id,
+                    selection = selection,
+                    navigationState = navigationState,
+                    isDesktop = true,
+                )
+            stateNonDesktop =
+                rememberItemInteractionState(
+                    itemId = item1.id,
+                    selection = selection,
+                    navigationState = navigationState,
+                    isDesktop = false,
+                )
+        }
+
+        assertThat(stateDesktop.value.showFocusRing).isTrue()
+        assertThat(stateNonDesktop.value.showFocusRing).isFalse()
     }
 }

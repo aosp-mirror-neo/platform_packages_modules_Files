@@ -123,6 +123,7 @@ fun AdaptableFileList(
                                 rememberItemInteractionState(
                                     itemId = item.id,
                                     selection = selection,
+                                    navigationState = navigationState,
                                     isDesktop = isDesktop,
                                     isEnabled = isItemEnabled(item),
                                 )

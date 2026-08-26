@@ -21,15 +21,20 @@ package com.android.filesapp.clients.shared.composables.fileview
  * in the file grid.
  *
  * This sealed hierarchy controls both visual styling (such as selection highlights, reduced
- * opacity, and checkbox visibility) and how the item responds to user interactions (such as clicks,
- * gestures, focus traversal, and keyboard shortcuts).
+ * opacity, checkbox visibility, and focus ring rendering) and how the item responds to user
+ * interactions (such as clicks, gestures, focus traversal, and keyboard shortcuts).
  */
 sealed interface ItemInteractionState {
+    val showFocusRing: Boolean
+
     /** The item is not currently selected. */
-    data object Unselected : ItemInteractionState
+    data class Unselected(override val showFocusRing: Boolean = false) : ItemInteractionState
 
     /** The item is currently selected. */
-    data class Selected(val showCheckbox: Boolean = false) : ItemInteractionState
+    data class Selected(
+        val showCheckbox: Boolean = false,
+        override val showFocusRing: Boolean = false,
+    ) : ItemInteractionState
 
     /**
      * The item is disabled.
@@ -38,5 +43,7 @@ sealed interface ItemInteractionState {
      * not gain focus, allowing keyboard navigation to skip directly past them to the next enabled
      * item.
      */
-    data object Disabled : ItemInteractionState
+    data object Disabled : ItemInteractionState {
+        override val showFocusRing: Boolean = false
+    }
 }
