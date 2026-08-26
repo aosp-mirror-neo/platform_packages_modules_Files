@@ -25,10 +25,11 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.Registry
 import com.bumptech.glide.annotation.GlideModule
 import com.bumptech.glide.module.AppGlideModule
+import com.bumptech.glide.module.GlideModule as ManifestGlideModule
 
-/** Register the [MimeTypeModelLoader] with Glide to enable system icon resolution. */
+/** Register custom Glide model loaders with Glide to enable system icon and file resolution. */
 @GlideModule
-class FilesAppGlideModule : AppGlideModule() {
+class FilesAppGlideModule : AppGlideModule(), ManifestGlideModule {
     override fun registerComponents(context: Context, glide: Glide, registry: Registry) {
         registry.prepend(
             MimeType::class.java,

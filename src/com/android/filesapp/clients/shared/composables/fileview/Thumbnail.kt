@@ -16,7 +16,7 @@
 
 package com.android.filesapp.clients.shared.composables.fileview
 
-import androidx.compose.foundation.Image
+import android.graphics.drawable.Drawable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -40,9 +41,9 @@ import com.android.filesapp.clients.shared.theme.RadiusTokens
 import com.android.filesapp.clients.shared.ui.SourceAttributableIcon
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.SourceAttributable
+import com.bumptech.glide.RequestBuilder
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideSubcomposition
-import com.bumptech.glide.integration.compose.RequestState
+import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 
 object Thumbnail {
@@ -52,7 +53,17 @@ object Thumbnail {
      */
     enum class Size(val container: Dp, val icon: Dp, val cornerRadius: Dp) {
         Small(32.dp, 24.dp, RadiusTokens().small),
-        Large(112.dp, 64.dp, RadiusTokens().medium),
+        Large(112.dp, 64.dp, RadiusTokens().medium);
+
+        val shape: Shape = RoundedCornerShape(cornerRadius)
+    }
+
+    /**
+     * Request transformation for MIME type thumbnails. Disables disk cache and animation to
+     * optimize local icon resolution during fast scrolling.
+     */
+    val requestBuilderTransform: (RequestBuilder<Drawable>) -> RequestBuilder<Drawable> = {
+        it.diskCacheStrategy(DiskCacheStrategy.NONE).dontAnimate()
     }
 }
 
@@ -65,7 +76,7 @@ object Thumbnail {
 fun Thumbnail(
     mimeType: MimeType,
     size: Thumbnail.Size = Thumbnail.Size.Small,
-    interactionState: ItemInteractionState = ItemInteractionState.Unselected,
+    interactionState: ItemInteractionState = ItemInteractionState.Unselected(),
     modifier: Modifier = Modifier,
     sourceAttributable: SourceAttributable? = null,
 ) {
@@ -73,11 +84,8 @@ fun Thumbnail(
         modifier =
             modifier
                 .size(size.container)
-                .background(
-                    MaterialTheme.colorScheme.surfaceContainerLowest,
-                    RoundedCornerShape(size.cornerRadius),
-                )
-                .clip(RoundedCornerShape(size.cornerRadius)),
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest, size.shape)
+                .clip(size.shape),
         contentAlignment = Alignment.Center,
     ) {
         if (interactionState is ItemInteractionState.Selected && interactionState.showCheckbox) {
@@ -119,36 +127,12 @@ fun Thumbnail(
                 modifier = Modifier.size(size.icon),
             )
         } else {
-            GlideSubcomposition(
+            GlideImage(
                 model = mimeType,
+                contentDescription = null,
                 modifier = Modifier.size(size.icon).testTag("thumbnail_image"),
-                requestBuilderTransform = {
-                    // MIME icons are resolved from the local system registry. Since they are small
-                    // and always available on disk, we disable the cache to avoid redundant write
-                    // overhead. We also disable crossfade animations because they can cause
-                    // flickering artifacts when list items are recycled rapidly during fast
-                    // scrolling.
-                    it.diskCacheStrategy(DiskCacheStrategy.NONE).dontAnimate()
-                },
-            ) {
-                when (state) {
-                    RequestState.Loading,
-                    RequestState.Failure -> {
-                        FallbackIcon(
-                            imageVector = Icons.Filled.Description,
-                            tint = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.size(size.icon),
-                        )
-                    }
-                    is RequestState.Success -> {
-                        Image(
-                            painter = painter,
-                            contentDescription = null,
-                            modifier = Modifier.size(size.icon).testTag("thumbnail_success_image"),
-                        )
-                    }
-                }
-            }
+                requestBuilderTransform = Thumbnail.requestBuilderTransform,
+            )
         }
     }
 }

@@ -53,6 +53,8 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.capability.ItemCapabilities
+import com.android.filesapp.tests.extensions.assertDoesNotHaveFocusRing
+import com.android.filesapp.tests.extensions.assertHasFocusRing
 import com.android.filesapp.tests.extensions.assertItemOpacity
 import java.time.Clock
 import java.time.Instant
@@ -90,7 +92,7 @@ class GridItemTest {
 
     private fun withGridItem(
         item: Item = testItem,
-        interactionState: ItemInteractionState = ItemInteractionState.Unselected,
+        interactionState: ItemInteractionState = ItemInteractionState.Unselected(),
         selectionMode: SelectionMode = SelectionMode.Multi,
         selectedItems: Set<Item> = emptySet(),
         onIntent: (ItemIntent) -> Unit = mock(),
@@ -191,7 +193,7 @@ class GridItemTest {
 
     @Test
     fun touchLongPress_whenNoSelection_triggersToggle() {
-        withGridItem(interactionState = ItemInteractionState.Unselected) { onIntent ->
+        withGridItem(interactionState = ItemInteractionState.Unselected()) { onIntent ->
             composeTestRule.onNodeWithText(TEST_FILE_NAME).performTouchInput { longClick() }
             verify(onIntent).invoke(ItemIntent.Toggle)
         }
@@ -223,7 +225,7 @@ class GridItemTest {
 
     @Test
     fun mouseCtrlClickOnItem_whenNoSelection_triggersToggle() {
-        withGridItem(interactionState = ItemInteractionState.Unselected) { onIntent ->
+        withGridItem(interactionState = ItemInteractionState.Unselected()) { onIntent ->
             composeTestRule.onNodeWithText(TEST_FILE_NAME).performMultiModalInput {
                 key { keyDown(Key.CtrlLeft) }
                 mouse { click() }
@@ -262,7 +264,7 @@ class GridItemTest {
 
     @Test
     fun mouseShiftClickOnItem_whenNoSelection_triggersRangeSelect() {
-        withGridItem(interactionState = ItemInteractionState.Unselected) { onIntent ->
+        withGridItem(interactionState = ItemInteractionState.Unselected()) { onIntent ->
             composeTestRule.onNodeWithText(TEST_FILE_NAME).performMultiModalInput {
                 key { keyDown(Key.ShiftLeft) }
                 mouse { click() }
@@ -308,6 +310,20 @@ class GridItemTest {
     }
 
     @Test
+    fun item_showsFocusRing_whenInteractionStateHasFocusRing() {
+        withGridItem(interactionState = ItemInteractionState.Unselected(showFocusRing = true)) {
+            composeTestRule.assertHasFocusRing(TEST_FILE_NAME)
+        }
+    }
+
+    @Test
+    fun item_doesNotShowFocusRing_whenInteractionStateDoesNotHaveFocusRing() {
+        withGridItem(interactionState = ItemInteractionState.Unselected(showFocusRing = false)) {
+            composeTestRule.assertDoesNotHaveFocusRing(TEST_FILE_NAME)
+        }
+    }
+
+    @Test
     fun interactionState_disabled_hasDisabledOpacity() {
         withGridItem(interactionState = ItemInteractionState.Disabled) {
             composeTestRule.onNodeWithText(TEST_FILE_NAME).assertItemOpacity(GRID_DISABLED_ALPHA)
@@ -342,7 +358,7 @@ class GridItemTest {
             verifyNoInteractions(onIntent)
 
             // Re-enable item
-            state.value = ItemInteractionState.Unselected
+            state.value = ItemInteractionState.Unselected()
             composeTestRule.waitForIdle()
 
             // Interactions work after re-enabling

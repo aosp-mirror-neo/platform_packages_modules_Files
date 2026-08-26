@@ -51,6 +51,8 @@ import com.android.filesapp.clients.shared.selection.SelectionMode
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.MimeType
+import com.android.filesapp.tests.extensions.assertDoesNotHaveFocusRing
+import com.android.filesapp.tests.extensions.assertHasFocusRing
 import com.android.filesapp.tests.extensions.assertItemOpacity
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.android.filesapp.tests.extensions.performKeyPress
@@ -103,6 +105,7 @@ class FileGridTest {
         onActivate: (Item) -> Unit = {},
         items: List<Item> = createTestFiles(2),
         selection: SelectionImpl<Item> = SelectionImpl(),
+        isDesktop: Boolean = false,
         isItemEnabled: (Item) -> Boolean = { true },
         block: (SelectionImpl<Item>) -> Unit,
     ) {
@@ -116,7 +119,7 @@ class FileGridTest {
                         .flow
             )
         composeTestRule.setContent {
-            FilesTheme {
+            FilesTheme(isDesktopOverride = isDesktop) {
                 CompositionLocalProvider(
                     LocalSelection provides selection,
                     LocalClock provides systemClock,
@@ -1069,6 +1072,194 @@ class FileGridTest {
             // Enabled items are interactive
             composeTestRule.onNodeWithText("test_file_0.txt").performTouchInput { click() }
             verify(onActivate).invoke(testFiles[0])
+        }
+    }
+
+    @Test
+    fun shiftArrow_showsFocusRing_untilFocusLost() {
+        val onActivate: (Item) -> Unit = mock()
+        val testFiles = createTestFiles(3)
+
+        withFileGrid(items = testFiles, onActivate = onActivate, isDesktop = true) { selection ->
+            val node0 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt")))
+                )
+            val node1 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt")))
+                )
+            val node2 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_2.txt")))
+                )
+
+            // Focus item 0 via click without showing focus ring
+            performClick("test_file_0.txt")
+            node0.assertIsFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_0.txt")
+
+            // Shift+Right to item 1 gains focus, shows focus ring, and range selects 0..1
+            composeTestRule.performKeyPress(
+                "test_file_0.txt",
+                listOf(Key.ShiftLeft, Key.DirectionRight),
+            )
+            node0.assertIsNotFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_0.txt")
+            node1.assertIsFocused()
+            composeTestRule.assertHasFocusRing("test_file_1.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
+
+            // Ctrl+Click on already-focused item 1 toggles selection and clears focus ring
+            performClick("test_file_1.txt", listOf(Key.CtrlLeft))
+            node1.assertIsFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_1.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Shift+Down from item 1 to item 2 gains focus, shows focus ring, and range selects
+            // from deselected anchor 1 to 2 (selecting 2, keeping 0)
+            composeTestRule.performKeyPress(
+                "test_file_1.txt",
+                listOf(Key.ShiftLeft, Key.DirectionDown),
+            )
+            node1.assertIsNotFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_1.txt")
+            node2.assertIsFocused()
+            composeTestRule.assertHasFocusRing("test_file_2.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[2])
+
+            // Focus moved by clicking item 0 clears focus ring on item 2
+            performClick("test_file_0.txt")
+            node2.assertIsNotFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_2.txt")
+            node0.assertIsFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_0.txt")
+
+            // Regain focus on item 1 via click does not show focus ring
+            performClick("test_file_1.txt")
+            node1.assertIsFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_1.txt")
+        }
+    }
+
+    @Test
+    fun ctrlArrow_showsFocusRing_untilFocusLost() {
+        val onActivate: (Item) -> Unit = mock()
+        val testFiles = createTestFiles(3)
+
+        withFileGrid(items = testFiles, onActivate = onActivate, isDesktop = true) { selection ->
+            val node0 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt")))
+                )
+            val node1 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt")))
+                )
+            val node2 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_2.txt")))
+                )
+
+            // Focus item 0 via click without showing focus ring
+            performClick("test_file_0.txt")
+            node0.assertIsFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_0.txt")
+
+            // Ctrl+Right to item 1 gains focus, shows focus ring, without altering selection
+            composeTestRule.performKeyPress(
+                "test_file_0.txt",
+                listOf(Key.CtrlLeft, Key.DirectionRight),
+            )
+            node0.assertIsNotFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_0.txt")
+            node1.assertIsFocused()
+            composeTestRule.assertHasFocusRing("test_file_1.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Ctrl+Click on already-focused item 1 toggles selection and clears focus ring
+            performClick("test_file_1.txt", listOf(Key.CtrlLeft))
+            node1.assertIsFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_1.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
+
+            // Ctrl+Down from item 1 to item 2 gains focus and shows focus ring
+            composeTestRule.performKeyPress(
+                "test_file_1.txt",
+                listOf(Key.CtrlLeft, Key.DirectionDown),
+            )
+            node1.assertIsNotFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_1.txt")
+            node2.assertIsFocused()
+            composeTestRule.assertHasFocusRing("test_file_2.txt")
+
+            // Focus moved by clicking item 0 clears focus ring on item 2
+            performClick("test_file_0.txt")
+            node2.assertIsNotFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_2.txt")
+            node0.assertIsFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_0.txt")
+
+            // Regain focus on item 1 via click does not show focus ring
+            performClick("test_file_1.txt")
+            node1.assertIsFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_1.txt")
+        }
+    }
+
+    @Test
+    fun clickAndRight_getsFocus_doesNotShowFocusRing() {
+        val testFiles = createTestFiles(2)
+        withFileGrid(items = testFiles) { selection ->
+            val node0 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt")))
+                )
+            val node1 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt")))
+                )
+
+            // Click item 0 gains focus and single selects without focus ring
+            performClick("test_file_0.txt")
+            node0.assertIsFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_0.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Right arrow to item 1 gains focus and single selects without focus ring
+            node0.performKeyInput { pressKey(Key.DirectionRight) }
+            node0.assertIsNotFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_0.txt")
+            node1.assertIsFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_1.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
+        }
+    }
+
+    @Test
+    fun shiftArrow_whenNotDesktop_doesNotShowFocusRing() {
+        val testFiles = createTestFiles(2)
+        withFileGrid(items = testFiles, isDesktop = false) { selection ->
+            val node0 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_0.txt")))
+                )
+            val node1 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt")))
+                )
+
+            performClick("test_file_0.txt")
+            node0.assertIsFocused()
+
+            // Shift+Right to item 1 range selects but does not show focus ring on non-desktop
+            composeTestRule.performKeyPress(
+                "test_file_0.txt",
+                listOf(Key.ShiftLeft, Key.DirectionRight),
+            )
+            node1.assertIsFocused()
+            composeTestRule.assertDoesNotHaveFocusRing("test_file_1.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
         }
     }
 }

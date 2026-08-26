@@ -114,6 +114,7 @@ fun FileGrid(
                                 rememberItemInteractionState(
                                     itemId = item.id,
                                     selection = selection,
+                                    navigationState = navigationState,
                                     isEnabled = isItemEnabled(item),
                                 )
 

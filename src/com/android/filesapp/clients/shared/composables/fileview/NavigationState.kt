@@ -28,6 +28,8 @@ import kotlinx.parcelize.Parcelize
  * @property anchor The origin reference [ItemId] where range selection began.
  * @property isAnchorDeselected Whether the current [anchor] was explicitly toggled off by the user
  *   and should be excluded from subsequent range selections.
+ * @property showLeadFocusRing Whether a visual focus ring should be rendered on the current [lead]
+ *   item.
  */
 @Immutable
 @Parcelize
@@ -35,4 +37,5 @@ data class NavigationState(
     val lead: ItemId? = null,
     val anchor: ItemId? = null,
     val isAnchorDeselected: Boolean = false,
+    val showLeadFocusRing: Boolean = false,
 ) : Parcelable

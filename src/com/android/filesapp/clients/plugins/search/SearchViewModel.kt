@@ -48,7 +48,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
@@ -164,7 +164,7 @@ constructor(
         // Sync TextFieldState text changes to the internal _searchTerm Flow.
         viewModelScope.launch {
             snapshotFlow { textFieldState.text.toString() }
-                .collectLatest { text -> _searchTerm.value = SearchQuery(text, immediate = false) }
+                .collect { text -> _searchTerm.value = SearchQuery(text, immediate = false) }
         }
 
         // Navigate to Search route when query becomes non-empty.

@@ -45,7 +45,6 @@ import com.android.filesapp.clients.shared.composables.fileview.formatSize
 import com.android.filesapp.clients.shared.composables.fileview.formatType
 import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.itemInteraction
-import com.android.filesapp.clients.shared.composables.fileview.interaction.thumbnailInteraction
 import com.android.filesapp.clients.shared.composables.fileview.itemBackground
 import com.android.filesapp.clients.shared.composables.fileview.itemOpacity
 import com.android.filesapp.clients.shared.selection.LocalSelection
@@ -102,10 +101,9 @@ fun ListItemScope.CompactRow() {
                     currentItem.capabilities.sourceAttributable.takeIf { currentItem is Root },
                 modifier =
                     Modifier.padding(
-                            start = MaterialTheme.spacing.small1,
-                            end = MaterialTheme.spacing.small4,
-                        )
-                        .thumbnailInteraction(focusRequester, onIntent, enabled = isEnabled),
+                        start = MaterialTheme.spacing.small1,
+                        end = MaterialTheme.spacing.small4,
+                    ),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(

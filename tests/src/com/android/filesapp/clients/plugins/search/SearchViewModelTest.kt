@@ -138,7 +138,7 @@ class SearchViewModelTest {
         text: String,
         delayAfterMs: Long,
     ) {
-        textFieldState.edit { replace(0, length, text) }
+        Snapshot.withMutableSnapshot { textFieldState.edit { replace(0, length, text) } }
         Snapshot.sendApplyNotifications()
         testDispatcher.scheduler.runCurrent()
         delay(delayAfterMs)
@@ -176,7 +176,9 @@ class SearchViewModelTest {
             testDispatcher.scheduler.runCurrent()
 
             // Trigger a search by writing to hoisted state
-            viewModel.textFieldState.edit { replace(0, length, "vac") }
+            Snapshot.withMutableSnapshot {
+                viewModel.textFieldState.edit { replace(0, length, "vac") }
+            }
             Snapshot.sendApplyNotifications()
             testDispatcher.scheduler.runCurrent()
 

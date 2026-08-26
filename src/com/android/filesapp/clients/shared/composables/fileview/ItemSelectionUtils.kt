@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.selection.Selection
 import com.android.filesapp.clients.shared.selection.SelectionMode
@@ -41,9 +40,7 @@ import kotlinx.coroutines.flow.map
 @Composable
 fun rememberItemIntentHandler(
     selection: Selection<Item>,
-    navigationState: MutableState<NavigationState> = rememberSaveable {
-        mutableStateOf(NavigationState())
-    },
+    navigationState: MutableState<NavigationState>,
     onActivate: (Item) -> Unit,
     getItemsInRange: (start: ItemId?, end: ItemId?) -> Set<Item>,
 ): (Item, ItemIntent) -> Unit {
@@ -53,6 +50,11 @@ fun rememberItemIntentHandler(
     return remember(selection, navigationState) {
         { item, intent ->
             when (intent) {
+                ItemIntent.ClearFocusRing -> {
+                    // Clearing the focus ring does not alter selection or change the active lead or
+                    // anchor.
+                    navigationState.value = navigationState.value.copy(showLeadFocusRing = false)
+                }
                 ItemIntent.Toggle -> {
                     selection.toggle(item, SelectionMode.Multi)
                     // If this item was toggled off, mark the anchor as deselected so subsequent
@@ -62,21 +64,25 @@ fun rememberItemIntentHandler(
                             lead = item.id,
                             anchor = item.id,
                             isAnchorDeselected = !selection.isSelected(item),
+                            showLeadFocusRing = false,
                         )
                 }
                 ItemIntent.Activate -> {
                     activate(item)
-                    navigationState.value = NavigationState(lead = item.id, anchor = item.id)
+                    navigationState.value =
+                        NavigationState(lead = item.id, anchor = item.id, showLeadFocusRing = false)
                 }
                 ItemIntent.SingleSelect -> {
                     selection.toggle(item, SelectionMode.Single)
-                    navigationState.value = NavigationState(lead = item.id, anchor = item.id)
+                    navigationState.value =
+                        NavigationState(lead = item.id, anchor = item.id, showLeadFocusRing = false)
                 }
                 ItemIntent.MoveAnchorWithoutSelecting -> {
-                    navigationState.value = NavigationState(lead = item.id, anchor = item.id)
+                    navigationState.value =
+                        NavigationState(lead = item.id, anchor = item.id, showLeadFocusRing = true)
                 }
                 ItemIntent.ClearAndRangeSelect,
-                ItemIntent.RangeSelect -> {
+                is ItemIntent.RangeSelect -> {
                     val currentState = navigationState.value
                     // Resolve the items between the anchor and this item, falling back to this item
                     // if no valid range could be computed.
@@ -89,7 +95,13 @@ fun rememberItemIntentHandler(
                     }
 
                     val newAnchor = currentState.anchor ?: item.id
-                    navigationState.value = currentState.copy(lead = item.id, anchor = newAnchor)
+                    val showFocusRing = intent is ItemIntent.RangeSelect && intent.withFocusRing
+                    navigationState.value =
+                        currentState.copy(
+                            lead = item.id,
+                            anchor = newAnchor,
+                            showLeadFocusRing = showFocusRing,
+                        )
 
                     // Only add items in the new range that are not already selected.
                     val toAdd = newRange - selection.state.value.items
@@ -110,36 +122,46 @@ fun rememberItemIntentHandler(
 }
 
 /**
- * Connect an item to the global selection state while preventing unnecessary rerenders. Because
- * unrelated selection updates trigger a global state change, derive the specific visual status for
- * an item and block unchanged emissions. This ensures Compose only redraws the item when its actual
- * status changes. Cache this pipeline to avoid rebuilding it until the actual Item changes.
+ * Connects an item to the selection and navigation state while preventing unnecessary rerenders.
+ *
+ * Because global selection or navigation updates trigger state changes, derive the specific visual
+ * interaction status for an item (including selection highlighting and focus ring visibility) and
+ * block unchanged emissions. Observing [NavigationState.lead] and
+ * [NavigationState.showLeadFocusRing] ensures Compose only recomposes and redraws the specific
+ * items whose selection or focus ring visibility actually changes.
  */
 @Composable
 fun rememberItemInteractionState(
     itemId: ItemId,
     selection: Selection<Item>,
+    navigationState: State<NavigationState>,
     isDesktop: Boolean = LocalAdaptiveProperties.current.isDesktop,
     isEnabled: Boolean = true,
 ): State<ItemInteractionState> {
     if (!isEnabled) {
         return remember(itemId) { mutableStateOf(ItemInteractionState.Disabled) }
     }
-    return remember(itemId, selection, isDesktop) {
+    // Only show a focus ring in desktop mode on the lead item if focus ring visibility is enabled.
+    // Changes to NavigationState lead or showLeadFocusRing automatically trigger recomposition and
+    // redraw for the affected item(s).
+    val showFocusRing =
+        isDesktop && navigationState.value.showLeadFocusRing && navigationState.value.lead == itemId
+    return remember(itemId, selection, showFocusRing, isDesktop) {
             selection.state
                 .map { state ->
                     val isSelected = state.items.any { it.id == itemId }
                     if (isSelected) {
                         ItemInteractionState.Selected(
-                            showCheckbox = state.selectionMode == SelectionMode.Multi && !isDesktop
+                            showCheckbox = state.selectionMode == SelectionMode.Multi && !isDesktop,
+                            showFocusRing = showFocusRing,
                         )
                     } else {
-                        ItemInteractionState.Unselected
+                        ItemInteractionState.Unselected(showFocusRing = showFocusRing)
                     }
                 }
                 .distinctUntilChanged()
         }
-        .collectAsState(ItemInteractionState.Unselected)
+        .collectAsState(ItemInteractionState.Unselected(showFocusRing = showFocusRing))
 }
 
 /**

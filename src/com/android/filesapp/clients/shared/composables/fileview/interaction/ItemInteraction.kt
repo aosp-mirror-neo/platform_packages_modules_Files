@@ -87,21 +87,26 @@ fun Modifier.itemInteraction(
     }
     return this.onFocusChanged {
             val keyEvent = currentDownKeyEvent.value
-            if (it.isFocused && keyEvent != null && keyEvent.key in NavigationKeys) {
-                // Only handle navigation intents when focus was acquired via directional keys or
-                // Tab. Checking for valid navigation keys ensures mouse clicks, touch interactions,
-                // standalone modifier key presses, or programmatic focus shifts do not
-                // unintentionally alter selection.
-                if (keyEvent.key in DirectionKeys && keyEvent.isShiftPressed) {
-                    // Shift+Arrow performs range selection.
-                    onIntent(ItemIntent.RangeSelect)
-                } else if (keyEvent.key in DirectionKeys && keyEvent.isCtrlPressed) {
-                    // Ctrl+Arrow moves the anchor without changing selection.
-                    onIntent(ItemIntent.MoveAnchorWithoutSelecting)
-                } else {
-                    // Directional arrow keys and Tab select the focused item.
-                    onIntent(ItemIntent.SingleSelect)
+            if (it.isFocused) {
+                if (keyEvent != null && keyEvent.key in NavigationKeys) {
+                    // Only handle navigation intents when focus was acquired via directional keys
+                    // or Tab. Checking for valid navigation keys ensures mouse clicks, touch
+                    // interactions, standalone modifier key presses, or programmatic focus shifts
+                    // do not unintentionally alter selection.
+                    if (keyEvent.key in DirectionKeys && keyEvent.isShiftPressed) {
+                        // Shift+Arrow performs range selection.
+                        onIntent(ItemIntent.RangeSelect(withFocusRing = true))
+                    } else if (keyEvent.key in DirectionKeys && keyEvent.isCtrlPressed) {
+                        // Ctrl+Arrow moves the anchor without changing selection.
+                        onIntent(ItemIntent.MoveAnchorWithoutSelecting)
+                    } else {
+                        // Directional arrow keys and Tab select the focused item.
+                        onIntent(ItemIntent.SingleSelect)
+                    }
                 }
+            } else {
+                // Clear any active focus ring when focus is lost.
+                onIntent(ItemIntent.ClearFocusRing)
             }
         }
         .focusRequester(focusRequester)
@@ -138,60 +143,31 @@ fun Modifier.itemInteraction(
                     },
                     onLongPress = { onIntent(ItemIntent.Toggle) },
                 ),
-            mouse = itemMouseInputHandler(focusRequester, onIntent, isThumbnail = false),
+            mouse =
+                MouseInputHandler(
+                    onSingleClick = { singleClick ->
+                        focusRequester.requestFocus()
+                        onIntent(resolveClickIntent(singleClick.keyModifiers))
+                    },
+                    onDoubleClick = {
+                        focusRequester.requestFocus()
+                        onIntent(ItemIntent.Activate)
+                    },
+                ),
         )
 }
 
-/**
- * Creates a shared [MouseInputHandler] for items and thumbnails, delegating click intent resolution
- * to [resolveClickIntent].
- */
-fun itemMouseInputHandler(
-    focusRequester: FocusRequester,
-    onIntent: (ItemIntent) -> Unit,
-    isThumbnail: Boolean = false,
-): MouseInputHandler =
-    MouseInputHandler(
-        onSingleClick = { singleClick ->
-            focusRequester.requestFocus()
-            onIntent(resolveClickIntent(singleClick.keyModifiers, isThumbnail))
-        },
-        onDoubleClick = {
-            focusRequester.requestFocus()
-            onIntent(ItemIntent.Activate)
-        },
-    )
-
-/** Shared modifier for thumbnail pointer gestures, supporting touches and mouse clicks. */
-fun Modifier.thumbnailInteraction(
-    focusRequester: FocusRequester,
-    onIntent: (ItemIntent) -> Unit,
-    enabled: Boolean = true,
-): Modifier {
-    if (!enabled) {
-        // Suppress pointer gestures on disabled item thumbnails.
-        return this
-    }
-    return this.pointerGestures(
-        touch = TouchInputHandler(onTap = { onIntent(ItemIntent.Toggle) }),
-        mouse = itemMouseInputHandler(focusRequester, onIntent, isThumbnail = true),
-    )
-}
-
-/**
- * Resolves the appropriate [ItemIntent] for a mouse single-click based on key modifiers and whether
- * the target is an item thumbnail.
- */
+/** Resolves the appropriate [ItemIntent] for a mouse single-click based on key modifiers. */
 @VisibleForTesting
-fun resolveClickIntent(keyModifiers: Set<KeyModifier>, isThumbnail: Boolean = false): ItemIntent {
+fun resolveClickIntent(keyModifiers: Set<KeyModifier>): ItemIntent {
     return when {
         // Ctrl+Shift+Click performs additive range selection.
         KeyModifier.SHIFT in keyModifiers && KeyModifier.CTRL in keyModifiers ->
-            ItemIntent.RangeSelect
+            ItemIntent.RangeSelect()
         // Shift+Click performs range selection, clearing the previous selection first.
         KeyModifier.SHIFT in keyModifiers -> ItemIntent.ClearAndRangeSelect
-        // Ctrl+Click on an item, or any click on a thumbnail, toggles item selection.
-        KeyModifier.CTRL in keyModifiers || isThumbnail -> ItemIntent.Toggle
+        // Ctrl+Click on an item toggles item selection.
+        KeyModifier.CTRL in keyModifiers -> ItemIntent.Toggle
         // Normal click single selects the item.
         else -> ItemIntent.SingleSelect
     }
