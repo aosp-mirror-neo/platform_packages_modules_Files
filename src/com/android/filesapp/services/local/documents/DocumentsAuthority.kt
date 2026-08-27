@@ -31,6 +31,7 @@ import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.services.local.capabilityBitField
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.DocumentUri
 import com.android.filesapp.shared.ExifData
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -50,6 +51,7 @@ import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.asResultFlow
+import com.android.filesapp.shared.toDocumentUri
 import com.android.filesapp.shared.toExifData
 import java.io.FileNotFoundException
 import kotlin.time.Duration.Companion.seconds
@@ -564,18 +566,6 @@ class DocumentsAuthority(
         )
     }
 
-    /**
-     * [DocumentsContract.isDocumentUri] without a binder call so it's safe to call from the UI
-     * thread.
-     */
-    private fun isDocumentUri(uri: Uri) =
-        uri.pathSegments.let { it.size == 2 && it[0] == "document" }
-
-    /**
-     * [DocumentsContract.isRootUri] without a binder call so it's safe to call from the UI thread.
-     */
-    private fun isRootUri(uri: Uri) = uri.pathSegments.let { it.size == 2 && it[0] == "root" }
-
     private fun ItemId.toInternalId(): Result<EntryId> {
         val expectedSource = this@DocumentsAuthority.sourceName
         if (source != expectedSource) {
@@ -598,12 +588,16 @@ class DocumentsAuthority(
                 )
             )
         }
-        return when {
-            isRootUri(uri) -> {
-                Result.success(EntryId.Root(DocumentsContract.getRootId(uri)))
+        val docUri =
+            uri.toDocumentUri().getOrElse {
+                return Result.failure(it)
             }
-            isDocumentUri(uri) -> {
-                Result.success(EntryId.Document(DocumentsContract.getDocumentId(uri)))
+        return when (docUri) {
+            is DocumentUri.Root -> {
+                Result.success(EntryId.Root(docUri.rootId))
+            }
+            is DocumentUri.Document -> {
+                Result.success(EntryId.Document(docUri.documentId))
             }
             else ->
                 Result.failure(
