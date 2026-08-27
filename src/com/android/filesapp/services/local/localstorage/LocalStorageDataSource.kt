@@ -162,74 +162,77 @@ class LocalStorageDataSource(
      * Queries the [StorageManager] for all currently mounted storage volumes and converts them into
      * [PackedItem] items representing roots.
      */
-    private fun getRoots(): List<PackedItem> {
-        val roots: List<PackedItem> =
-            runCatching {
-                    val storageManager =
-                        requireNotNull(userContext.getSystemService(StorageManager::class.java))
-                    val volumes = storageManager.storageVolumes
-                    Log.d(TAG, "getRoots: found ${volumes.size} volumes")
-                    volumes.mapNotNull { volume ->
-                        val dir = volume.directory
-                        if (dir == null) {
-                            Log.w(
-                                TAG,
-                                "getRoots: volume ${volume.getDescription(userContext)} directory is null",
-                            )
-                            return@mapNotNull null
-                        }
-                        val rootId = ItemId(sourceName, dir.absolutePath, userHandle.identifier)
-                        Log.d(
-                            TAG,
-                            "getRoots: Mapping volume ${volume.getDescription(userContext)} at ${dir.absolutePath}",
-                        )
-
-                        // Override the volume name to be the device name for the primary volume
-                        // only, otherwise use the volume description for this root.
-                        val displayName =
-                            if (volume.isPrimary && volume.isEmulated) {
-                                Settings.Global.getString(
-                                    userContext.contentResolver,
-                                    Settings.Global.DEVICE_NAME,
+    private suspend fun getRoots(): List<PackedItem> =
+        withContext(backgroundDispatcher) {
+            val roots: List<PackedItem> =
+                runCatching {
+                        val storageManager =
+                            requireNotNull(userContext.getSystemService(StorageManager::class.java))
+                        val volumes = storageManager.storageVolumes
+                        Log.d(TAG, "getRoots: found ${volumes.size} volumes")
+                        volumes.mapNotNull { volume ->
+                            val dir = volume.directory
+                            if (dir == null) {
+                                Log.w(
+                                    TAG,
+                                    "getRoots: volume ${volume.getDescription(userContext)} directory is null",
                                 )
-                            } else {
-                                volume.getDescription(userContext)
+                                return@mapNotNull null
                             }
-                        val category =
-                            if (volume.isPrimary && volume.isEmulated) {
-                                RootCategory.Local
-                            } else {
-                                // TODO(b/535759198): We need a better way to identify if the device
-                                // is an SD card vs USB or other removable media.
-                                RootCategory.Sd
-                            }
+                            val rootId = ItemId(sourceName, dir.absolutePath, userHandle.identifier)
+                            Log.d(
+                                TAG,
+                                "getRoots: Mapping volume ${volume.getDescription(userContext)} at ${dir.absolutePath}",
+                            )
 
-                        PackedItem(
-                            PackedItemType.Root,
-                            itemId = rootId,
-                            displayName = displayName,
-                            size = null,
-                            lastModifiedMs = dir.lastModified(),
-                            mimeType = null,
-                            totalBytes = dir.totalSpace,
-                            availableBytes = dir.usableSpace,
-                            itemCapabilities =
-                                capabilityBitField(
-                                    Capability.CHILD_CREATABLE to (dir.exists() && dir.canWrite()),
-                                    Capability.PATH_QUERYABLE to true,
-                                ),
-                            isLocalOnly = true,
-                            category = category,
-                        )
+                            // Override the volume name to be the device name for the primary volume
+                            // only, otherwise use the volume description for this root.
+                            val displayName =
+                                if (volume.isPrimary && volume.isEmulated) {
+                                    Settings.Global.getString(
+                                        userContext.contentResolver,
+                                        Settings.Global.DEVICE_NAME,
+                                    )
+                                } else {
+                                    volume.getDescription(userContext)
+                                }
+                            val category =
+                                if (volume.isPrimary && volume.isEmulated) {
+                                    RootCategory.Local
+                                } else {
+                                    // TODO(b/535759198): We need a better way to identify if the
+                                    // device
+                                    // is an SD card vs USB or other removable media.
+                                    RootCategory.Sd
+                                }
+
+                            PackedItem(
+                                PackedItemType.Root,
+                                itemId = rootId,
+                                displayName = displayName,
+                                size = null,
+                                lastModifiedMs = dir.lastModified(),
+                                mimeType = null,
+                                totalBytes = dir.totalSpace,
+                                availableBytes = dir.usableSpace,
+                                itemCapabilities =
+                                    capabilityBitField(
+                                        Capability.CHILD_CREATABLE to
+                                            (dir.exists() && dir.canWrite()),
+                                        Capability.PATH_QUERYABLE to true,
+                                    ),
+                                isLocalOnly = true,
+                                category = category,
+                            )
+                        }
                     }
-                }
-                .getOrDefault(emptyList())
+                    .getOrDefault(emptyList())
 
-        if (roots.isNotEmpty()) {
-            rootCache = roots
+            if (roots.isNotEmpty()) {
+                rootCache = roots
+            }
+            roots
         }
-        return roots
-    }
 
     override fun resolveItem(itemId: ItemId): FlowResult<PackedItem> {
         return flow {
@@ -297,9 +300,33 @@ class LocalStorageDataSource(
         return flowOf(LoadingResponse.Success(emptyList()))
     }
 
-    override fun recents(rootItemId: ItemId): FlowResult<List<PackedItem>> {
-        // TODO(b/535759198)
-        return flowOf(LoadingResponse.Success(emptyList()))
+    override fun recents(rootItemId: ItemId): FlowResult<List<PackedItem>> = flow {
+        rootItemId.toInternalId().getOrElse {
+            emit(LoadingResponse.Error(it))
+            return@flow
+        }
+
+        // Check if root exists
+        val root =
+            getRoot(rootItemId)
+                ?: run {
+                    emit(
+                        LoadingResponse.Error(FileNotFoundException("Root not found: $rootItemId"))
+                    )
+                    return@flow
+                }
+
+        if (root.category != RootCategory.Local) {
+            emit(
+                LoadingResponse.Error(
+                    UnsupportedOperationException("Recents not supported for this root")
+                )
+            )
+            return@flow
+        }
+
+        // TODO(b/532001076): Implement MediaStore recents capability query
+        emit(LoadingResponse.Success(emptyList()))
     }
 
     override fun hydrate(item: PackedItem): Item {
@@ -430,11 +457,21 @@ class LocalStorageDataSource(
             )
         }
 
-    /** If a given [path] matches an existing root, returns the root. */
-    private fun getRoot(path: Path): PackedItem? {
+    /** If a given root matches the predicate, returns the root. */
+    private suspend fun getRoot(predicate: (PackedItem) -> Boolean): PackedItem? {
         // Ensure roots are cached for this user.
         val knownRoots = rootCache ?: getRoots()
-        return knownRoots.find { it.itemId.internalId == path.absolutePathString() }
+        return knownRoots.find(predicate)
+    }
+
+    /** If a given [path] matches an existing root, returns the root. */
+    private suspend fun getRoot(path: Path): PackedItem? {
+        return getRoot { it.itemId.internalId == path.absolutePathString() }
+    }
+
+    /** If a given [itemId] matches an existing root, returns the root. */
+    private suspend fun getRoot(itemId: ItemId): PackedItem? {
+        return getRoot { it.itemId == itemId }
     }
 
     /**

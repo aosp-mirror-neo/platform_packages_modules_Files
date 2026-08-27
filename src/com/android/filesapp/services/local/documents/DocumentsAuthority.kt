@@ -37,6 +37,7 @@ import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.ItemId
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.Root
+import com.android.filesapp.shared.RootCategory
 import com.android.filesapp.shared.capability.Capability
 import com.android.filesapp.shared.capability.ChildCreatable
 import com.android.filesapp.shared.capability.ExifMetadataRetrievable
@@ -61,7 +62,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -226,9 +226,50 @@ class DocumentsAuthority(
             )
         }
 
-    override fun recents(rootItemId: ItemId): FlowResult<List<PackedItem>> {
-        // TODO(b/535759198)
-        return flowOf(LoadingResponse.Success(emptyList()))
+    override fun recents(rootItemId: ItemId): FlowResult<List<PackedItem>> = flow {
+        val id =
+            rootItemId.toInternalId().getOrElse {
+                emit(LoadingResponse.Error(it))
+                return@flow
+            }
+        if (id !is EntryId.Root) {
+            emit(
+                LoadingResponse.Error(
+                    IllegalArgumentException("Expected Root ID but got Document ID: $rootItemId")
+                )
+            )
+            return@flow
+        }
+
+        val roots =
+            try {
+                observeRootsInternal().asResultFlow().first().getOrThrow()
+            } catch (e: Exception) {
+                emit(LoadingResponse.Error(e))
+                return@flow
+            }
+
+        val root =
+            roots.firstOrNull { it.rootId == id }
+                ?: run {
+                    emit(LoadingResponse.Error(FileNotFoundException("Root not found: $id")))
+                    return@flow
+                }
+
+        val category =
+            matchDocumentsRootCategory(authority.authorityName, id.value, root.flags.isLocalOnly)
+
+        if (category == RootCategory.Hidden || !root.flags.supportsRecents) {
+            emit(
+                LoadingResponse.Error(
+                    UnsupportedOperationException("Recents not supported for this root")
+                )
+            )
+            return@flow
+        }
+
+        // TODO(b/532001076): Implement SAF recents capability query
+        emit(LoadingResponse.Success(emptyList()))
     }
 
     override fun hydrate(item: PackedItem): Item {
