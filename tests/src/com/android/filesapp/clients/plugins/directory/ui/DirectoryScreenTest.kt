@@ -31,7 +31,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.LocalServiceForActiveUser
+import com.android.filesapp.clients.shared.composables.fileview.ROW_DISABLED_ALPHA
+import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.Session
+import com.android.filesapp.clients.shared.configuration.SessionType
 import com.android.filesapp.clients.shared.launcher.ItemLauncher
 import com.android.filesapp.clients.shared.localservice.LocalServiceForActiveUserConnector
 import com.android.filesapp.clients.shared.navigation.LocalNavigator
@@ -55,6 +59,7 @@ import com.android.filesapp.shared.capability.Queryable
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.PagedQueryResult
 import com.android.filesapp.tests.HiltTestActivity
+import com.android.filesapp.tests.extensions.assertItemOpacity
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -162,6 +167,7 @@ class DirectoryScreenTest {
                 LocalNavigator provides navigator,
                 LocalSelection provides selection,
                 LocalClock provides systemClock,
+                LocalRuntimeConfiguration provides session.state,
             ) {
                 DirectoryScreen()
             }
@@ -207,6 +213,25 @@ class DirectoryScreenTest {
         // In GridLayout, the column header "Name" should NOT exist, even on expanded screens.
         composeTestRule.onNodeWithStringResId(R.string.column_name).assertDoesNotExist()
         composeTestRule.onNodeWithText("vacation.jpg").assertExists()
+    }
+
+    @Test
+    fun directoryScreen_withMimeTypeFilter_disablesNonMatchingFilesAndEnablesContainers() {
+        session.initialize(
+            RuntimeConfiguration(type = SessionType.OpenDocument, mimeTypes = setOf("image/png"))
+        )
+        setDirectoryContent(DpSize(400.dp, 800.dp))
+
+        // Containers remain enabled
+        composeTestRule.onNodeWithText("Documents").assertItemOpacity(1f)
+        composeTestRule.onNodeWithText("Pictures").assertItemOpacity(1f)
+        composeTestRule.onNodeWithText("Music").assertItemOpacity(1f)
+
+        // Matching file is enabled
+        composeTestRule.onNodeWithText("profile.png").assertItemOpacity(1f)
+
+        // Non-matching file is disabled
+        composeTestRule.onNodeWithText("vacation.jpg").assertItemOpacity(ROW_DISABLED_ALPHA)
     }
 
     @Test

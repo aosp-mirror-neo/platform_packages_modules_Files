@@ -31,12 +31,15 @@ import com.android.filesapp.clients.plugins.recents.RecentsViewModel
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.rememberResponsiveFileListLayout
 import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
+import com.android.filesapp.clients.shared.composables.fileview.isItemEnabledForMimeTypes
+import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
 /** RecentsScreen renders the list of recently accessed files. */
 @Composable
 fun RecentsScreen(viewModel: RecentsViewModel = obtainViewModel()) {
     val pagingItems = viewModel.uiState.itemsState.items.collectAsLazyPagingItems()
+    val mimeTypes = LocalRuntimeConfiguration.current.mimeTypes
 
     when {
         pagingItems.loadState.refresh is LoadState.Loading && pagingItems.itemCount == 0 -> {
@@ -57,7 +60,11 @@ fun RecentsScreen(viewModel: RecentsViewModel = obtainViewModel()) {
 
         else -> {
             val layout = rememberResponsiveFileListLayout(onActivate = viewModel::onActivate)
-            AdaptableFileList(pagingItems = pagingItems, layout = layout)
+            AdaptableFileList(
+                pagingItems = pagingItems,
+                layout = layout,
+                isItemEnabled = { item -> item.isItemEnabledForMimeTypes(mimeTypes) },
+            )
         }
     }
 }
