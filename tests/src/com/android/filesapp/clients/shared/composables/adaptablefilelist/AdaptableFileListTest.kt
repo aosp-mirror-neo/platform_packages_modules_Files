@@ -369,7 +369,7 @@ class AdaptableFileListTest {
 
     @Test
     fun rowShiftClick_selectsRangeFromLastToggledOnItem() {
-        val testFiles = createTestFiles(4)
+        val testFiles = createTestFiles(5)
         val layout = CompactLayout()
 
         withAdaptableFileList(layout = layout, items = testFiles) { selection ->
@@ -377,20 +377,121 @@ class AdaptableFileListTest {
             performClick("test_file_0.txt", Key.CtrlLeft)
             assertThat(selection.state.value.items).containsExactly(testFiles[0])
 
-            // Ctrl+Click test_file_1 to toggle it on
-            performClick("test_file_1.txt", Key.CtrlLeft)
-            assertThat(selection.state.value.items).containsExactly(testFiles[0], testFiles[1])
+            // Ctrl+Click test_file_2 to toggle it on (anchor becomes 2, lead becomes 2)
+            performClick("test_file_2.txt", Key.CtrlLeft)
+            assertThat(selection.state.value.items).containsExactly(testFiles[0], testFiles[2])
 
-            // Ctrl+Click test_file_0 to toggle it off
-            composeTestRule.mainClock.advanceTimeBy(600)
-            performClick("test_file_0.txt", Key.CtrlLeft)
-            assertThat(selection.state.value.items).containsExactly(testFiles[1])
-
-            // Shift+Click test_file_3. Should select range from 1 to 3
-            performClick("test_file_3.txt", Key.ShiftLeft)
+            // Shift+Click test_file_4 selects range from anchor 2 to 4 (2, 3, 4) and deselects 0
+            performClick("test_file_4.txt", Key.ShiftLeft)
 
             assertThat(selection.state.value.items)
+                .containsExactly(testFiles[2], testFiles[3], testFiles[4])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun rowShiftClick_selectsRangeFromLastToggledOffItem_whenNoActiveRange() {
+        val testFiles = createTestFiles(5)
+        val layout = CompactLayout()
+
+        withAdaptableFileList(layout = layout, items = testFiles) { selection ->
+            // Ctrl+Click test_file_0 to toggle it on
+            performClick("test_file_0.txt", Key.CtrlLeft)
+            assertThat(selection.state.value.items).containsExactly(testFiles[0])
+
+            // Ctrl+Click test_file_2 to toggle it on
+            performClick("test_file_2.txt", Key.CtrlLeft)
+            assertThat(selection.state.value.items).containsExactly(testFiles[0], testFiles[2])
+
+            // Ctrl+Click test_file_0 to toggle it off (no active multi-item range, so anchor
+            // becomes
+            // 0 and is marked deselected)
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_0.txt", Key.CtrlLeft)
+            assertThat(selection.state.value.items).containsExactly(testFiles[2])
+
+            // Shift+Click test_file_4 selects range from anchor 0 to 4 excluding deselected anchor
+            // 0: 1, 2, 3, 4
+            performClick("test_file_4.txt", Key.ShiftLeft)
+
+            assertThat(selection.state.value.items)
+                .containsExactly(testFiles[1], testFiles[2], testFiles[3], testFiles[4])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun rowShiftClick_withItemToggledOffOutsideRange_updatesAnchorToToggledOffItem() {
+        val testFiles = createTestFiles(5)
+        val layout = CompactLayout()
+
+        withAdaptableFileList(layout = layout, items = testFiles) { selection ->
+            // Single select test_file_0 (anchor = 0, lead = 0)
+            performClick("test_file_0.txt")
+            assertThat(selection.state.value.items).containsExactly(testFiles[0])
+
+            // Shift+Click test_file_2 -> selects 0..2 (anchor = 0, lead = 2)
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_2.txt", Key.ShiftLeft)
+            assertThat(selection.state.value.items)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[2])
+
+            // Ctrl+Click test_file_4 to toggle it on
+            performClick("test_file_4.txt", Key.CtrlLeft)
+            assertThat(selection.state.value.items)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[2], testFiles[4])
+
+            // Ctrl+Click test_file_4 to toggle it off -> outside range 0..2, so anchor becomes 4
+            // and is marked deselected
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_4.txt", Key.CtrlLeft)
+            assertThat(selection.state.value.items)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[2])
+
+            // Shift+Click test_file_1 -> selects range from anchor 4 to 1 excluding deselected
+            // anchor 4: 1, 2, 3
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_1.txt", Key.ShiftLeft)
+            assertThat(selection.state.value.items)
                 .containsExactly(testFiles[1], testFiles[2], testFiles[3])
+            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
+        }
+    }
+
+    @Test
+    fun rowShiftClick_withItemToggledOffInsideRange_preservesOriginalAnchor() {
+        val testFiles = createTestFiles(5)
+        val layout = CompactLayout()
+
+        withAdaptableFileList(layout = layout, items = testFiles) { selection ->
+            // Single select test_file_0 (anchor = 0, lead = 0)
+            performClick("test_file_0.txt")
+            assertThat(selection.state.value.items).containsExactly(testFiles[0])
+
+            // Shift+Click test_file_3 -> selects 0..3 (anchor = 0, lead = 3)
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_3.txt", Key.ShiftLeft)
+            assertThat(selection.state.value.items)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[2], testFiles[3])
+
+            // Ctrl+Click test_file_2 to deselect it -> inside range 0..3, so anchor remains 0, lead
+            // = 2
+            performClick("test_file_2.txt", Key.CtrlLeft)
+            assertThat(selection.state.value.items)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[3])
+
+            // Shift+Click test_file_4 -> selects range from preserved anchor 0 to 4 (0..4)
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_4.txt", Key.ShiftLeft)
+            assertThat(selection.state.value.items)
+                .containsExactly(
+                    testFiles[0],
+                    testFiles[1],
+                    testFiles[2],
+                    testFiles[3],
+                    testFiles[4],
+                )
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
@@ -525,83 +626,6 @@ class AdaptableFileListTest {
 
             assertThat(selection.state.value.items)
                 .containsExactly(testFiles[1], testFiles[2], testFiles[3])
-            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
-        }
-    }
-
-    @Test
-    fun rowCtrlClickTwice_setsDeselectedAnchor() {
-        val testFiles = createTestFiles(5)
-        val layout = CompactLayout()
-
-        withAdaptableFileList(layout = layout, items = testFiles) { selection ->
-            // Ctrl+Click test_file_2 to toggle it on and off (anchor becomes 2, but 2 is
-            // deselected)
-            performClick("test_file_2.txt", Key.CtrlLeft)
-            assertThat(selection.state.value.items).containsExactly(testFiles[2])
-
-            composeTestRule.mainClock.advanceTimeBy(600)
-            performClick("test_file_2.txt", Key.CtrlLeft)
-            assertThat(selection.state.value.items).isEmpty()
-
-            // Shift+Click test_file_4 downwards -> only 3, 4 are selected as the deselection on 2
-            // is
-            // preserved
-            performClick("test_file_4.txt", Key.ShiftLeft)
-            assertThat(selection.state.value.items).containsExactly(testFiles[3], testFiles[4])
-
-            // Shift+Click test_file_0 upwards -> only 0, 1 are selected as the deselection on 2 is
-            // preserved
-            performClick("test_file_0.txt", Key.ShiftLeft)
-            assertThat(selection.state.value.items).containsExactly(testFiles[0], testFiles[1])
-            assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
-        }
-    }
-
-    @Test
-    fun rowCtrlClick_withinRange_setsDeselectedAnchor_whichResetsOnNextCtrlClick() {
-        val testFiles = createTestFiles(5)
-        val layout = CompactLayout()
-
-        withAdaptableFileList(layout = layout, items = testFiles) { selection ->
-            // Single select test_file_0
-            performClick("test_file_0.txt")
-            assertThat(selection.state.value.items).containsExactly(testFiles[0])
-
-            // Shift+Click test_file_3 -> selects 0..3
-            composeTestRule.mainClock.advanceTimeBy(600)
-            performClick("test_file_3.txt", Key.ShiftLeft)
-            assertThat(selection.state.value.items)
-                .containsExactly(testFiles[0], testFiles[1], testFiles[2], testFiles[3])
-
-            // Ctrl+Click test_file_2 to deselect it -> anchor becomes 2, 2 is deselected
-            performClick("test_file_2.txt", Key.CtrlLeft)
-            assertThat(selection.state.value.items)
-                .containsExactly(testFiles[0], testFiles[1], testFiles[3])
-
-            // Shift+Click test_file_0 -> range from anchor 2 to 0 is 0..2, but 2 was deselected, so
-            // only 0 and 1 are selected
-            composeTestRule.mainClock.advanceTimeBy(600) // Prevent double click
-            performClick("test_file_0.txt", Key.ShiftLeft)
-            assertThat(selection.state.value.items).containsExactly(testFiles[0], testFiles[1])
-
-            // Ctrl+Click test_file_4 to toggle it on -> anchor changes to 4
-            performClick("test_file_4.txt", Key.CtrlLeft)
-            assertThat(selection.state.value.items)
-                .containsExactly(testFiles[0], testFiles[1], testFiles[4])
-
-            // Shift+Click test_file_0 -> range from new anchor 4 to 0 is 0..4. Because anchor
-            // changed, test_file_2 is no longer excluded and gets selected
-            composeTestRule.mainClock.advanceTimeBy(600) // Prevent double click
-            performClick("test_file_0.txt", Key.ShiftLeft)
-            assertThat(selection.state.value.items)
-                .containsExactly(
-                    testFiles[0],
-                    testFiles[1],
-                    testFiles[2],
-                    testFiles[3],
-                    testFiles[4],
-                )
             assertThat(selection.selectionMode).isEqualTo(SelectionMode.Multi)
         }
     }
@@ -1173,14 +1197,14 @@ class AdaptableFileListTest {
             composeTestRule.assertHasFocusRing("test_file_1.txt")
             assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
 
-            // Ctrl+Click on already-focused item 1 toggles selection and clears focus ring
-            performClick("test_file_1.txt", listOf(Key.CtrlLeft))
+            // Click on already-focused item 1 single-selects it and clears focus ring
+            performClick("test_file_1.txt")
             node1.assertIsFocused()
             composeTestRule.assertDoesNotHaveFocusRing("test_file_1.txt")
-            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+            assertThat(selection.selectedItems).containsExactly(testFiles[1])
 
             // Shift+Down from item 1 to item 2 gains focus, shows focus ring, and range selects
-            // from deselected anchor 1 to 2 (selecting 2, keeping 0)
+            // from anchor 1 to 2 (selecting 1, 2)
             composeTestRule.performKeyPress(
                 "test_file_1.txt",
                 listOf(Key.ShiftLeft, Key.DirectionDown),
@@ -1189,7 +1213,7 @@ class AdaptableFileListTest {
             composeTestRule.assertDoesNotHaveFocusRing("test_file_1.txt")
             node2.assertIsFocused()
             composeTestRule.assertHasFocusRing("test_file_2.txt")
-            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[2])
+            assertThat(selection.selectedItems).containsExactly(testFiles[1], testFiles[2])
 
             // Focus moved by clicking item 0 clears focus ring on item 2
             performClick("test_file_0.txt")
