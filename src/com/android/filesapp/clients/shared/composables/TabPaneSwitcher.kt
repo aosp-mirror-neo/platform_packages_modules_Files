@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.android.filesapp.clients.shared.theme.sizes
 import com.android.filesapp.clients.shared.theme.spacing
 
 /**
@@ -44,9 +44,9 @@ fun TabPaneSwitcher(modifier: Modifier = Modifier, content: @Composable RowScope
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(MaterialTheme.sizes.medium4)
                 .padding(
-                    horizontal = MaterialTheme.spacing.small1,
+                    horizontal = MaterialTheme.spacing.extraSmall6,
                     vertical = MaterialTheme.spacing.extraSmall3,
                 ),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall4),

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -161,7 +162,20 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Box(modifier = Modifier.weight(1f)) {
+                                val isCompactMobile =
+                                    !isDesktop &&
+                                        windowSizeClass.widthSizeClass ==
+                                            WindowWidthSizeClass.Compact
+                                val searchStartPadding =
+                                    if (isCompactMobile && !showNavIcon) {
+                                        MaterialTheme.spacing.extraSmall4
+                                    } else {
+                                        0.dp
+                                    }
+                                Box(
+                                    modifier =
+                                        Modifier.weight(1f).padding(start = searchStartPadding)
+                                ) {
                                     pluginManager.contentForSlot(
                                         SingleSlot.PrimaryTopBarSlot,
                                         maxItems = 1,
@@ -338,6 +352,7 @@ private fun NavGraphBuilder.addRoutes(
                             primaryRoute = it.toRoute(routeClass),
                         )
                     if (switcherItems.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall2))
                         TabPaneSwitcher {
                             switcherItems.forEach { item ->
                                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -345,7 +360,7 @@ private fun NavGraphBuilder.addRoutes(
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall4))
                     }
 
                     // Render the nested NavHost for the children.
