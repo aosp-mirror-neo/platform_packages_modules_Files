@@ -42,9 +42,7 @@ sealed interface ItemIntent {
 
     /**
      * Toggles the selection state of this item between selected and unselected (e.g. Ctrl+Click or
-     * checkbox tap). Updates the lead to this item and establishes it as the new anchor, unless
-     * toggling a different item inside an active multi-item range selection where the existing
-     * anchor is preserved.
+     * checkbox tap). Updates both the anchor and lead to this item.
      */
     data object Toggle : ItemIntent
 

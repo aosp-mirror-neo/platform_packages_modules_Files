@@ -42,10 +42,10 @@ fun rememberItemIntentHandler(
     selection: Selection<Item>,
     navigationState: MutableState<NavigationState>,
     onActivate: (Item) -> Unit,
-    items: List<Item> = emptyList(),
+    getItemsInRange: (start: ItemId?, end: ItemId?) -> Set<Item>,
 ): (Item, ItemIntent) -> Unit {
     val activate by rememberUpdatedState(onActivate)
-    val currentItems by rememberUpdatedState(items)
+    val getRange by rememberUpdatedState(getItemsInRange)
 
     return remember(selection, navigationState) {
         { item, intent ->
@@ -57,35 +57,15 @@ fun rememberItemIntentHandler(
                 }
                 ItemIntent.Toggle -> {
                     selection.toggle(item, SelectionMode.Multi)
-                    val currentState = navigationState.value
-                    // An active multi-item range selection exists when anchor != lead. An item is
-                    // inside the range if it lies between the bookends and is not the anchor
-                    // itself.
-                    val isInsideRange =
-                        currentState.anchor != currentState.lead &&
-                            item.id != currentState.anchor &&
-                            isItemInRange(
-                                currentItems,
-                                currentState.anchor,
-                                currentState.lead,
-                                item.id,
-                            )
-                    if (isInsideRange) {
-                        // Preserve the existing anchor and its deselection state when toggling a
-                        // different item inside the active multi-item range selection.
-                        navigationState.value =
-                            currentState.copy(lead = item.id, showLeadFocusRing = false)
-                    } else {
-                        // Toggling the anchor or an item outside the range sets this item as the
-                        // new anchor and marks it deselected if it was toggled off.
-                        navigationState.value =
-                            NavigationState(
-                                lead = item.id,
-                                anchor = item.id,
-                                isAnchorDeselected = !selection.isSelected(item),
-                                showLeadFocusRing = false,
-                            )
-                    }
+                    // If this item was toggled off, mark the anchor as deselected so subsequent
+                    // range selections exclude it.
+                    navigationState.value =
+                        NavigationState(
+                            lead = item.id,
+                            anchor = item.id,
+                            isAnchorDeselected = !selection.isSelected(item),
+                            showLeadFocusRing = false,
+                        )
                 }
                 ItemIntent.Activate -> {
                     activate(item)
@@ -109,10 +89,7 @@ fun rememberItemIntentHandler(
                     val currentState = navigationState.value
                     // Resolve the items between the anchor and this item, falling back to this item
                     // if no valid range could be computed.
-                    var newRange =
-                        getLinearRange(currentItems, currentState.anchor, item.id).ifEmpty {
-                            setOf(item)
-                        }
+                    var newRange = getRange(currentState.anchor, item.id).ifEmpty { setOf(item) }
                     currentState.anchor?.let { anchorId ->
                         if (currentState.isAnchorDeselected) {
                             // If the anchor was toggled off, exclude it from the range selection.
@@ -188,33 +165,6 @@ fun rememberItemInteractionState(
                 .distinctUntilChanged()
         }
         .collectAsState(ItemInteractionState.Unselected(showFocusRing = showFocusRing))
-}
-
-/**
- * Checks whether [target] is located between [start] and [end] inclusive in [items]. Returns false
- * if [items] is empty or any of [start], [end], or [target] is null or not found in [items].
- */
-fun isItemInRange(items: List<Item>, start: ItemId?, end: ItemId?, target: ItemId?): Boolean {
-    if (items.isEmpty() || start == null || end == null || target == null) {
-        return false
-    }
-    var startIndex = -1
-    var endIndex = -1
-    var targetIndex = -1
-
-    // Locate indices in a single pass, exiting early once all required items are found.
-    for (i in items.indices) {
-        val id = items[i].id
-        if (startIndex == -1 && id == start) startIndex = i
-        if (endIndex == -1 && id == end) endIndex = i
-        if (targetIndex == -1 && id == target) targetIndex = i
-        if (startIndex != -1 && endIndex != -1 && targetIndex != -1) break
-    }
-
-    if (startIndex == -1 || endIndex == -1 || targetIndex == -1) {
-        return false
-    }
-    return targetIndex in minOf(startIndex, endIndex)..maxOf(startIndex, endIndex)
 }
 
 /**

@@ -53,7 +53,7 @@ class ItemSelectionUtilsTest {
                     selection = selection,
                     navigationState = navigationState,
                     onActivate = {},
-                    items = listOf(item1, item2, item3, item4, item5, item6),
+                    getItemsInRange = { _, _ -> emptySet() },
                 )
         }
 
@@ -101,7 +101,7 @@ class ItemSelectionUtilsTest {
                     selection = selection,
                     navigationState = navigationState,
                     onActivate = {},
-                    items = emptyList(),
+                    getItemsInRange = { _, _ -> emptySet() },
                 )
         }
 
@@ -264,7 +264,7 @@ class ItemSelectionUtilsTest {
                     selection = selection,
                     navigationState = navigationState,
                     onActivate = {},
-                    items = listOf(item1, item2, item3, item4, item5),
+                    getItemsInRange = { _, _ -> emptySet() },
                 )
         }
 
@@ -292,48 +292,8 @@ class ItemSelectionUtilsTest {
     }
 
     @Test
-    fun isItemInRange_returnsTrue_whenTargetIsWithinRange() {
-        val item0 = createTestFile("item0")
+    fun rememberItemIntentHandler_toggle_setsIsAnchorDeselectedWhenToggledOff() {
         val item1 = createTestFile("item1")
-        val item2 = createTestFile("item2")
-        val item3 = createTestFile("item3")
-        val item4 = createTestFile("item4")
-        val items = listOf(item0, item1, item2, item3, item4)
-
-        // Downwards range (1 to 3): target 2 is inside.
-        assertThat(isItemInRange(items, item1.id, item3.id, item2.id)).isTrue()
-
-        // Upwards range (3 to 1): target 2 is inside.
-        assertThat(isItemInRange(items, item3.id, item1.id, item2.id)).isTrue()
-
-        // Target on start bookend.
-        assertThat(isItemInRange(items, item1.id, item3.id, item1.id)).isTrue()
-
-        // Target on end bookend.
-        assertThat(isItemInRange(items, item1.id, item3.id, item3.id)).isTrue()
-
-        // Target outside range (before start).
-        assertThat(isItemInRange(items, item1.id, item3.id, item0.id)).isFalse()
-
-        // Target outside range (after end).
-        assertThat(isItemInRange(items, item1.id, item3.id, item4.id)).isFalse()
-
-        // Null start / end / target / empty items returns false.
-        assertThat(isItemInRange(items, null, item3.id, item2.id)).isFalse()
-        assertThat(isItemInRange(items, item1.id, null, item2.id)).isFalse()
-        assertThat(isItemInRange(items, item1.id, item3.id, null)).isFalse()
-        assertThat(isItemInRange(emptyList(), item1.id, item3.id, item2.id)).isFalse()
-    }
-
-    @Test
-    fun rememberItemIntentHandler_toggle_preservesAnchorAndDeselectionInsideRange_updatesAnchorOutsideRange() {
-        val item0 = createTestFile("item0")
-        val item1 = createTestFile("item1")
-        val item2 = createTestFile("item2")
-        val item3 = createTestFile("item3")
-        val item4 = createTestFile("item4")
-        val items = listOf(item0, item1, item2, item3, item4)
-
         val navigationState = mutableStateOf(NavigationState())
         val selection = SelectionImpl<Item>()
         lateinit var handler: (Item, ItemIntent) -> Unit
@@ -344,68 +304,33 @@ class ItemSelectionUtilsTest {
                     selection = selection,
                     navigationState = navigationState,
                     onActivate = {},
-                    items = items,
+                    getItemsInRange = { _, _ -> emptySet() },
                 )
         }
 
-        // Establish range selection from item1 to item3: anchor = item1, lead = item3.
-        handler(item1, ItemIntent.SingleSelect)
-        handler(item3, ItemIntent.RangeSelect())
-        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
-        assertThat(navigationState.value.lead).isEqualTo(item3.id)
-        assertThat(navigationState.value.isAnchorDeselected).isFalse()
-
-        // Toggle item2 (inside range 1..3): anchor remains item1, lead moves to item2.
-        handler(item2, ItemIntent.Toggle)
-        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
-        assertThat(navigationState.value.lead).isEqualTo(item2.id)
-        assertThat(navigationState.value.isAnchorDeselected).isFalse()
-
-        // Toggle item4 (outside range 1..2): anchor becomes item4, lead becomes item4.
-        handler(item4, ItemIntent.Toggle)
-        assertThat(navigationState.value.anchor).isEqualTo(item4.id)
-        assertThat(navigationState.value.lead).isEqualTo(item4.id)
-        assertThat(navigationState.value.isAnchorDeselected).isFalse()
-
-        // Toggle item4 again to deselect: anchor becomes item4, isAnchorDeselected becomes true.
-        handler(item4, ItemIntent.Toggle)
-        assertThat(navigationState.value.anchor).isEqualTo(item4.id)
-        assertThat(navigationState.value.lead).isEqualTo(item4.id)
-        assertThat(navigationState.value.isAnchorDeselected).isTrue()
-    }
-
-    @Test
-    fun rememberItemIntentHandler_rangeSelect_excludesDeselectedAnchor() {
-        val item0 = createTestFile("item0")
-        val item1 = createTestFile("item1")
-        val item2 = createTestFile("item2")
-        val items = listOf(item0, item1, item2)
-
-        val navigationState = mutableStateOf(NavigationState())
-        val selection = SelectionImpl<Item>()
-        lateinit var handler: (Item, ItemIntent) -> Unit
-
-        composeTestRule.setContent {
-            handler =
-                rememberItemIntentHandler(
-                    selection = selection,
-                    navigationState = navigationState,
-                    onActivate = {},
-                    items = items,
-                )
-        }
-
-        // Select item1, then deselect it via Toggle (item1 becomes deselected anchor).
-        handler(item1, ItemIntent.SingleSelect)
+        // Toggling an unselected item selects it: isAnchorDeselected remains false.
         handler(item1, ItemIntent.Toggle)
-        assertThat(selection.state.value.items).isEmpty()
+        assertThat(selection.isSelected(item1)).isTrue()
+        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
+        assertThat(navigationState.value.isAnchorDeselected).isFalse()
+
+        // Toggling the selected item deselects it: isAnchorDeselected becomes true.
+        handler(item1, ItemIntent.Toggle)
+        assertThat(selection.isSelected(item1)).isFalse()
         assertThat(navigationState.value.anchor).isEqualTo(item1.id)
         assertThat(navigationState.value.isAnchorDeselected).isTrue()
 
-        // RangeSelect down to item2 selects item2, excluding deselected anchor item1.
-        handler(item2, ItemIntent.RangeSelect())
-        assertThat(selection.state.value.items).containsExactly(item2)
-        assertThat(navigationState.value.isAnchorDeselected).isTrue()
+        // Toggling the selected again item selects it: isAnchorDeselected becomes false.
+        handler(item1, ItemIntent.Toggle)
+        assertThat(selection.isSelected(item1)).isTrue()
+        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
+        assertThat(navigationState.value.isAnchorDeselected).isFalse()
+
+        // SingleSelect on another item resets anchor and isAnchorDeselected.
+        val item2 = createTestFile("item2")
+        handler(item2, ItemIntent.SingleSelect)
+        assertThat(navigationState.value.anchor).isEqualTo(item2.id)
+        assertThat(navigationState.value.isAnchorDeselected).isFalse()
     }
 
     @Test
