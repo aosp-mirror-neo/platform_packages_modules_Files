@@ -57,6 +57,7 @@ constructor(
     @param:ServiceCoroutineScope private val serviceScope: CoroutineScope,
     @param:Background val backgroundDispatcher: CoroutineDispatcher,
     private val pagedQueryManager: PagedQueryManager,
+    private val serviceSessionContext: ServiceSessionContext,
 ) : DataSourceProvider {
 
     /** Stores all the discovered [DataSource]s for a [UserHandle]. */
@@ -102,6 +103,7 @@ constructor(
                                         serviceScope,
                                         backgroundDispatcher,
                                         pagedQueryManager,
+                                        serviceSessionContext,
                                     )
                                 Pair(sourceName, source)
                             }

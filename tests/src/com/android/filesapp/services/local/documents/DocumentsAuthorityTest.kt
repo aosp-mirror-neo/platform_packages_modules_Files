@@ -41,6 +41,7 @@ import com.android.filesapp.services.local.DbTestUtils
 import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.services.local.PagedQueryManager
+import com.android.filesapp.services.local.ServiceSessionContext
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.ExifOrientation
@@ -340,7 +341,10 @@ class DocumentsAuthorityTest {
     }
 
     private fun TestScope.createDataSource(
-        authorityId: AuthorityId = AUTHORITY_ID
+        authorityId: AuthorityId = AUTHORITY_ID,
+        userHandle: UserHandle = this@DocumentsAuthorityTest.userHandle,
+        serviceSessionContext: ServiceSessionContext =
+            ServiceSessionContext(this@DocumentsAuthorityTest.userHandle),
     ): DocumentsAuthority {
         return DocumentsAuthority(
             mockContext,
@@ -350,14 +354,15 @@ class DocumentsAuthorityTest {
             backgroundScope,
             testDispatcher,
             PagedQueryManager(backgroundScope, database.cacheDatabaseDao()),
+            serviceSessionContext,
         )
     }
 
-    private fun createTestItemId(authority: String, internalId: Uri) =
+    private fun createTestItemId(authority: String, internalId: Uri, userId: Int = 0) =
         ItemId(
             source = DataSourceName("com.android.filesapp.documentsprovider:$authority"),
             internalId = internalId.toString(),
-            userId = 0,
+            userId = userId,
         )
 
     @Test
@@ -1528,6 +1533,48 @@ class DocumentsAuthorityTest {
             assertThat(response).isInstanceOf(LoadingResponse.Error::class.java)
             assertThat((response as LoadingResponse.Error).error)
                 .isInstanceOf(UnsupportedOperationException::class.java)
+        }
+
+    @Test
+    fun testUriResolvable_crossUser_containsUserIdInAuthority() =
+        runTest(testDispatcher) {
+            val sessionUserHandle = UserHandle.of(0)
+            val otherUserHandle = UserHandle.of(10)
+            val dataSource =
+                createDataSource(
+                    userHandle = otherUserHandle,
+                    serviceSessionContext = ServiceSessionContext(sessionUserHandle),
+                )
+            val docId = "doc1"
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val itemId = createTestItemId(AUTHORITY, uri, userId = otherUserHandle.identifier)
+            fakeDocuments[uri] = listOf(FakeDocument(docId, "Doc 1"))
+
+            val item = resolveAndHydrate(dataSource, itemId)
+
+            val expectedUri =
+                DocumentsContract.buildDocumentUriAsUser(AUTHORITY, docId, otherUserHandle)
+            checkUriResolvable(item = item, expectedUri = expectedUri)
+        }
+
+    @Test
+    fun testUriResolvable_sameUser_doesNotContainUserIdInAuthority() =
+        runTest(testDispatcher) {
+            val userHandle = UserHandle.of(0)
+            val dataSource =
+                createDataSource(
+                    userHandle = userHandle,
+                    serviceSessionContext = ServiceSessionContext(userHandle),
+                )
+            val docId = "doc1"
+            val uri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            val itemId = createTestItemId(AUTHORITY, uri, userId = userHandle.identifier)
+            fakeDocuments[uri] = listOf(FakeDocument(docId, "Doc 1"))
+
+            val item = resolveAndHydrate(dataSource, itemId)
+
+            val expectedUri = DocumentsContract.buildDocumentUri(AUTHORITY, docId)
+            checkUriResolvable(item = item, expectedUri = expectedUri)
         }
 }
 
