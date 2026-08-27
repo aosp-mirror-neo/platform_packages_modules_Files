@@ -70,7 +70,7 @@ java_defaults {
     ],
     sdk_version: "system_current",
     min_sdk_version: "36",
-    target_sdk_version: "36",
+    target_sdk_version: "37",
     kotlincflags: [
         "-Xjvm-default=all",
     ],
