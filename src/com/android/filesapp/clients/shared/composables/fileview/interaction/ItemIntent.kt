@@ -29,10 +29,16 @@ package com.android.filesapp.clients.shared.composables.fileview.interaction
  */
 sealed interface ItemIntent {
     /**
-     * Explicit activation of the item (e.g. mouse double-click, Enter key press). Triggers the
-     * primary action callback.
+     * Explicit activation of an item (e.g., touch tap when no selection is active, or mouse
+     * double-click).
      */
     data object Activate : ItemIntent
+
+    /**
+     * Activation of the active selection (e.g., Enter key press). Activates the last selected item
+     * in the active selection, or does nothing if no items are selected.
+     */
+    data object ActivateSelection : ItemIntent
 
     /**
      * Toggles the selection state of this item between selected and unselected (e.g. Ctrl+Click or

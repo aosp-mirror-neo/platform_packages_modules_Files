@@ -78,8 +78,11 @@ class ItemSelectionUtilsTest {
         handler(item5, ItemIntent.Toggle)
         assertThat(navigationState.value.lead).isEqualTo(item5.id)
 
-        // Activate does not change the lead.
+        // Activate and ActivateSelection do not change the lead.
         handler(item6, ItemIntent.Activate)
+        assertThat(navigationState.value.lead).isEqualTo(item5.id)
+
+        handler(item6, ItemIntent.ActivateSelection)
         assertThat(navigationState.value.lead).isEqualTo(item5.id)
     }
 
@@ -174,6 +177,71 @@ class ItemSelectionUtilsTest {
         handler(item2, ItemIntent.Activate)
 
         assertThat(activatedItem).isEqualTo(item2)
+        assertThat(navigationState.value.lead).isEqualTo(item1.id)
+        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
+        assertThat(navigationState.value.showLeadFocusRing).isTrue()
+    }
+
+    @Test
+    fun rememberItemIntentHandler_activateSelection_activatesLastSelectedItem_withoutModifyingNavigationState() {
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
+        val item3 = createTestFile("item3")
+        val navigationState = mutableStateOf(NavigationState())
+        val selection = SelectionImpl<Item>()
+        var activatedItem: Item? = null
+        lateinit var handler: (Item, ItemIntent) -> Unit
+
+        composeTestRule.setContent {
+            handler =
+                rememberItemIntentHandler(
+                    selection = selection,
+                    navigationState = navigationState,
+                    onActivate = { activatedItem = it },
+                    getItemsInRange = { _, _ -> emptySet() },
+                )
+        }
+
+        handler(item1, ItemIntent.Toggle)
+        handler(item2, ItemIntent.Toggle)
+        assertThat(navigationState.value.lead).isEqualTo(item2.id)
+        assertThat(navigationState.value.anchor).isEqualTo(item2.id)
+
+        handler(item3, ItemIntent.ActivateSelection)
+
+        assertThat(activatedItem).isEqualTo(item2)
+        assertThat(navigationState.value.lead).isEqualTo(item2.id)
+        assertThat(navigationState.value.anchor).isEqualTo(item2.id)
+        assertThat(navigationState.value.showLeadFocusRing).isFalse()
+    }
+
+    @Test
+    fun rememberItemIntentHandler_activateSelection_whenNoSelection_doesNothing() {
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
+        val navigationState = mutableStateOf(NavigationState())
+        val selection = SelectionImpl<Item>()
+        var activatedItem: Item? = null
+        lateinit var handler: (Item, ItemIntent) -> Unit
+
+        composeTestRule.setContent {
+            handler =
+                rememberItemIntentHandler(
+                    selection = selection,
+                    navigationState = navigationState,
+                    onActivate = { activatedItem = it },
+                    getItemsInRange = { _, _ -> emptySet() },
+                )
+        }
+
+        handler(item1, ItemIntent.MoveAnchorWithoutSelecting)
+        assertThat(navigationState.value.lead).isEqualTo(item1.id)
+        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
+        assertThat(navigationState.value.showLeadFocusRing).isTrue()
+
+        handler(item2, ItemIntent.ActivateSelection)
+
+        assertThat(activatedItem).isNull()
         assertThat(navigationState.value.lead).isEqualTo(item1.id)
         assertThat(navigationState.value.anchor).isEqualTo(item1.id)
         assertThat(navigationState.value.showLeadFocusRing).isTrue()

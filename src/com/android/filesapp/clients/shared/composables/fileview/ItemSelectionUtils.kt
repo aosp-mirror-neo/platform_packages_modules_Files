@@ -70,6 +70,11 @@ fun rememberItemIntentHandler(
                 ItemIntent.Activate -> {
                     activate(item)
                 }
+                ItemIntent.ActivateSelection -> {
+                    // Activate the most recently selected item in the active selection, or do
+                    // nothing if no items are selected.
+                    selection.state.value.items.lastOrNull()?.let { activate(it) }
+                }
                 ItemIntent.SingleSelect -> {
                     selection.toggle(item, SelectionMode.Single)
                     navigationState.value =
