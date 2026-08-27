@@ -69,8 +69,6 @@ fun rememberItemIntentHandler(
                 }
                 ItemIntent.Activate -> {
                     activate(item)
-                    navigationState.value =
-                        NavigationState(lead = item.id, anchor = item.id, showLeadFocusRing = false)
                 }
                 ItemIntent.SingleSelect -> {
                     selection.toggle(item, SelectionMode.Single)

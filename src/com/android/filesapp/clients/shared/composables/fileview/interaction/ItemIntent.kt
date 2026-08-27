@@ -30,7 +30,7 @@ package com.android.filesapp.clients.shared.composables.fileview.interaction
 sealed interface ItemIntent {
     /**
      * Explicit activation of the item (e.g. mouse double-click, Enter key press). Triggers the
-     * primary action callback. Updates both the anchor and lead to this item.
+     * primary action callback.
      */
     data object Activate : ItemIntent
 

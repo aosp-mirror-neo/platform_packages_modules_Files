@@ -36,7 +36,7 @@ class ItemSelectionUtilsTest {
     @get:Rule val composeTestRule = createComposeRule()
 
     @Test
-    fun rememberItemIntentHandler_updatesLead_onEveryIntent() {
+    fun rememberItemIntentHandler_updatesLead_exceptForActivate() {
         val item1 = createTestFile("item1")
         val item2 = createTestFile("item2")
         val item3 = createTestFile("item3")
@@ -65,21 +65,22 @@ class ItemSelectionUtilsTest {
         handler(item2, ItemIntent.Toggle)
         assertThat(navigationState.value.lead).isEqualTo(item2.id)
 
-        handler(item3, ItemIntent.Activate)
+        handler(item3, ItemIntent.MoveAnchorWithoutSelecting)
         assertThat(navigationState.value.lead).isEqualTo(item3.id)
 
-        handler(item4, ItemIntent.MoveAnchorWithoutSelecting)
+        handler(item4, ItemIntent.RangeSelect())
         assertThat(navigationState.value.lead).isEqualTo(item4.id)
 
-        handler(item5, ItemIntent.RangeSelect())
+        handler(item5, ItemIntent.ClearAndRangeSelect)
         assertThat(navigationState.value.lead).isEqualTo(item5.id)
 
-        handler(item6, ItemIntent.ClearAndRangeSelect)
-        assertThat(navigationState.value.lead).isEqualTo(item6.id)
-
         // An intent on the same item keeps the lead.
-        handler(item6, ItemIntent.Toggle)
-        assertThat(navigationState.value.lead).isEqualTo(item6.id)
+        handler(item5, ItemIntent.Toggle)
+        assertThat(navigationState.value.lead).isEqualTo(item5.id)
+
+        // Activate does not change the lead.
+        handler(item6, ItemIntent.Activate)
+        assertThat(navigationState.value.lead).isEqualTo(item5.id)
     }
 
     @Test
@@ -144,10 +145,38 @@ class ItemSelectionUtilsTest {
         // MoveAnchorWithoutSelecting shows focus ring again.
         handler(item2, ItemIntent.MoveAnchorWithoutSelecting)
         assertThat(navigationState.value.showLeadFocusRing).isTrue()
+    }
 
-        // Activate clears focus ring.
-        handler(item3, ItemIntent.Activate)
-        assertThat(navigationState.value.showLeadFocusRing).isFalse()
+    @Test
+    fun rememberItemIntentHandler_activate_triggersOnActivate_withoutModifyingNavigationState() {
+        val item1 = createTestFile("item1")
+        val item2 = createTestFile("item2")
+        val navigationState = mutableStateOf(NavigationState())
+        val selection = SelectionImpl<Item>()
+        var activatedItem: Item? = null
+        lateinit var handler: (Item, ItemIntent) -> Unit
+
+        composeTestRule.setContent {
+            handler =
+                rememberItemIntentHandler(
+                    selection = selection,
+                    navigationState = navigationState,
+                    onActivate = { activatedItem = it },
+                    getItemsInRange = { _, _ -> emptySet() },
+                )
+        }
+
+        handler(item1, ItemIntent.MoveAnchorWithoutSelecting)
+        assertThat(navigationState.value.lead).isEqualTo(item1.id)
+        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
+        assertThat(navigationState.value.showLeadFocusRing).isTrue()
+
+        handler(item2, ItemIntent.Activate)
+
+        assertThat(activatedItem).isEqualTo(item2)
+        assertThat(navigationState.value.lead).isEqualTo(item1.id)
+        assertThat(navigationState.value.anchor).isEqualTo(item1.id)
+        assertThat(navigationState.value.showLeadFocusRing).isTrue()
     }
 
     @Test
