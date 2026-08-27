@@ -51,6 +51,7 @@ import com.android.filesapp.clients.shared.selection.SelectionImpl
 import com.android.filesapp.clients.shared.selection.SelectionMode
 import com.android.filesapp.clients.shared.ui.LocalClock
 import com.android.filesapp.shared.Column
+import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.tests.extensions.assertDoesNotHaveFocusRing
@@ -109,7 +110,7 @@ class AdaptableFileListTest {
         items: List<Item> = createTestFiles(2),
         selection: SelectionImpl<Item> = SelectionImpl(),
         isDesktop: Boolean = false,
-        isItemEnabled: (Item) -> Boolean = { true },
+        isItemEnabled: ((Item) -> Boolean)? = null,
         block: (SelectionImpl<Item>) -> Unit,
     ) {
         val state =
@@ -127,7 +128,15 @@ class AdaptableFileListTest {
                     LocalSelection provides selection,
                     LocalClock provides systemClock,
                 ) {
-                    AdaptableFileList(state = state, layout = layout, isItemEnabled = isItemEnabled)
+                    if (isItemEnabled != null) {
+                        AdaptableFileList(
+                            state = state,
+                            layout = layout,
+                            isItemEnabled = isItemEnabled,
+                        )
+                    } else {
+                        AdaptableFileList(state = state, layout = layout)
+                    }
                 }
             }
         }

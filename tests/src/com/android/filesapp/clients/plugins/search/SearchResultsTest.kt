@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.plugins.search
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -23,6 +24,8 @@ import androidx.paging.testing.asPagingSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.filesapp.R
 import com.android.filesapp.clients.core.shell.FilesTheme
+import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.shared.Item
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,7 +54,13 @@ class SearchResultsTest {
         whenever(mockViewModel.showFilters).thenReturn(MutableStateFlow(false))
 
         composeTestRule.setContent {
-            FilesTheme(isDesktopOverride = false) { SearchResults(viewModel = mockViewModel) }
+            FilesTheme(isDesktopOverride = false) {
+                CompositionLocalProvider(
+                    LocalRuntimeConfiguration provides RuntimeConfiguration()
+                ) {
+                    SearchResults(viewModel = mockViewModel)
+                }
+            }
         }
 
         composeTestRule.onNodeWithStringResId(R.string.no_items).assertExists()

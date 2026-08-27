@@ -16,10 +16,12 @@
 
 package com.android.filesapp.clients.shared.composables.fileview
 
+import com.android.filesapp.shared.Container
 import com.android.filesapp.shared.Directory
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
 import com.android.filesapp.shared.MimeType
+import com.android.filesapp.shared.matchesAny
 
 /**
  * The display mime type for the [Item].
@@ -47,3 +49,19 @@ val Item.displaySizeBytes: Long?
             is File -> size
             else -> null
         }
+
+/**
+ * Determines whether an [Item] is enabled given a set of allowed [mimeTypes].
+ *
+ * Containers (e.g. [Directory] and [Root]) are always enabled to allow folder navigation. [File]s
+ * are enabled if their [File.mimeType] matches any of the [mimeTypes], or if [mimeTypes] is empty.
+ */
+fun Item.isItemEnabledForMimeTypes(mimeTypes: Set<String>): Boolean =
+    if (mimeTypes.isEmpty()) {
+        true
+    } else {
+        when (this) {
+            is Container -> true
+            is File -> mimeType.matchesAny(mimeTypes)
+        }
+    }

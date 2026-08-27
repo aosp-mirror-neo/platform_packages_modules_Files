@@ -105,7 +105,7 @@ class FileGridTest {
         items: List<Item> = createTestFiles(2),
         selection: SelectionImpl<Item> = SelectionImpl(),
         isDesktop: Boolean = false,
-        isItemEnabled: (Item) -> Boolean = { true },
+        isItemEnabled: ((Item) -> Boolean)? = null,
         block: (SelectionImpl<Item>) -> Unit,
     ) {
         val state =
@@ -126,12 +126,20 @@ class FileGridTest {
                     // Fixed 320dp width ensures exactly 2 columns fit (320dp / 160dp minSize)
                     // deterministically across all screen sizes and prevents overflowing screen
                     // bounds.
-                    FileGrid(
-                        state = state,
-                        onActivate = onActivate,
-                        modifier = Modifier.width(320.dp),
-                        isItemEnabled = isItemEnabled,
-                    )
+                    if (isItemEnabled != null) {
+                        FileGrid(
+                            state = state,
+                            onActivate = onActivate,
+                            modifier = Modifier.width(320.dp),
+                            isItemEnabled = isItemEnabled,
+                        )
+                    } else {
+                        FileGrid(
+                            state = state,
+                            onActivate = onActivate,
+                            modifier = Modifier.width(320.dp),
+                        )
+                    }
                 }
             }
         }

@@ -35,6 +35,8 @@ import com.android.filesapp.R
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.rememberResponsiveFileListLayout
 import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
+import com.android.filesapp.clients.shared.composables.fileview.isItemEnabledForMimeTypes
+import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
 import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.obtainViewModel
@@ -49,6 +51,7 @@ fun SearchResults(viewModel: SearchViewModel = obtainViewModel()) {
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
     val spacing = MaterialTheme.spacing
     val pagingItems = viewModel.searchResults.collectAsLazyPagingItems()
+    val mimeTypes = LocalRuntimeConfiguration.current.mimeTypes
 
     val columnModifier = if (isDesktop) Modifier.fillMaxSize() else Modifier
     Column(modifier = columnModifier) {
@@ -85,6 +88,7 @@ fun SearchResults(viewModel: SearchViewModel = obtainViewModel()) {
                     pagingItems = pagingItems,
                     layout = layout,
                     modifier = listModifier,
+                    isItemEnabled = { item -> item.isItemEnabledForMimeTypes(mimeTypes) },
                 )
             }
         }

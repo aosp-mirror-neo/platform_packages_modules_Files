@@ -16,6 +16,7 @@
 
 package com.android.filesapp.clients.plugins.recents.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -26,6 +27,8 @@ import com.android.filesapp.clients.core.shell.FilesTheme
 import com.android.filesapp.clients.plugins.recents.RecentsUiState
 import com.android.filesapp.clients.plugins.recents.RecentsViewModel
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
+import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
+import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.shared.Item
 import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import org.junit.Rule
@@ -53,7 +56,13 @@ class RecentsScreenTest {
             .thenReturn(RecentsUiState(itemsState = ItemsState(emptyPagingDataFlow)))
 
         composeTestRule.setContent {
-            FilesTheme(isDesktopOverride = false) { RecentsScreen(viewModel = mockViewModel) }
+            FilesTheme(isDesktopOverride = false) {
+                CompositionLocalProvider(
+                    LocalRuntimeConfiguration provides RuntimeConfiguration()
+                ) {
+                    RecentsScreen(viewModel = mockViewModel)
+                }
+            }
         }
 
         composeTestRule.onNodeWithStringResId(R.string.no_items).assertExists()
