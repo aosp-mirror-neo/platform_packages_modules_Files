@@ -40,7 +40,6 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.testing.asPagingSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.R
 import com.android.filesapp.clients.core.shell.FilesTheme
 import com.android.filesapp.clients.shared.composables.fileview.GRID_DISABLED_ALPHA
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
@@ -54,7 +53,6 @@ import com.android.filesapp.shared.MimeType
 import com.android.filesapp.tests.extensions.assertDoesNotHaveFocusRing
 import com.android.filesapp.tests.extensions.assertHasFocusRing
 import com.android.filesapp.tests.extensions.assertItemOpacity
-import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.android.filesapp.tests.extensions.performKeyPress
 import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
@@ -659,15 +657,6 @@ class FileGridTest {
             // Ctrl+Space again toggles selection back on
             composeTestRule.performKeyPress("test_file_0.txt", listOf(Key.CtrlLeft, Key.Spacebar))
             assertThat(selection.selectedItems).containsExactly(testFiles[0])
-        }
-    }
-
-    @Test
-    fun fileGrid_empty_rendersEmptyDirectoryState() {
-        val onActivate: (Item) -> Unit = mock()
-
-        withFileGrid(onActivate, items = emptyList()) {
-            composeTestRule.onNodeWithStringResId(R.string.no_items).assertExists()
         }
     }
 

@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -361,16 +360,20 @@ private fun NavGraphBuilder.addRoutes(
             }
         } else {
             composable(routeClass, typeMap = routeTypeMap) {
-                // On Desktop the Box wrapper fill the whole screen height, but on Mobile we only
-                // need it to wrap its content.
-                val boxModifier =
-                    if (isDesktop) Modifier else Modifier.wrapContentHeight(align = Alignment.Top)
-                Box(
-                    modifier =
-                        boxModifier
-                            .clip(RoundedCornerShape(MaterialTheme.radii.large1))
-                            .background(MaterialTheme.colorScheme.surfaceBright)
-                ) {
+                if (isDesktop) {
+                    // On Desktop the Box wrapper fills the whole screen height.
+                    Box(
+                        modifier =
+                            Modifier.clip(RoundedCornerShape(MaterialTheme.radii.large1))
+                                .background(MaterialTheme.colorScheme.surfaceBright)
+                    ) {
+                        pluginManager.contentForSlot(
+                            SingleSlot.MainContent,
+                            maxItems = 1,
+                            primaryRoute = it.toRoute(routeClass),
+                        )
+                    }
+                } else {
                     pluginManager.contentForSlot(
                         SingleSlot.MainContent,
                         maxItems = 1,
