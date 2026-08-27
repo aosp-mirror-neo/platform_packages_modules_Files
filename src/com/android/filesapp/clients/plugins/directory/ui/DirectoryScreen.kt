@@ -18,14 +18,23 @@ package com.android.filesapp.clients.plugins.directory.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
+import com.android.filesapp.R
 import com.android.filesapp.clients.plugins.directory.DirectoryViewModel
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.AdaptableFileList
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.rememberResponsiveFileListLayout
 import com.android.filesapp.clients.shared.composables.filegrid.FileGrid
+import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 import com.android.filesapp.shared.ViewMode.Grid
@@ -39,6 +48,7 @@ import com.android.filesapp.shared.ViewMode.Grid
 fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
+    val pagingItems = uiState.itemsState.items.collectAsLazyPagingItems()
 
     Column {
         // On Desktop breadcrumb sits at the bottom, we need `weight=1f` for the list to fill the
@@ -47,8 +57,25 @@ fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
         val boxModifier = if (isDesktop) Modifier.weight(1f) else Modifier
         Box(modifier = boxModifier) {
             when {
+                pagingItems.loadState.refresh is LoadState.Loading &&
+                    pagingItems.itemCount == 0 -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+
+                pagingItems.loadState.refresh is LoadState.Error -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.file_list_failed_loading_files))
+                    }
+                }
+
+                pagingItems.itemCount == 0 -> {
+                    EmptyDirectoryView()
+                }
+
                 uiState.viewMode == Grid && isDesktop -> {
-                    FileGrid(state = uiState.itemsState, viewModel::onActivate)
+                    FileGrid(pagingItems = pagingItems, onActivate = viewModel::onActivate)
                 }
 
                 else -> {
@@ -58,7 +85,7 @@ fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
                             onActivate = viewModel::onActivate,
                             onColumnHeaderClicked = viewModel::updateSort,
                         )
-                    AdaptableFileList(state = uiState.itemsState, layout = listLayout)
+                    AdaptableFileList(pagingItems = pagingItems, layout = listLayout)
                 }
             }
         }

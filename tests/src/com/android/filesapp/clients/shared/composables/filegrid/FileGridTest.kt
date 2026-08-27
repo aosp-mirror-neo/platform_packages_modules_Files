@@ -40,7 +40,6 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.testing.asPagingSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.filesapp.R
 import com.android.filesapp.clients.core.shell.FilesTheme
 import com.android.filesapp.clients.shared.composables.fileview.GRID_DISABLED_ALPHA
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
@@ -54,7 +53,6 @@ import com.android.filesapp.shared.MimeType
 import com.android.filesapp.tests.extensions.assertDoesNotHaveFocusRing
 import com.android.filesapp.tests.extensions.assertHasFocusRing
 import com.android.filesapp.tests.extensions.assertItemOpacity
-import com.android.filesapp.tests.extensions.onNodeWithStringResId
 import com.android.filesapp.tests.extensions.performKeyPress
 import com.android.filesapp.tests.helpers.createTestFile
 import com.google.common.truth.Truth.assertThat
@@ -63,6 +61,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 
@@ -629,7 +628,21 @@ class FileGridTest {
     }
 
     @Test
-    fun gridItemEnterKey_triggersOnActivate() {
+    fun gridItemEnterKey_whenSelected_triggersOnActivate() {
+        val testFiles = createTestFiles(1)
+        val onActivate: (Item) -> Unit = mock()
+
+        withFileGrid(onActivate, items = testFiles) {
+            // Select test_file_0 and press Enter
+            performClick("test_file_0.txt")
+            composeTestRule.performKeyPress("test_file_0.txt", listOf(Key.Enter))
+
+            verify(onActivate).invoke(testFiles[0])
+        }
+    }
+
+    @Test
+    fun gridItemEnterKey_whenFocusedButNotSelected_doesNothing() {
         val testFiles = createTestFiles(1)
         val onActivate: (Item) -> Unit = mock()
 
@@ -641,7 +654,65 @@ class FileGridTest {
             node.requestFocus()
             composeTestRule.performKeyPress("test_file_0.txt", listOf(Key.Enter))
 
+            verifyNoInteractions(onActivate)
+        }
+    }
+
+    @Test
+    fun gridItemEnterKey_withSelectedItems_activatesSelectedItemsInsteadOfFocusedItem() {
+        val testFiles = createTestFiles(3)
+        val onActivate: (Item) -> Unit = mock()
+
+        withFileGrid(onActivate, items = testFiles) { selection ->
+            // Select test_file_0
+            performClick("test_file_0.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Ctrl+Right to focus test_file_1 without selecting it
+            composeTestRule.performKeyPress(
+                "test_file_0.txt",
+                listOf(Key.CtrlLeft, Key.DirectionRight),
+            )
+            val node1 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt")))
+                )
+            node1.assertIsFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Press Enter on focused test_file_1 -> activates selected test_file_0
+            composeTestRule.performKeyPress("test_file_1.txt", listOf(Key.Enter))
+
             verify(onActivate).invoke(testFiles[0])
+            verify(onActivate, never()).invoke(testFiles[1])
+        }
+    }
+
+    @Test
+    fun gridItemEnterKey_withMultipleSelectedItems_activatesLastSelectedItem() {
+        val testFiles = createTestFiles(3)
+        val onActivate: (Item) -> Unit = mock()
+
+        withFileGrid(onActivate, items = testFiles) { selection ->
+            // Select test_file_0, Ctrl+Click test_file_1, Ctrl+Click test_file_2
+            performClick("test_file_0.txt")
+            performClick("test_file_1.txt", Key.CtrlLeft)
+            performClick("test_file_2.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[2])
+
+            // Toggle off test_file_2 (the last selected item) -> remaining selection is [0, 1]
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_2.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
+
+            // Press Enter on focused test_file_2 -> activates the new last selected item
+            // (test_file_1)
+            composeTestRule.performKeyPress("test_file_2.txt", listOf(Key.Enter))
+
+            verify(onActivate).invoke(testFiles[1])
+            verify(onActivate, never()).invoke(testFiles[0])
+            verify(onActivate, never()).invoke(testFiles[2])
         }
     }
 
@@ -659,15 +730,6 @@ class FileGridTest {
             // Ctrl+Space again toggles selection back on
             composeTestRule.performKeyPress("test_file_0.txt", listOf(Key.CtrlLeft, Key.Spacebar))
             assertThat(selection.selectedItems).containsExactly(testFiles[0])
-        }
-    }
-
-    @Test
-    fun fileGrid_empty_rendersEmptyDirectoryState() {
-        val onActivate: (Item) -> Unit = mock()
-
-        withFileGrid(onActivate, items = emptyList()) {
-            composeTestRule.onNodeWithStringResId(R.string.no_items).assertExists()
         }
     }
 

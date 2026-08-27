@@ -62,6 +62,8 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"തിരഞ്ഞെടുത്തത് മായ്‌ക്കുക"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"വ്യക്തിപരം"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"ഔദ്യോഗികം"</string>
+    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
+    <skip />
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (സജീവം)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"ഉപയോക്തൃ പ്രൊഫൈൽ മാറുക"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> ആപ്പുകൾ താൽക്കാലികമായി നിർത്തി"</string>
@@ -83,8 +85,7 @@
     <string name="preview_video_unmute" msgid="5958296499717517974">"അൺമ്യൂട്ട് ചെയ്യുക"</string>
     <string name="preview_video_position" msgid="3696361790668881752">"വീഡിയോയുടെ സ്ഥാനം: <xliff:g id="TOTAL">%2$s</xliff:g>-ൽ <xliff:g id="CURRENT">%1$s</xliff:g>"</string>
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g> / <xliff:g id="TOTAL">%2$s</xliff:g>"</string>
-    <!-- no translation found for no_preview_available (7657698607577052002) -->
-    <skip />
+    <string name="no_preview_available" msgid="7657698607577052002">"പ്രിവ്യൂ ലഭ്യമല്ല"</string>
     <string name="search_files_everywhere" msgid="781691066963024815">"എല്ലായിടത്തും ഫയലുകൾ തിരയുക"</string>
     <string name="search_in_directory" msgid="3517375015704764526">"\"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\" തിരയുക"</string>
     <string name="filter_results" msgid="6765949461951645406">"ഫലങ്ങൾ ഫിൽട്ടർ ചെയ്യുക"</string>
@@ -94,30 +95,23 @@
     <string name="search_filter_location" msgid="944654038767287449">"ലൊക്കേഷൻ"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"തരം"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"അവസാനം പരിഷ്‌കരിച്ചത്"</string>
-    <!-- no translation found for search_results (8456769655358968784) -->
-    <skip />
+    <string name="search_results" msgid="8456769655358968784">"തിരയൽ ഫലങ്ങൾ"</string>
     <string name="previous_page" msgid="7331503235370346672">"മുമ്പത്തെ പേജ്"</string>
     <string name="next_page" msgid="5323683524162255848">"അടുത്ത പേജ്"</string>
     <string name="save_button" msgid="3615324582671728848">"സംരക്ഷിക്കുക"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"ഈ ഫോൾഡർ തിരഞ്ഞെടുക്കുക"</string>
     <string name="file_name_label" msgid="6756033430244729029">"ഫയലിന്റെ പേര്"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"ഫയലിന്റെ പേര് നൽകാതിരിക്കാനാകില്ല"</string>
+    <!-- no translation found for save_error (4774759795701299226) -->
+    <skip />
     <string name="no_items" msgid="632018378986275942">"ഇനങ്ങളൊന്നുമില്ല"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"ഫയൽ വിവരങ്ങൾ"</string>
-    <!-- no translation found for preview_close (4007257529132281992) -->
-    <skip />
-    <!-- no translation found for preview_details_title (5017464055344266386) -->
-    <skip />
-    <!-- no translation found for preview_general_info (2892743160731757528) -->
-    <skip />
-    <!-- no translation found for preview_image_info (7722609144429825508) -->
-    <skip />
-    <!-- no translation found for column_description (7307599655472730252) -->
-    <skip />
-    <!-- no translation found for column_dimensions (4067757875197003511) -->
-    <skip />
-    <!-- no translation found for column_source (7197830744824646456) -->
-    <skip />
-    <!-- no translation found for column_location (3471730417355057215) -->
-    <skip />
+    <string name="preview_close" msgid="4007257529132281992">"അടയ്ക്കുക"</string>
+    <string name="preview_details_title" msgid="5017464055344266386">"വിശദാംശങ്ങൾ"</string>
+    <string name="preview_general_info" msgid="2892743160731757528">"പൊതു വിവരങ്ങൾ"</string>
+    <string name="preview_image_info" msgid="7722609144429825508">"ചിത്രത്തിന്റെ വിവരങ്ങൾ"</string>
+    <string name="column_description" msgid="7307599655472730252">"വിവരണം"</string>
+    <string name="column_dimensions" msgid="4067757875197003511">"ഡയമെൻഷനുകൾ"</string>
+    <string name="column_source" msgid="7197830744824646456">"ഉറവിടം"</string>
+    <string name="column_location" msgid="3471730417355057215">"ലൊക്കേഷൻ"</string>
 </resources>

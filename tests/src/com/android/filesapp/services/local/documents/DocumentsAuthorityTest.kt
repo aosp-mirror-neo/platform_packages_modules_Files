@@ -339,12 +339,14 @@ class DocumentsAuthorityTest {
         database.close()
     }
 
-    private fun TestScope.createDataSource(): DocumentsAuthority {
+    private fun TestScope.createDataSource(
+        authorityId: AuthorityId = AUTHORITY_ID
+    ): DocumentsAuthority {
         return DocumentsAuthority(
             mockContext,
             userHandle,
-            DataSourceName("com.android.filesapp.documentsprovider:$AUTHORITY"),
-            AUTHORITY_ID,
+            DataSourceName("com.android.filesapp.documentsprovider:${authorityId.authorityName}"),
+            authorityId,
             backgroundScope,
             testDispatcher,
             PagedQueryManager(backgroundScope, database.cacheDatabaseDao()),
@@ -1437,6 +1439,95 @@ class DocumentsAuthorityTest {
             assertThat(item).isInstanceOf(File::class.java)
             val fileItem = item as File
             assertThat(fileItem.capabilities.exifMetadataRetrievable).isNull()
+        }
+
+    @Test
+    fun testRecents_rootSupportsRecents_returnsSuccess() =
+        runTest(testDispatcher) {
+            val rootId = "root-recents"
+            fakeRoots[AUTHORITY_ID] =
+                listOf(
+                    FakeRoot(
+                        rootId,
+                        "Recents Root",
+                        flags = DocumentsContract.Root.FLAG_SUPPORTS_RECENTS,
+                    )
+                )
+            val dataSource = createDataSource()
+            val rootItemId =
+                createTestItemId(AUTHORITY, DocumentsContract.buildRootUri(AUTHORITY, rootId))
+
+            val flow = dataSource.recents(rootItemId)
+            val response = flow.first()
+
+            assertThat(response).isInstanceOf(LoadingResponse.Success::class.java)
+            assertThat((response as LoadingResponse.Success).data).isEmpty()
+        }
+
+    @Test
+    fun testRecents_rootNoRecentsSupport_returnsFailure() =
+        runTest(testDispatcher) {
+            val rootId = "root-no-recents"
+            fakeRoots[AUTHORITY_ID] = listOf(FakeRoot(rootId, "No Recents Root", flags = 0))
+            val dataSource = createDataSource()
+            val rootItemId =
+                createTestItemId(AUTHORITY, DocumentsContract.buildRootUri(AUTHORITY, rootId))
+
+            val flow = dataSource.recents(rootItemId)
+            val response = flow.first()
+
+            assertThat(response).isInstanceOf(LoadingResponse.Error::class.java)
+            assertThat((response as LoadingResponse.Error).error)
+                .isInstanceOf(UnsupportedOperationException::class.java)
+        }
+
+    @Test
+    fun testRecents_rootNotFound_returnsFailure() =
+        runTest(testDispatcher) {
+            val dataSource = createDataSource()
+            val rootItemId =
+                createTestItemId(
+                    AUTHORITY,
+                    DocumentsContract.buildRootUri(AUTHORITY, "non-existent-root"),
+                )
+
+            val flow = dataSource.recents(rootItemId)
+            val response = flow.first()
+
+            assertThat(response).isInstanceOf(LoadingResponse.Error::class.java)
+            assertThat((response as LoadingResponse.Error).error)
+                .isInstanceOf(FileNotFoundException::class.java)
+        }
+
+    @Test
+    fun testRecents_hiddenRoot_returnsFailure() =
+        runTest(testDispatcher) {
+            val rootId = "root-hidden"
+            val mediaAuthorityId =
+                AuthorityId(
+                    "com.android.providers.media",
+                    WellKnownDocumentsProviders.AUTHORITY_MEDIA,
+                )
+            fakeRoots[mediaAuthorityId] =
+                listOf(
+                    FakeRoot(rootId, "Images", flags = DocumentsContract.Root.FLAG_SUPPORTS_RECENTS)
+                )
+            val dataSource = createDataSource(mediaAuthorityId)
+            val rootItemId =
+                createTestItemId(
+                    WellKnownDocumentsProviders.AUTHORITY_MEDIA,
+                    DocumentsContract.buildRootUri(
+                        WellKnownDocumentsProviders.AUTHORITY_MEDIA,
+                        rootId,
+                    ),
+                )
+
+            val flow = dataSource.recents(rootItemId)
+            val response = flow.first()
+
+            assertThat(response).isInstanceOf(LoadingResponse.Error::class.java)
+            assertThat((response as LoadingResponse.Error).error)
+                .isInstanceOf(UnsupportedOperationException::class.java)
         }
 }
 

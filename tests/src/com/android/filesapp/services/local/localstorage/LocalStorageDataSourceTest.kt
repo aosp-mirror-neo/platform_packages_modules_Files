@@ -82,9 +82,11 @@ class LocalStorageDataSourceTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         database = DbTestUtils.createInMemoryDb(context, testDispatcher)
 
-        whenever(mockContext.contentResolver).thenReturn(mockContentResolver)
+        whenever(mockContext.contentResolver).thenReturn(context.contentResolver)
         whenever(mockContext.getSystemService(StorageManager::class.java))
             .thenReturn(mockStorageManager)
+        whenever(mockObservationManager.observeBroadcast(any(), any()))
+            .thenReturn(kotlinx.coroutines.flow.flowOf())
         setUpVolumeRoot(tempFolder.root)
     }
 
@@ -435,5 +437,50 @@ class LocalStorageDataSourceTest {
             val result = pathQueryable.path()
             assertThat(result.isFailure).isTrue()
             assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+        }
+
+    @Test
+    fun testRecents_primaryVolume_returnsSuccess() =
+        runTest(testDispatcher) {
+            val primaryFolder = tempFolder.newFolder("primary")
+            val mockVolume = mock<StorageVolume>()
+            whenever(mockVolume.directory).thenReturn(primaryFolder)
+            whenever(mockVolume.isPrimary).thenReturn(true)
+            whenever(mockVolume.isEmulated).thenReturn(true)
+            whenever(mockVolume.getDescription(any())).thenReturn("Internal Storage")
+            whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
+            val dataSource = createDataSource()
+            val roots = dataSource.observeRoots().first()
+            val primaryRootId = roots.first().itemId
+
+            val flow = dataSource.recents(primaryRootId)
+            val response = flow.first()
+
+            assertThat(response).isInstanceOf(LoadingResponse.Success::class.java)
+            // TODO(b/532001076): Update assertions to verify actual fetched files once local
+            // storage recents support is implemented.
+            assertThat((response as LoadingResponse.Success).data).isEmpty()
+        }
+
+    @Test
+    fun testRecents_secondaryVolume_returnsFailure() =
+        runTest(testDispatcher) {
+            val sdFolder = tempFolder.newFolder("sd_card")
+            val mockVolume = mock<StorageVolume>()
+            whenever(mockVolume.directory).thenReturn(sdFolder)
+            whenever(mockVolume.isPrimary).thenReturn(false)
+            whenever(mockVolume.isEmulated).thenReturn(false)
+            whenever(mockVolume.getDescription(any())).thenReturn("SD Card")
+            whenever(mockStorageManager.storageVolumes).thenReturn(listOf(mockVolume))
+            val dataSource = createDataSource()
+            val roots = dataSource.observeRoots().first()
+            val sdRootId = roots.first().itemId
+
+            val flow = dataSource.recents(sdRootId)
+            val response = flow.first()
+
+            assertThat(response).isInstanceOf(LoadingResponse.Error::class.java)
+            assertThat((response as LoadingResponse.Error).error)
+                .isInstanceOf(UnsupportedOperationException::class.java)
         }
 }

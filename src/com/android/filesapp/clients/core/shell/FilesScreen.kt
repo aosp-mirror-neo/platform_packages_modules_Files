@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -162,7 +162,20 @@ fun FilesScreen(pluginManager: PluginManager, navigator: Navigator) {
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Box(modifier = Modifier.weight(1f)) {
+                                val isCompactMobile =
+                                    !isDesktop &&
+                                        windowSizeClass.widthSizeClass ==
+                                            WindowWidthSizeClass.Compact
+                                val searchStartPadding =
+                                    if (isCompactMobile && !showNavIcon) {
+                                        MaterialTheme.spacing.extraSmall4
+                                    } else {
+                                        0.dp
+                                    }
+                                Box(
+                                    modifier =
+                                        Modifier.weight(1f).padding(start = searchStartPadding)
+                                ) {
                                     pluginManager.contentForSlot(
                                         SingleSlot.PrimaryTopBarSlot,
                                         maxItems = 1,
@@ -339,6 +352,7 @@ private fun NavGraphBuilder.addRoutes(
                             primaryRoute = it.toRoute(routeClass),
                         )
                     if (switcherItems.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall2))
                         TabPaneSwitcher {
                             switcherItems.forEach { item ->
                                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -346,7 +360,7 @@ private fun NavGraphBuilder.addRoutes(
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall4))
                     }
 
                     // Render the nested NavHost for the children.
@@ -361,16 +375,20 @@ private fun NavGraphBuilder.addRoutes(
             }
         } else {
             composable(routeClass, typeMap = routeTypeMap) {
-                // On Desktop the Box wrapper fill the whole screen height, but on Mobile we only
-                // need it to wrap its content.
-                val boxModifier =
-                    if (isDesktop) Modifier else Modifier.wrapContentHeight(align = Alignment.Top)
-                Box(
-                    modifier =
-                        boxModifier
-                            .clip(RoundedCornerShape(MaterialTheme.radii.large1))
-                            .background(MaterialTheme.colorScheme.surfaceBright)
-                ) {
+                if (isDesktop) {
+                    // On Desktop the Box wrapper fills the whole screen height.
+                    Box(
+                        modifier =
+                            Modifier.clip(RoundedCornerShape(MaterialTheme.radii.large1))
+                                .background(MaterialTheme.colorScheme.surfaceBright)
+                    ) {
+                        pluginManager.contentForSlot(
+                            SingleSlot.MainContent,
+                            maxItems = 1,
+                            primaryRoute = it.toRoute(routeClass),
+                        )
+                    }
+                } else {
                     pluginManager.contentForSlot(
                         SingleSlot.MainContent,
                         maxItems = 1,

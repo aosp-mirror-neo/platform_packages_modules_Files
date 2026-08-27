@@ -65,6 +65,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 
@@ -657,7 +658,22 @@ class AdaptableFileListTest {
     }
 
     @Test
-    fun rowEnterKey_triggersOnActivate() {
+    fun rowEnterKey_whenSelected_triggersOnActivate() {
+        val testFiles = createTestFiles(1)
+        val onActivate: (Item) -> Unit = mock()
+        val layout = CompactLayout(onActivate = onActivate)
+
+        withAdaptableFileList(layout = layout, items = testFiles) {
+            // Select test_file_0 and press Enter
+            performClick("test_file_0.txt")
+            composeTestRule.performKeyPress("test_file_0.txt", listOf(Key.Enter))
+
+            verify(onActivate).invoke(testFiles[0])
+        }
+    }
+
+    @Test
+    fun rowEnterKey_whenFocusedButNotSelected_doesNothing() {
         val testFiles = createTestFiles(1)
         val onActivate: (Item) -> Unit = mock()
         val layout = CompactLayout(onActivate = onActivate)
@@ -670,7 +686,67 @@ class AdaptableFileListTest {
             node.requestFocus()
             composeTestRule.performKeyPress("test_file_0.txt", listOf(Key.Enter))
 
+            verifyNoInteractions(onActivate)
+        }
+    }
+
+    @Test
+    fun rowEnterKey_withSelectedItems_activatesSelectedItemsInsteadOfFocusedItem() {
+        val testFiles = createTestFiles(3)
+        val onActivate: (Item) -> Unit = mock()
+        val layout = CompactLayout(onActivate = onActivate)
+
+        withAdaptableFileList(layout = layout, items = testFiles) { selection ->
+            // Select test_file_0
+            performClick("test_file_0.txt")
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Ctrl+Down to focus test_file_1 without selecting it
+            composeTestRule.performKeyPress(
+                "test_file_0.txt",
+                listOf(Key.CtrlLeft, Key.DirectionDown),
+            )
+            val node1 =
+                composeTestRule.onNode(
+                    isFocusable().and(hasAnyDescendant(hasText("test_file_1.txt")))
+                )
+            node1.assertIsFocused()
+            assertThat(selection.selectedItems).containsExactly(testFiles[0])
+
+            // Press Enter on focused test_file_1 -> activates selected test_file_0
+            composeTestRule.performKeyPress("test_file_1.txt", listOf(Key.Enter))
+
             verify(onActivate).invoke(testFiles[0])
+            verify(onActivate, never()).invoke(testFiles[1])
+        }
+    }
+
+    @Test
+    fun rowEnterKey_withMultipleSelectedItems_activatesLastSelectedItem() {
+        val testFiles = createTestFiles(3)
+        val onActivate: (Item) -> Unit = mock()
+        val layout = CompactLayout(onActivate = onActivate)
+
+        withAdaptableFileList(layout = layout, items = testFiles) { selection ->
+            // Select test_file_0, Ctrl+Click test_file_1, Ctrl+Click test_file_2
+            performClick("test_file_0.txt")
+            performClick("test_file_1.txt", Key.CtrlLeft)
+            performClick("test_file_2.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems)
+                .containsExactly(testFiles[0], testFiles[1], testFiles[2])
+
+            // Toggle off test_file_2 (the last selected item) -> remaining selection is [0, 1]
+            composeTestRule.mainClock.advanceTimeBy(600)
+            performClick("test_file_2.txt", Key.CtrlLeft)
+            assertThat(selection.selectedItems).containsExactly(testFiles[0], testFiles[1])
+
+            // Press Enter on focused test_file_2 -> activates the new last selected item
+            // (test_file_1)
+            composeTestRule.performKeyPress("test_file_2.txt", listOf(Key.Enter))
+
+            verify(onActivate).invoke(testFiles[1])
+            verify(onActivate, never()).invoke(testFiles[0])
+            verify(onActivate, never()).invoke(testFiles[2])
         }
     }
 
@@ -1024,15 +1100,6 @@ class AdaptableFileListTest {
 
             // Verify row is present
             composeTestRule.onNodeWithText("test_file_0.txt").assertExists()
-        }
-    }
-
-    @Test
-    fun adaptableFileList_empty_rendersEmptyDirectoryState() {
-        val layout = CompactLayout()
-
-        withAdaptableFileList(layout = layout, items = emptyList()) {
-            composeTestRule.onNodeWithStringResId(R.string.no_items).assertExists()
         }
     }
 

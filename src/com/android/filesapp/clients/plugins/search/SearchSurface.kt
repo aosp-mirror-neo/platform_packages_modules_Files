@@ -17,25 +17,31 @@
 package com.android.filesapp.clients.plugins.search
 
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
 
 /** A standardized Surface for search components, ensuring consistent coloring and elevation. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchSurface(shape: Shape, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val colors = SearchBarDefaults.colors()
+fun SearchSurface(
+    modifier: Modifier = Modifier,
+    shape: Shape = SearchBarDefaults.inputFieldShape,
+    content: @Composable () -> Unit,
+) {
+    val containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
 
     Surface(
         shape = shape,
-        color = colors.containerColor,
-        contentColor = contentColorFor(colors.containerColor),
-        tonalElevation = SearchBarDefaults.TonalElevation,
-        shadowElevation = SearchBarDefaults.ShadowElevation,
+        color = containerColor,
+        contentColor = contentColorFor(containerColor),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
         modifier = modifier,
         content = content,
     )

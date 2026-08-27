@@ -115,7 +115,7 @@ fun Modifier.itemInteraction(
             if (it.type == KeyEventType.KeyDown) {
                 when {
                     it.key == Key.Enter -> {
-                        onIntent(ItemIntent.Activate)
+                        onIntent(ItemIntent.ActivateSelection)
                         true
                     }
                     it.key == Key.Spacebar && it.isCtrlPressed -> {

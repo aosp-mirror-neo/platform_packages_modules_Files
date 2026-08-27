@@ -19,10 +19,12 @@ package com.android.filesapp.clients.plugins.search
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,9 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,13 +49,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.filesapp.R
-import com.android.filesapp.clients.shared.navigation.LocalNavigator
+import com.android.filesapp.clients.shared.theme.sizes
+import com.android.filesapp.clients.shared.theme.spacing
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 
+/** Visual input component of the search bar on desktop devices. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
-    val navigator = LocalNavigator.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val searchScope by viewModel.searchScope.collectAsStateWithLifecycle()
@@ -70,13 +71,12 @@ fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
             label = "SearchBoxWidthAnimation",
         )
 
-    Box(modifier = Modifier.width(searchBoxWidth)) {
-        val containerColor = SearchBarDefaults.colors().containerColor
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
+    Box(
+        modifier = Modifier.width(searchBoxWidth).padding(end = MaterialTheme.spacing.extraSmall4)
+    ) {
+        SearchSurface(
             shape = SearchBarDefaults.inputFieldShape,
-            color = containerColor,
-            contentColor = contentColorFor(containerColor),
+            modifier = Modifier.fillMaxWidth().height(MaterialTheme.sizes.medium6),
         ) {
             SearchBarDefaults.InputField(
                 textFieldState = viewModel.textFieldState,
@@ -88,12 +88,13 @@ fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
                 },
                 textStyle = MaterialTheme.typography.bodyLarge,
                 modifier =
-                    Modifier.onFocusChanged { focusState ->
+                    Modifier.fillMaxWidth().onFocusChanged { focusState ->
                         isTextFieldFocused = focusState.hasFocus
                     },
                 placeholder = {
                     Text(
                         text = searchScope.placeholderText(),
+                        style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -111,7 +112,7 @@ fun DesktopSearchBox(viewModel: SearchViewModel = obtainViewModel()) {
                             modifier = Modifier.testTag("cancel_button"),
                         ) {
                             Icon(
-                                Icons.Default.Clear,
+                                Icons.Default.Close,
                                 contentDescription = stringResource(R.string.clear_search_query),
                             )
                         }
