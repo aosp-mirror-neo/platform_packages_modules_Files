@@ -39,7 +39,6 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.
 import com.android.filesapp.clients.shared.composables.fileview.ItemInteractionState
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.composables.fileview.NavigationState
-import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
 import com.android.filesapp.clients.shared.composables.fileview.interaction.ItemIntent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.trackDownKey
@@ -107,9 +106,7 @@ fun AdaptableFileList(
             selection = selection,
             navigationState = navigationState,
             onActivate = layout.onActivate,
-            getItemsInRange = { start, end ->
-                getLinearRange(pagingItems.itemSnapshotList.items, start, end)
-            },
+            items = pagingItems.itemSnapshotList.items,
         )
     // Make it wrap-content only on Mobile.
     val columnModifier =
