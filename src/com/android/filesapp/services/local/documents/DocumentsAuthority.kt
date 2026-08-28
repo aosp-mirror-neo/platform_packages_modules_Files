@@ -272,8 +272,12 @@ class DocumentsAuthority(
             return@flow
         }
 
-        // TODO(b/532001076): Implement SAF recents capability query
-        emit(LoadingResponse.Success(emptyList()))
+        val query = DocumentsQuery.Recents(authority.authorityName, id.value)
+        emitAll(
+            observeDocumentsInternal(query).map { response ->
+                response.map { docs -> docs.map { it.toPackedItem() } }
+            }
+        )
     }
 
     override fun hydrate(item: PackedItem): Item {
