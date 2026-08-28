@@ -95,16 +95,14 @@
     <string name="search_filter_location" msgid="944654038767287449">"Vị trí"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"Loại"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"Lần sửa đổi gần nhất"</string>
-    <!-- no translation found for search_results (8456769655358968784) -->
-    <skip />
+    <string name="search_results" msgid="8456769655358968784">"Kết quả tìm kiếm"</string>
     <string name="previous_page" msgid="7331503235370346672">"Trang trước"</string>
     <string name="next_page" msgid="5323683524162255848">"Trang tiếp theo"</string>
     <string name="save_button" msgid="3615324582671728848">"Lưu"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"Chọn thư mục này"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Tên tệp"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Không được để trống tên tệp"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"Không lưu được tệp"</string>
     <string name="no_items" msgid="632018378986275942">"Không có mục nào"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Thông tin tệp"</string>
     <string name="preview_close" msgid="4007257529132281992">"Đóng"</string>

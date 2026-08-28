@@ -62,8 +62,7 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"I-clear ang napili"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"Personal"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"Trabaho"</string>
-    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
-    <skip />
+    <string name="profile_label_private_space" msgid="7171708174662760579">"Pribado"</string>
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (Aktibo)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"Lumipat ng Profile ng User"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"Naka-pause ang mga app sa <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
@@ -95,8 +94,7 @@
     <string name="search_filter_location" msgid="944654038767287449">"Lokasyon"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"Uri"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"Huling nabago"</string>
-    <!-- no translation found for search_results (8456769655358968784) -->
-    <skip />
+    <string name="search_results" msgid="8456769655358968784">"Mga resulta ng paghahanap"</string>
     <string name="previous_page" msgid="7331503235370346672">"Nakaraang page"</string>
     <string name="next_page" msgid="5323683524162255848">"Susunod na page"</string>
     <string name="save_button" msgid="3615324582671728848">"I-save"</string>

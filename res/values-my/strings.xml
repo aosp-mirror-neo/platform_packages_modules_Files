@@ -102,8 +102,7 @@
     <string name="select_folder_button" msgid="3895553506332373539">"ဤဖိုင်တွဲ ရွေးရန်"</string>
     <string name="file_name_label" msgid="6756033430244729029">"ဖိုင်အမည်"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"ဖိုင်အမည်ကို အလွတ်ထား၍မရပါ"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"ဖိုင်ကို သိမ်း၍မရလိုက်ပါ"</string>
     <string name="no_items" msgid="632018378986275942">"ဘာမျှမရှိပါ"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"ဖိုင်အချက်အလက်"</string>
     <string name="preview_close" msgid="4007257529132281992">"ပိတ်ရန်"</string>

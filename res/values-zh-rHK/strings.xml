@@ -102,8 +102,7 @@
     <string name="select_folder_button" msgid="3895553506332373539">"選取此資料夾"</string>
     <string name="file_name_label" msgid="6756033430244729029">"檔案名稱"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"檔案名稱不可留空"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"無法儲存檔案"</string>
     <string name="no_items" msgid="632018378986275942">"沒有項目"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"檔案資訊"</string>
     <string name="preview_close" msgid="4007257529132281992">"關閉"</string>

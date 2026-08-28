@@ -62,8 +62,7 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"Rensa urvalet"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"Privat"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"Arbete"</string>
-    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
-    <skip />
+    <string name="profile_label_private_space" msgid="7171708174662760579">"Privat"</string>
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (Aktiv)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"Växla användarprofil"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"Appar för profilen <xliff:g id="PROFILE_NAME">%1$s</xliff:g> har pausats"</string>
@@ -102,8 +101,7 @@
     <string name="select_folder_button" msgid="3895553506332373539">"Välj den här mappen"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Filnamn"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Filnamnet får inte vara tomt"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"Det gick inte att spara filen"</string>
     <string name="no_items" msgid="632018378986275942">"Inga objekt"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Filinformation"</string>
     <string name="preview_close" msgid="4007257529132281992">"Stäng"</string>

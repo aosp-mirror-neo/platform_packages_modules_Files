@@ -102,8 +102,7 @@
     <string name="select_folder_button" msgid="3895553506332373539">"اختيار هذا المجلد"</string>
     <string name="file_name_label" msgid="6756033430244729029">"اسم الملف"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"لا يمكن أن يكون اسم الملف فارغًا"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"تعذَّر حفظ الملف"</string>
     <string name="no_items" msgid="632018378986275942">"ما مِن عناصر"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"معلومات الملف"</string>
     <string name="preview_close" msgid="4007257529132281992">"إغلاق"</string>
