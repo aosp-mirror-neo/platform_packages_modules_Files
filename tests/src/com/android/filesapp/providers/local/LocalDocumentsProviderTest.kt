@@ -17,7 +17,9 @@
 package com.android.filesapp.providers.local
 
 import android.Manifest.permission.MANAGE_DOCUMENTS
+import android.content.Context
 import android.content.pm.ProviderInfo
+import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,6 +41,13 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.anyInt
+import org.mockito.Mockito.clearInvocations
+import org.mockito.Mockito.doThrow
+import org.mockito.Mockito.eq
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.verifyNoMoreInteractions
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -347,7 +356,9 @@ class LocalDocumentsProviderTest {
         assertFailsWith<FileNotFoundException> { provider.getDocumentType(documentId) }
     }
 
-    private fun attachProvider(): LocalDocumentsProvider {
+    private fun attachProvider(
+        context: Context = ApplicationProvider.getApplicationContext()
+    ): LocalDocumentsProvider {
         val provider = LocalDocumentsProvider()
         val info =
             ProviderInfo().apply {
@@ -357,7 +368,7 @@ class LocalDocumentsProviderTest {
                 readPermission = MANAGE_DOCUMENTS
                 writePermission = MANAGE_DOCUMENTS
             }
-        provider.attachInfo(ApplicationProvider.getApplicationContext(), info)
+        provider.attachInfo(context, info)
         return provider
     }
 
@@ -380,5 +391,154 @@ class LocalDocumentsProviderTest {
         private const val MIME_TYPE_IMAGE_PNG = "image/png"
         private const val MIME_TYPE_APP_GZIP = "application/gzip"
         private const val MIME_TYPE_APP_JSON = "application/json"
+        // Matches the ~0 modeFlags mask used internally by DocumentsProvider
+        private const val ALL_URI_PERMISSIONS = -1
+    }
+
+    private fun createSpyProviderContext(): Pair<Context, LocalDocumentsProvider> {
+        val mockContext = mock(Context::class.java)
+        val testProvider = attachProvider(mockContext)
+        clearInvocations(mockContext)
+        return Pair(mockContext, testProvider)
+    }
+
+    @Test
+    fun testRevokeDocumentGrants_revokesBaseUris() {
+        val (mockContext, testProvider) = createSpyProviderContext()
+        testProvider.revokeDocumentGrants("media:123")
+
+        val expectedDocUri =
+            DocumentsContract.buildDocumentUri(LocalDocumentsProvider.AUTHORITY, "media:123")
+        val expectedTreeUri =
+            DocumentsContract.buildTreeDocumentUri(LocalDocumentsProvider.AUTHORITY, "media:123")
+
+        verify(mockContext).revokeUriPermission(expectedDocUri, ALL_URI_PERMISSIONS)
+        verify(mockContext).revokeUriPermission(expectedTreeUri, ALL_URI_PERMISSIONS)
+        verifyNoMoreInteractions(mockContext)
+    }
+
+    @Test
+    fun testRevokeDocumentGrants_togglesRedactedCounterpart() {
+        val (mockContext, testProvider) = createSpyProviderContext()
+        testProvider.revokeDocumentGrants("path:primary:foo")
+
+        val expectedDocUri =
+            DocumentsContract.buildDocumentUri(LocalDocumentsProvider.AUTHORITY, "path:primary:foo")
+        val expectedTreeUri =
+            DocumentsContract.buildTreeDocumentUri(
+                LocalDocumentsProvider.AUTHORITY,
+                "path:primary:foo",
+            )
+        verify(mockContext).revokeUriPermission(expectedDocUri, ALL_URI_PERMISSIONS)
+        verify(mockContext).revokeUriPermission(expectedTreeUri, ALL_URI_PERMISSIONS)
+
+        val redactedDocUri =
+            DocumentsContract.buildDocumentUri(
+                LocalDocumentsProvider.AUTHORITY,
+                "path.r:primary:foo",
+            )
+        val redactedTreeUri =
+            DocumentsContract.buildTreeDocumentUri(
+                LocalDocumentsProvider.AUTHORITY,
+                "path.r:primary:foo",
+            )
+        verify(mockContext).revokeUriPermission(redactedDocUri, ALL_URI_PERMISSIONS)
+        verify(mockContext).revokeUriPermission(redactedTreeUri, ALL_URI_PERMISSIONS)
+    }
+
+    @Test
+    fun testRevokeDocumentGrants_togglesUnredactedCounterpart() {
+        val (mockContext, testProvider) = createSpyProviderContext()
+        testProvider.revokeDocumentGrants("path.r:primary:bar")
+
+        val expectedDocUri =
+            DocumentsContract.buildDocumentUri(
+                LocalDocumentsProvider.AUTHORITY,
+                "path.r:primary:bar",
+            )
+        val expectedTreeUri =
+            DocumentsContract.buildTreeDocumentUri(
+                LocalDocumentsProvider.AUTHORITY,
+                "path.r:primary:bar",
+            )
+        verify(mockContext).revokeUriPermission(expectedDocUri, ALL_URI_PERMISSIONS)
+        verify(mockContext).revokeUriPermission(expectedTreeUri, ALL_URI_PERMISSIONS)
+
+        val unredactedDocUri =
+            DocumentsContract.buildDocumentUri(LocalDocumentsProvider.AUTHORITY, "path:primary:bar")
+        val unredactedTreeUri =
+            DocumentsContract.buildTreeDocumentUri(
+                LocalDocumentsProvider.AUTHORITY,
+                "path:primary:bar",
+            )
+        verify(mockContext).revokeUriPermission(unredactedDocUri, ALL_URI_PERMISSIONS)
+        verify(mockContext).revokeUriPermission(unredactedTreeUri, ALL_URI_PERMISSIONS)
+    }
+
+    @Test
+    fun testRevokeDocumentGrants_propagatesFailure() {
+        val (mockContext, testProvider) = createSpyProviderContext()
+        val testUri =
+            DocumentsContract.buildDocumentUri(
+                LocalDocumentsProvider.AUTHORITY,
+                "path:primary:error.txt",
+            )
+        doThrow(RuntimeException("Injected failure"))
+            .`when`(mockContext)
+            .revokeUriPermission(eq(testUri), anyInt())
+
+        assertFailsWith<RuntimeException> {
+            testProvider.revokeDocumentGrants("path:primary:error.txt")
+        }
+    }
+
+    @Test
+    fun testRevokeDocumentGrants_propagatesAlternateFailure() {
+        val (mockContext, testProvider) = createSpyProviderContext()
+        val alternateUri =
+            DocumentsContract.buildDocumentUri(
+                LocalDocumentsProvider.AUTHORITY,
+                "path.r:primary:error.txt",
+            )
+        doThrow(RuntimeException("Alternate failure"))
+            .`when`(mockContext)
+            .revokeUriPermission(eq(alternateUri), anyInt())
+
+        val exception =
+            assertFailsWith<RuntimeException> {
+                testProvider.revokeDocumentGrants("path:primary:error.txt")
+            }
+        assertThat(exception).hasMessageThat().contains("Alternate failure")
+    }
+
+    @Test
+    fun testRevokeDocumentGrants_aggregatesBothFailures() {
+        val (mockContext, testProvider) = createSpyProviderContext()
+        val primaryUri =
+            DocumentsContract.buildDocumentUri(
+                LocalDocumentsProvider.AUTHORITY,
+                "path:primary:error.txt",
+            )
+        val alternateUri =
+            DocumentsContract.buildDocumentUri(
+                LocalDocumentsProvider.AUTHORITY,
+                "path.r:primary:error.txt",
+            )
+
+        doThrow(RuntimeException("Primary failure"))
+            .`when`(mockContext)
+            .revokeUriPermission(eq(primaryUri), anyInt())
+        doThrow(RuntimeException("Alternate failure"))
+            .`when`(mockContext)
+            .revokeUriPermission(eq(alternateUri), anyInt())
+
+        val exception =
+            assertFailsWith<RuntimeException> {
+                testProvider.revokeDocumentGrants("path:primary:error.txt")
+            }
+
+        assertThat(exception).hasMessageThat().contains("Primary failure")
+        assertThat(exception.suppressed.size).isAtLeast(1)
+        assertThat(exception.suppressed[0]).hasMessageThat().contains("Alternate failure")
     }
 }

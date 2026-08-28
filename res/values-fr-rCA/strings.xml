@@ -102,8 +102,7 @@
     <string name="select_folder_button" msgid="3895553506332373539">"Sélectionner ce dossier"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Nom de fichier"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Le nom de fichier est obligatoire"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"Échec de l\'enregistrement du fichier"</string>
     <string name="no_items" msgid="632018378986275942">"Aucun élément"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Information sur le fichier"</string>
     <string name="preview_close" msgid="4007257529132281992">"Fermer"</string>

@@ -127,4 +127,93 @@ class MimeTypeTest {
         assertThat(MimeType.Dir.isAudio()).isFalse()
         assertThat(MimeType.File.Unknown.isAudio()).isFalse()
     }
+
+    @Test
+    fun matches_exactMatch() {
+        val png = MimeType.File.Type("image", "png")
+        assertThat(png.matches("image/png")).isTrue()
+        assertThat(png.matches("image/jpeg")).isFalse()
+        assertThat(png.matches("text/plain")).isFalse()
+    }
+
+    @Test
+    fun matches_majorWildcard() {
+        val png = MimeType.File.Type("image", "png")
+        val jpeg = MimeType.File.Type("image", "jpeg")
+        val pdf = MimeType.File.Type("application", "pdf")
+
+        assertThat(png.matches("image/*")).isTrue()
+        assertThat(jpeg.matches("image/*")).isTrue()
+        assertThat(pdf.matches("image/*")).isFalse()
+    }
+
+    @Test
+    fun matches_universalWildcard() {
+        val png = MimeType.File.Type("image", "png")
+        val pdf = MimeType.File.Type("application", "pdf")
+        val unknown = MimeType.File.Unknown
+        val dir = MimeType.Dir
+
+        assertThat(png.matches("*/*")).isTrue()
+        assertThat(png.matches("*")).isTrue()
+        assertThat(pdf.matches("*/*")).isTrue()
+        assertThat(unknown.matches("*/*")).isTrue()
+        assertThat(unknown.matches("*")).isTrue()
+        assertThat(dir.matches("*/*")).isTrue()
+    }
+
+    @Test
+    fun matches_caseInsensitive() {
+        val png = MimeType.File.Type("image", "png")
+        assertThat(png.matches("IMAGE/PNG")).isTrue()
+        assertThat(png.matches("IMAGE/*")).isTrue()
+    }
+
+    @Test
+    fun matches_invalidFilter_returnsFalse() {
+        val png = MimeType.File.Type("image", "png")
+        assertThat(png.matches("")).isFalse()
+        assertThat(png.matches("   ")).isFalse()
+        assertThat(png.matches("image/")).isFalse()
+        assertThat(png.matches("/png")).isFalse()
+        assertThat(png.matches("invalid")).isFalse()
+    }
+
+    @Test
+    fun matches_unknownMimeType() {
+        val unknown = MimeType.File.Unknown
+        assertThat(unknown.matches("image/png")).isFalse()
+        assertThat(unknown.matches("image/*")).isFalse()
+        assertThat(unknown.matches("*/*")).isTrue()
+    }
+
+    @Test
+    fun matches_directory() {
+        val dir = MimeType.Dir
+        assertThat(dir.matches("vnd.android.document/directory")).isTrue()
+        assertThat(dir.matches("vnd.android.document/*")).isTrue()
+        assertThat(dir.matches("*/*")).isTrue()
+        assertThat(dir.matches("image/*")).isFalse()
+        assertThat(dir.matches("image/png")).isFalse()
+    }
+
+    @Test
+    fun matchesAny_emptyFilters_returnsTrue() {
+        val png = MimeType.File.Type("image", "png")
+        assertThat(png.matchesAny(emptySet())).isTrue()
+    }
+
+    @Test
+    fun matchesAny_matchingFilterInSet_returnsTrue() {
+        val png = MimeType.File.Type("image", "png")
+        assertThat(png.matchesAny(setOf("text/plain", "image/png"))).isTrue()
+        assertThat(png.matchesAny(setOf("application/*", "image/*"))).isTrue()
+    }
+
+    @Test
+    fun matchesAny_noMatchingFilterInSet_returnsFalse() {
+        val png = MimeType.File.Type("image", "png")
+        assertThat(png.matchesAny(setOf("text/plain", "application/pdf"))).isFalse()
+        assertThat(png.matchesAny(setOf("video/*", "audio/*"))).isFalse()
+    }
 }

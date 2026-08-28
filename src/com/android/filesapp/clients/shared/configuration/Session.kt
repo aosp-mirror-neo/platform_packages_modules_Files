@@ -16,11 +16,14 @@
 
 package com.android.filesapp.clients.shared.configuration
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
+
+private const val TAG = "Session"
 
 /**
  * A central coordinator for managing the lifecycle and parsing of the application session.
@@ -43,6 +46,7 @@ class Session @Inject constructor() {
      * establish the application's operating mode and constraints.
      */
     fun initialize(config: RuntimeConfiguration) {
+        Log.d(TAG, "Initialized session with configuration: $config")
         state = config
     }
 }

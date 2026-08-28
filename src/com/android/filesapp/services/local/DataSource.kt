@@ -82,4 +82,9 @@ interface DataSource {
      * @return The decorated [Item].
      */
     fun hydrate(item: PackedItem): Item
+
+    companion object {
+        /** The maximum number of recent items to query per root of data sources. */
+        const val MAX_RECENTS_LIMIT = 500
+    }
 }

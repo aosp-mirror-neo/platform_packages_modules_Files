@@ -95,16 +95,14 @@
     <string name="search_filter_location" msgid="944654038767287449">"Τοποθεσία"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"Τύπος"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"Τελευταία τροποποίηση"</string>
-    <!-- no translation found for search_results (8456769655358968784) -->
-    <skip />
+    <string name="search_results" msgid="8456769655358968784">"Αποτελέσματα αναζήτησης"</string>
     <string name="previous_page" msgid="7331503235370346672">"Προηγούμενη σελίδα"</string>
     <string name="next_page" msgid="5323683524162255848">"Επόμενη σελίδα"</string>
     <string name="save_button" msgid="3615324582671728848">"Αποθήκευση"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"Επιλογή αυτού του φακέλου"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Όνομα αρχείου"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Το όνομα αρχείου δεν μπορεί να είναι κενό"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"Η αποθήκευση του αρχείου απέτυχε"</string>
     <string name="no_items" msgid="632018378986275942">"Δεν υπάρχουν στοιχεία"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Πληροφορίες αρχείου"</string>
     <string name="preview_close" msgid="4007257529132281992">"Κλείσιμο"</string>

@@ -34,7 +34,6 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.android.filesapp.clients.shared.composables.fileview.ItemsState
 import com.android.filesapp.clients.shared.composables.fileview.NavigationState
-import com.android.filesapp.clients.shared.composables.fileview.getLinearRange
 import com.android.filesapp.clients.shared.composables.fileview.interaction.LocalCurrentDownKeyEvent
 import com.android.filesapp.clients.shared.composables.fileview.interaction.trackDownKey
 import com.android.filesapp.clients.shared.composables.fileview.rememberItemIntentHandler
@@ -95,9 +94,7 @@ fun FileGrid(
             selection = selection,
             navigationState = navigationState,
             onActivate = onActivate,
-            getItemsInRange = { start, end ->
-                getLinearRange(pagingItems.itemSnapshotList.items, start, end)
-            },
+            items = pagingItems.itemSnapshotList.items,
         )
 
     CompositionLocalProvider(LocalCurrentDownKeyEvent provides currentDownKeyEvent) {

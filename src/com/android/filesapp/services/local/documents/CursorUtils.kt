@@ -15,11 +15,13 @@
  */
 package com.android.filesapp.services.local.documents
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
 import androidx.core.database.getLongOrNull
+import com.android.filesapp.services.local.DataSource
 import com.android.filesapp.services.local.observeQuery
 import com.android.filesapp.shared.MimeType
 import com.android.filesapp.shared.localservice.FlowResult
@@ -46,6 +48,12 @@ sealed interface DocumentsQuery {
     data class Recents(override val authority: String, val rootId: String) : DocumentsQuery {
         override val uri: Uri
             get() = DocumentsContract.buildRecentDocumentsUri(authority, rootId)
+
+        override val queryArgs: Bundle
+            get() =
+                Bundle().apply {
+                    putInt(ContentResolver.QUERY_ARG_LIMIT, DataSource.MAX_RECENTS_LIMIT)
+                }
     }
 
     data class Search(override val authority: String, val rootId: String, val query: String) :

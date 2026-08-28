@@ -62,8 +62,7 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"বাছনি মচক"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"ব্যক্তিগত"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"কৰ্মস্থান"</string>
-    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
-    <skip />
+    <string name="profile_label_private_space" msgid="7171708174662760579">"ব্যক্তিগত"</string>
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (সক্ৰিয় হৈ আছে)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"ব্যৱহাৰকাৰীৰ প্ৰ’ফাইল সলনি কৰক"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> এপ্‌সমূহ পজ কৰা আছে"</string>
@@ -95,16 +94,14 @@
     <string name="search_filter_location" msgid="944654038767287449">"অৱস্থান"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"প্ৰকাৰ"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"অন্তিমবাৰ সংশোধন কৰাৰ তাৰিখ"</string>
-    <!-- no translation found for search_results (8456769655358968784) -->
-    <skip />
+    <string name="search_results" msgid="8456769655358968784">"সন্ধানৰ ফলাফল"</string>
     <string name="previous_page" msgid="7331503235370346672">"পূৰ্বৱৰ্তী পৃষ্ঠা"</string>
     <string name="next_page" msgid="5323683524162255848">"পৰৱৰ্তী পৃষ্ঠা"</string>
     <string name="save_button" msgid="3615324582671728848">"ছেভ কৰক"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"এই ফ’ল্ডাৰটো বাছনি কৰক"</string>
     <string name="file_name_label" msgid="6756033430244729029">"ফাইলৰ নাম"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"ফাইলৰ নামটো খালী থাকিব নোৱাৰে"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"ফাইল ছেভ কৰিব পৰা নগ’ল"</string>
     <string name="no_items" msgid="632018378986275942">"কোনো বস্তু নাই"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"ফাইলৰ তথ্য"</string>
     <string name="preview_close" msgid="4007257529132281992">"বন্ধ কৰক"</string>

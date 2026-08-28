@@ -27,10 +27,12 @@ import com.android.filesapp.services.local.PackedItem
 import com.android.filesapp.services.local.PackedItemType
 import com.android.filesapp.services.local.PagedQueryManager
 import com.android.filesapp.services.local.SearchQueryable
+import com.android.filesapp.services.local.ServiceSessionContext
 import com.android.filesapp.services.local.SharedFlowMap
 import com.android.filesapp.services.local.capabilityBitField
 import com.android.filesapp.shared.DataSourceName
 import com.android.filesapp.shared.Directory
+import com.android.filesapp.shared.DocumentUri
 import com.android.filesapp.shared.ExifData
 import com.android.filesapp.shared.File
 import com.android.filesapp.shared.Item
@@ -50,6 +52,7 @@ import com.android.filesapp.shared.capability.UriResolvable
 import com.android.filesapp.shared.localservice.FlowResult
 import com.android.filesapp.shared.localservice.LoadingResponse
 import com.android.filesapp.shared.localservice.asResultFlow
+import com.android.filesapp.shared.toDocumentUri
 import com.android.filesapp.shared.toExifData
 import java.io.FileNotFoundException
 import kotlin.time.Duration.Companion.seconds
@@ -89,6 +92,7 @@ class DocumentsAuthority(
     private val serviceScope: CoroutineScope,
     private val backgroundDispatcher: CoroutineDispatcher,
     private val pagedQueryManager: PagedQueryManager,
+    private val serviceSessionContext: ServiceSessionContext = ServiceSessionContext(),
 ) : DataSource {
     companion object {
         const val TAG = "DocumentsAuthority"
@@ -268,13 +272,23 @@ class DocumentsAuthority(
             return@flow
         }
 
-        // TODO(b/532001076): Implement SAF recents capability query
-        emit(LoadingResponse.Success(emptyList()))
+        val query = DocumentsQuery.Recents(authority.authorityName, id.value)
+        emitAll(
+            observeDocumentsInternal(query).map { response ->
+                response.map { docs -> docs.map { it.toPackedItem() } }
+            }
+        )
     }
 
     override fun hydrate(item: PackedItem): Item {
         val id = item.itemId.toInternalId().getOrThrow()
-        val resolvable = UriResolvable { id.toUri() }
+        val resolvable = UriResolvable {
+            if (userHandle != serviceSessionContext.sessionUserHandle) {
+                id.toUriWithUser()
+            } else {
+                id.toUri()
+            }
+        }
         val childCreatable =
             if ((item.itemCapabilities and Capability.CHILD_CREATABLE.mask) != 0L) {
                 DocumentsChildCreatable(id.toUri())
@@ -564,18 +578,6 @@ class DocumentsAuthority(
         )
     }
 
-    /**
-     * [DocumentsContract.isDocumentUri] without a binder call so it's safe to call from the UI
-     * thread.
-     */
-    private fun isDocumentUri(uri: Uri) =
-        uri.pathSegments.let { it.size == 2 && it[0] == "document" }
-
-    /**
-     * [DocumentsContract.isRootUri] without a binder call so it's safe to call from the UI thread.
-     */
-    private fun isRootUri(uri: Uri) = uri.pathSegments.let { it.size == 2 && it[0] == "root" }
-
     private fun ItemId.toInternalId(): Result<EntryId> {
         val expectedSource = this@DocumentsAuthority.sourceName
         if (source != expectedSource) {
@@ -598,12 +600,16 @@ class DocumentsAuthority(
                 )
             )
         }
-        return when {
-            isRootUri(uri) -> {
-                Result.success(EntryId.Root(DocumentsContract.getRootId(uri)))
+        val docUri =
+            uri.toDocumentUri().getOrElse {
+                return Result.failure(it)
             }
-            isDocumentUri(uri) -> {
-                Result.success(EntryId.Document(DocumentsContract.getDocumentId(uri)))
+        return when (docUri) {
+            is DocumentUri.Root -> {
+                Result.success(EntryId.Root(docUri.rootId))
+            }
+            is DocumentUri.Document -> {
+                Result.success(EntryId.Document(docUri.documentId))
             }
             else ->
                 Result.failure(
@@ -617,6 +623,18 @@ class DocumentsAuthority(
             is EntryId.Root -> DocumentsContract.buildRootUri(authority.authorityName, value)
             is EntryId.Document ->
                 DocumentsContract.buildDocumentUri(authority.authorityName, value)
+        }
+    }
+
+    private fun EntryId.toUriWithUser(): Uri {
+        return when (this) {
+            is EntryId.Root -> {
+                // TODO(b/552092386): Support document URIs for roots (these are currently root URIs
+                // instead).
+                toUri()
+            }
+            is EntryId.Document ->
+                DocumentsContract.buildDocumentUriAsUser(authority.authorityName, value, userHandle)
         }
     }
 

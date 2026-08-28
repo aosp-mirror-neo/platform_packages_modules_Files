@@ -23,6 +23,8 @@ import android.provider.DocumentsContract
 import android.util.Log
 import com.android.filesapp.clients.shared.configuration.RuntimeConfiguration
 import com.android.filesapp.clients.shared.configuration.SessionType
+import com.android.filesapp.shared.DocumentUri
+import com.android.filesapp.shared.toDocumentUri
 
 /**
  * Aggregates all requested MIME types into a unique set for content filtering.
@@ -90,19 +92,17 @@ fun Intent.showsAdvanced(): Boolean = getBoolean(DocumentsContract.EXTRA_SHOW_AD
  *   null otherwise.
  */
 private fun Uri.treeDocumentUriOrNull(): Uri? {
-    if (DocumentsContract.isTreeUri(this)) {
-        return this
-    }
-    if (pathSegments.size < 2 || pathSegments[0] != "document") {
-        return null
-    }
-    val docId = DocumentsContract.getDocumentId(this)
-    val hostAuthority = host ?: authority ?: return null
-    val baseTreeUri = DocumentsContract.buildTreeDocumentUri(hostAuthority, docId)
-    return if (encodedAuthority != null && encodedAuthority != hostAuthority) {
-        baseTreeUri.buildUpon().encodedAuthority(encodedAuthority).build()
-    } else {
-        baseTreeUri
+    return when (val docUri = toDocumentUri().getOrNull()) {
+        is DocumentUri.Tree,
+        is DocumentUri.TreeDocument -> this
+        is DocumentUri.Document ->
+            DocumentUri.Tree(
+                    authority = docUri.authority,
+                    treeId = docUri.documentId,
+                    userId = docUri.userId,
+                )
+                .toUri()
+        else -> null
     }
 }
 

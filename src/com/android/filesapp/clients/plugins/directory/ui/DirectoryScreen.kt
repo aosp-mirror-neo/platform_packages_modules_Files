@@ -35,6 +35,8 @@ import com.android.filesapp.clients.shared.composables.adaptablefilelist.Adaptab
 import com.android.filesapp.clients.shared.composables.adaptablefilelist.layout.rememberResponsiveFileListLayout
 import com.android.filesapp.clients.shared.composables.filegrid.FileGrid
 import com.android.filesapp.clients.shared.composables.fileview.EmptyDirectoryView
+import com.android.filesapp.clients.shared.composables.fileview.isItemEnabledForMimeTypes
+import com.android.filesapp.clients.shared.configuration.LocalRuntimeConfiguration
 import com.android.filesapp.clients.shared.ui.LocalAdaptiveProperties
 import com.android.filesapp.clients.shared.ui.obtainViewModel
 import com.android.filesapp.shared.ViewMode.Grid
@@ -49,6 +51,7 @@ fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isDesktop = LocalAdaptiveProperties.current.isDesktop
     val pagingItems = uiState.itemsState.items.collectAsLazyPagingItems()
+    val mimeTypes = LocalRuntimeConfiguration.current.mimeTypes
 
     Column {
         // On Desktop breadcrumb sits at the bottom, we need `weight=1f` for the list to fill the
@@ -75,7 +78,11 @@ fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
                 }
 
                 uiState.viewMode == Grid && isDesktop -> {
-                    FileGrid(pagingItems = pagingItems, onActivate = viewModel::onActivate)
+                    FileGrid(
+                        pagingItems = pagingItems,
+                        onActivate = viewModel::onActivate,
+                        isItemEnabled = { item -> item.isItemEnabledForMimeTypes(mimeTypes) },
+                    )
                 }
 
                 else -> {
@@ -85,7 +92,11 @@ fun DirectoryScreen(viewModel: DirectoryViewModel = obtainViewModel()) {
                             onActivate = viewModel::onActivate,
                             onColumnHeaderClicked = viewModel::updateSort,
                         )
-                    AdaptableFileList(pagingItems = pagingItems, layout = listLayout)
+                    AdaptableFileList(
+                        pagingItems = pagingItems,
+                        layout = listLayout,
+                        isItemEnabled = { item -> item.isItemEnabledForMimeTypes(mimeTypes) },
+                    )
                 }
             }
         }

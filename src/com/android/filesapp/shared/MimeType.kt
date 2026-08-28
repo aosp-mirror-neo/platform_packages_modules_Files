@@ -77,3 +77,34 @@ fun MimeType.isPdf(): Boolean = this is MimeType.File.Type && minor == "pdf"
 
 /** Returns true if this [MimeType] represents an audio file. */
 fun MimeType.isAudio(): Boolean = this is MimeType.File.Type && major == "audio"
+
+/** Returns true if this [MimeType] matches the given [filter]. */
+fun MimeType.matches(filter: String): Boolean {
+    val normalized = filter.trim().lowercase(Locale.ROOT)
+    if (normalized == "*/*" || normalized == "*") {
+        return true
+    }
+    val parts = normalized.split("/", limit = 2)
+    if (parts.size != 2 || parts[0].isBlank() || parts[1].isBlank()) {
+        return false
+    }
+    val (filterMajor, filterMinor) = parts
+    return when (this) {
+        is MimeType.Dir -> {
+            val dirParts = DocumentsContract.Document.MIME_TYPE_DIR.split("/", limit = 2)
+            (filterMajor == "*" || filterMajor == dirParts[0]) &&
+                (filterMinor == "*" || filterMinor == dirParts[1])
+        }
+        is MimeType.File.Type -> {
+            (filterMajor == "*" || filterMajor == major) &&
+                (filterMinor == "*" || filterMinor == minor)
+        }
+        is MimeType.File.Unknown -> false
+    }
+}
+
+/** Returns true if this [MimeType] matches any of the given [filters]. */
+fun MimeType.matchesAny(filters: Set<String>): Boolean {
+    if (filters.isEmpty()) return true
+    return filters.any { matches(it) }
+}
