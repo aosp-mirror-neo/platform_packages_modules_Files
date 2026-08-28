@@ -87,7 +87,7 @@
     <string name="preview_video_time_progress" msgid="5281260597901545029">"<xliff:g id="CURRENT">%1$s</xliff:g>/<xliff:g id="TOTAL">%2$s</xliff:g>"</string>
     <string name="no_preview_available" msgid="7657698607577052002">"Ez dago aurrebistarik erabilgarri"</string>
     <string name="search_files_everywhere" msgid="781691066963024815">"Bilatu fitxategiak edonon"</string>
-    <string name="search_in_directory" msgid="3517375015704764526">"Bilatu \"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\" taldea"</string>
+    <string name="search_in_directory" msgid="3517375015704764526">"Bilatu \"<xliff:g id="DIRECTORY_NAME">%1$s</xliff:g>\""</string>
     <string name="filter_results" msgid="6765949461951645406">"Iragazi emaitzak"</string>
     <string name="clear_search_query" msgid="6858972442181206511">"Garbitu bilaketa-kontsulta"</string>
     <string name="search_back" msgid="4426186829926951682">"Atzera"</string>
@@ -95,16 +95,14 @@
     <string name="search_filter_location" msgid="944654038767287449">"Kokapena"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"Mota"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"Azken aldatze-data"</string>
-    <!-- no translation found for search_results (8456769655358968784) -->
-    <skip />
+    <string name="search_results" msgid="8456769655358968784">"Bilaketa-emaitzak"</string>
     <string name="previous_page" msgid="7331503235370346672">"Aurreko orria"</string>
     <string name="next_page" msgid="5323683524162255848">"Hurrengo orria"</string>
     <string name="save_button" msgid="3615324582671728848">"Gorde"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"Hautatu karpeta hau"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Fitxategiaren izena"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Fitxategiaren izenak ezin du hutsik egon"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"Ezin izan da gorde fitxategia"</string>
     <string name="no_items" msgid="632018378986275942">"Ez daukazu ezer"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Fitxategiari buruzko informazioa"</string>
     <string name="preview_close" msgid="4007257529132281992">"Itxi"</string>

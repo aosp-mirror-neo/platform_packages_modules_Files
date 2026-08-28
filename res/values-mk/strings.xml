@@ -62,8 +62,7 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"Поништи го изборот"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"Личен"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"Работен"</string>
-    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
-    <skip />
+    <string name="profile_label_private_space" msgid="7171708174662760579">"Приватно"</string>
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (активно)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"Променете го корисничкиот профил"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"Апликациите од вашиот <xliff:g id="PROFILE_NAME">%1$s</xliff:g> профил се паузирани"</string>
@@ -95,16 +94,14 @@
     <string name="search_filter_location" msgid="944654038767287449">"Локација"</string>
     <string name="search_filter_type" msgid="2685676538979923314">"Тип"</string>
     <string name="search_filter_modified" msgid="9042192079498476979">"Последна измена"</string>
-    <!-- no translation found for search_results (8456769655358968784) -->
-    <skip />
+    <string name="search_results" msgid="8456769655358968784">"Резултати од пребарувањето"</string>
     <string name="previous_page" msgid="7331503235370346672">"Претходна страница"</string>
     <string name="next_page" msgid="5323683524162255848">"Следна страница"</string>
     <string name="save_button" msgid="3615324582671728848">"Зачувај"</string>
     <string name="select_folder_button" msgid="3895553506332373539">"Изберете ја папкава"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Име на датотека"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Името на датотеката не може да биде празно"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"Датотеката не можеше да се зачува"</string>
     <string name="no_items" msgid="632018378986275942">"Нема ставки"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Информации за датотеката"</string>
     <string name="preview_close" msgid="4007257529132281992">"Затвори"</string>

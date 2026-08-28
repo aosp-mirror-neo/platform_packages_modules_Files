@@ -102,8 +102,7 @@
     <string name="select_folder_button" msgid="3895553506332373539">"Wybierz ten folder"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Nazwa pliku"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Nazwa pliku nie może być pusta"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"Nie udało się zapisać pliku"</string>
     <string name="no_items" msgid="632018378986275942">"Brak elementów"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Informacje o pliku"</string>
     <string name="preview_close" msgid="4007257529132281992">"Zamknij"</string>

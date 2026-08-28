@@ -102,8 +102,7 @@
     <string name="select_folder_button" msgid="3895553506332373539">"Ընտրել այս պանակը"</string>
     <string name="file_name_label" msgid="6756033430244729029">"Ֆայլի անվանումը"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"Ֆայլի անվանումը չի կարող դատարկ լինել"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"Չհաջողվեց պահել ֆայլը"</string>
     <string name="no_items" msgid="632018378986275942">"Ոչինչ չկա"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"Տեղեկություններ ֆայլի մասին"</string>
     <string name="preview_close" msgid="4007257529132281992">"Փակել"</string>

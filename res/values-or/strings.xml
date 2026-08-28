@@ -102,8 +102,7 @@
     <string name="select_folder_button" msgid="3895553506332373539">"ଏହି ଫୋଲ୍ଡର ଚୟନ କରନ୍ତୁ"</string>
     <string name="file_name_label" msgid="6756033430244729029">"ଫାଇଲ ନାମ"</string>
     <string name="file_name_error_empty" msgid="985526537754403855">"ଫାଇଲ ନାମ ଖାଲି ରହିପାରିବ ନାହିଁ"</string>
-    <!-- no translation found for save_error (4774759795701299226) -->
-    <skip />
+    <string name="save_error" msgid="4774759795701299226">"ଫାଇଲ ସେଭ କରିବାରେ ବିଫଳ ହୋଇଛି"</string>
     <string name="no_items" msgid="632018378986275942">"କୌଣସି ଆଇଟମ ନାହିଁ"</string>
     <string name="preview_metadata_header_title" msgid="7182567364956881228">"ଫାଇଲ ସୂଚନା"</string>
     <string name="preview_close" msgid="4007257529132281992">"ବନ୍ଦ କରନ୍ତୁ"</string>

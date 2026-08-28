@@ -62,8 +62,7 @@
     <string name="selection_bar_cancel" msgid="3839187104004537954">"निवड साफ करा"</string>
     <string name="profile_label_personal" msgid="6213426707746524946">"वैयक्तिक"</string>
     <string name="profile_label_work" msgid="5125441289519019875">"ऑफिस"</string>
-    <!-- no translation found for profile_label_private_space (7171708174662760579) -->
-    <skip />
+    <string name="profile_label_private_space" msgid="7171708174662760579">"खाजगी"</string>
     <string name="active_profile_label" msgid="4373457963966615713">"<xliff:g id="LABEL">%1$s</xliff:g> (ॲक्टिव्ह)"</string>
     <string name="user_profile_switcher_content_description" msgid="1801425684502249894">"वापरकर्ता प्रोफाइल स्विच करा"</string>
     <string name="user_profile_unavailable_dialog_title" msgid="4577181789666082857">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> ॲप्स थांबवली आहेत"</string>
